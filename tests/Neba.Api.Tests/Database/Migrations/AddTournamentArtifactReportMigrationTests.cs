@@ -8,6 +8,8 @@ using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Tournaments;
 
+using Npgsql;
+
 namespace Neba.Api.Tests.Database.Migrations;
 
 [IntegrationTest]
@@ -59,6 +61,24 @@ public sealed class AddTournamentArtifactReportMigrationTests(AppDbContextFixtur
 
         // Assert
         await second.ShouldThrowAsync<UniqueConstraintException>();
+    }
+
+    [Fact(DisplayName = "A recap sheet should not be kept as a copy")]
+    public async Task CheckConstraint_ShouldRefuseAReportThatIsNeverSaved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync();
+        await using var context = fixture.CreateDbContext();
+        context.Add(Saved(tournament.Id, FinalsReport.CutSheet, 1));
+        await context.SaveChangesAsync(ct);
+
+        // Act
+        var update = () => context.Database.ExecuteSqlRawAsync("UPDATE app.tournament_artifacts SET report = 3", ct);
+
+        // Assert
+        var refused = await update.ShouldThrowAsync<PostgresException>();
+        refused.ConstraintName.ShouldBe("ck_tournament_artifacts_report_saved");
     }
 
     [Fact(DisplayName = "A replaced file should be saved in place of the old one")]

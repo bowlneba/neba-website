@@ -122,6 +122,8 @@ public sealed class PrintFinalsReportQueryHandlerTests(AppDbContextFixture fixtu
     [Fact(DisplayName = "A report that cannot print should give the reason")]
     public async Task HandleAsync_ShouldReturnReason_WhenNotFound()
     {
+        // Arrange
+
         // Act
         var result = await Handler().HandleAsync(
             new() { TournamentId = TournamentId.New(), Report = FinalsReport.CutSheet },

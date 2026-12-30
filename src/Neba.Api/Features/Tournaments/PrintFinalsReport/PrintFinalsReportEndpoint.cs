@@ -47,7 +47,7 @@ internal sealed class PrintFinalsReportEndpoint(
     {
         if (FinalsReport.FromSegment(req.Report) is not { } report)
         {
-            AddError("There is no such report.", "FinalsReport.NotFound");
+            AddError(TournamentErrors.FinalsReportNotFound.Description, TournamentErrors.FinalsReportNotFound.Code);
             await Send.ErrorsAsync(StatusCodes.Status404NotFound, ct);
 
             // Stryker disable once Statement

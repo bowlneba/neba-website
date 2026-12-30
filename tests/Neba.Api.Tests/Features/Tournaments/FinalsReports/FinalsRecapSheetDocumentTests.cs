@@ -26,6 +26,8 @@ public sealed class FinalsRecapSheetDocumentTests
     [Fact(DisplayName = "A bracket of 35 should have 3 sheets for the round of 35 and 16 for the round of 32")]
     public void Bracket_ShouldMakeOneSheetPerMatch()
     {
+        // Arrange
+
         // Act
         var rounds = FinalsRecapContent.Bracket(Seeded(35), NoMatchPlay);
 
@@ -44,6 +46,8 @@ public sealed class FinalsRecapSheetDocumentTests
     [Fact(DisplayName = "The final should have no line for where the winner goes")]
     public void Bracket_ShouldLeaveNextLineOffTheFinal()
     {
+        // Arrange
+
         // Act
         var rounds = FinalsRecapContent.Bracket(Seeded(4), NoMatchPlay);
 
@@ -98,6 +102,8 @@ public sealed class FinalsRecapSheetDocumentTests
     [Fact(DisplayName = "An eliminator of 12 should pair bowlers in seed order with no next line")]
     public void Eliminator_ShouldPairInSeedOrder()
     {
+        // Arrange
+
         // Act
         var rounds = FinalsRecapContent.Eliminator(Seeded(12), NoMatchPlay);
 
@@ -130,10 +136,10 @@ public sealed class FinalsRecapSheetDocumentTests
     }
 
     [Theory(DisplayName = "Sheets should print four to a page")]
-    [InlineData(false, 3, 1, false)]
-    [InlineData(true, 16, 4, false)]
-    [InlineData(true, 16, 4, true)]
-    public void Build_ShouldPutFourOnAPage(bool twoGames, int count, int expected, bool hasLogo)
+    [InlineData(1, 3, 1, false)]
+    [InlineData(2, 16, 4, false)]
+    [InlineData(2, 16, 4, true)]
+    public void Build_ShouldPutFourOnAPage(int games, int count, int expected, bool hasLogo)
     {
         // Arrange
         var logo = hasLogo ? ReportDocument.NebaLogo : null;
@@ -145,7 +151,7 @@ public sealed class FinalsRecapSheetDocumentTests
 
         // Act
         var pages = FinalsRecapSheetDocument
-            .Build("Sample Tournament of Champions", logo, [.. Enumerable.Repeat(sheet, count)], twoGames)
+            .Build("Sample Tournament of Champions", logo, [.. Enumerable.Repeat(sheet, count)], games)
             .GenerateImages(new ImageGenerationSettings { RasterDpi = 36 })
             .Count();
 

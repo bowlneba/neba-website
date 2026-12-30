@@ -359,6 +359,8 @@ public sealed class TournamentPortalHomeTests : IDisposable
     [InlineData(false, 0)]
     public void Render_ShouldWarn_WhenFinalsRatioMissing(bool missing, int expected)
     {
+        // Arrange
+
         // Act
         var cut = Render(TournamentDetailResponseFactory.Create(missingFinalsRatio: missing));
 

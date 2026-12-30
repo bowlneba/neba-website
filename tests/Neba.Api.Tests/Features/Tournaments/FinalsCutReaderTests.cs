@@ -156,6 +156,48 @@ public sealed class FinalsCutReaderTests(AppDbContextFixture fixture)
         result.Value.Cut.FinalistCount.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "Side cuts that share a priority should be one pool under both names")]
+    public async Task ReadAsync_ShouldJoinSideCuts_WhenTheyShareAPriority()
+    {
+        // Arrange
+        var senior = SideCutFactory.Senior();
+        var superSenior = SideCutFactory.SuperSenior();
+        _dbContext.AddRange(senior, superSenior);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var tournament = await SeedTournamentAsync();
+        var sideCuts = (ICollection<TournamentSideCut>)tournament.SideCuts;
+        sideCuts.Add(TournamentSideCutFactory.Create(senior.Id, priority: 1));
+        sideCuts.Add(TournamentSideCutFactory.Create(superSenior.Id, priority: 1));
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await SeedBowlerAsync(tournament.Squads.Single().Id, [200]);
+
+        // Act
+        var result = await ReadAsync(tournament.Id);
+
+        // Assert
+        result.Value.PoolNames.ShouldBe(["Super Senior / Senior"]);
+        result.Value.Cut.Pools.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A bowler with no birth date or gender should be counted as not checked")]
+    public async Task ReadAsync_ShouldCountUnknown_WhenTheRecordCannotSay()
+    {
+        // Arrange
+        var senior = SideCutFactory.Senior();
+        _dbContext.Add(senior);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var tournament = await SeedTournamentAsync();
+        ((ICollection<TournamentSideCut>)tournament.SideCuts).Add(TournamentSideCutFactory.Create(senior.Id));
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await SeedBowlerAsync(tournament.Squads.Single().Id, [200], isRecordComplete: false);
+
+        // Act
+        var result = await ReadAsync(tournament.Id);
+
+        // Assert
+        result.Value.Cut.UnknownCount.ShouldBe(1);
+    }
+
     private Task<ErrorOr<FinalsCutReading>> ReadAsync(TournamentId id)
         => new FinalsCutReader(_dbContext).ReadAsync(id, TestContext.Current.CancellationToken);
 
@@ -183,13 +225,19 @@ public sealed class FinalsCutReaderTests(AppDbContextFixture fixture)
     }
 
     private async Task SeedBowlerAsync(
-        SquadId squadId, int[] scores, RegistrationStatus? registration = null, DateOnly? dateOfBirth = null)
+        SquadId squadId,
+        int[] scores,
+        RegistrationStatus? registration = null,
+        DateOnly? dateOfBirth = null,
+        bool isRecordComplete = true)
     {
         _legacyId++;
         var bowler = BowlerFactory.Create(
             name: NameFactory.Create(firstName: "Al", lastName: "Bowler" + _legacyId),
             legacyId: _legacyId,
-            dateOfBirth: dateOfBirth);
+            dateOfBirth: dateOfBirth,
+            hasGender: isRecordComplete,
+            hasDateOfBirth: isRecordComplete);
         var bowlerId = bowler.Id;
         _dbContext.Add(bowler);
 

@@ -126,7 +126,11 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
             return;
         }
 
-        if (saved.IsError)
+        if (saved.IsError && IsRefusal(saved.FirstError))
+        {
+            _isRefused = true;
+        }
+        else if (saved.IsError)
         {
             _saveErrors[report.Report] = saved.FirstError.Type == ErrorType.Conflict
                 ? saved.FirstError.Description
@@ -136,6 +140,12 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
         {
             Toasts.Show("Copy Saved", report.Name + " saved.", NotifySeverity.Success);
             await RefreshAsync();
+        }
+
+        // The reload takes time, and another tournament may have been opened meanwhile.
+        if (tournamentId != Id)
+        {
+            return;
         }
 
         _saving.Remove(report.Report);
@@ -166,9 +176,12 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
         _reports = [.. reports.Value.Items.Select(report => report.ToViewModel())];
     }
 
+    private static bool IsRefusal(Error error)
+        => error.Type == ErrorType.Unauthorized || error.IsPermissionRefusal;
+
     private void ShowError(Error error)
     {
-        _isRefused = error.Type == ErrorType.Unauthorized || error.IsPermissionRefusal;
+        _isRefused = IsRefusal(error);
 
         if (!_isRefused)
         {

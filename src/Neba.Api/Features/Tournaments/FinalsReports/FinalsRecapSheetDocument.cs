@@ -32,16 +32,16 @@ internal static class FinalsRecapSheetDocument
     static FinalsRecapSheetDocument() => Settings.License = LicenseType.Community;
 
     public static byte[] Generate(
-        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, bool twoGames)
-        => Build(tournamentName, tournamentLogo, sheets, twoGames).GeneratePdf();
+        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, int games)
+        => Build(tournamentName, tournamentLogo, sheets, games).GeneratePdf();
 
     /// <summary>Lays the sheets out, four to a page.</summary>
     /// <param name="tournamentName">Printed at the top of each sheet.</param>
     /// <param name="tournamentLogo">The tournament's logo; null when it has none.</param>
     /// <param name="sheets">One round's sheets.</param>
-    /// <param name="twoGames">The Tournament of Champions bowls two games and totals them.</param>
+    /// <param name="games">Games in a match: 1, or 2 with a total, as the Tournament of Champions bowls.</param>
     internal static IDocument Build(
-        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, bool twoGames)
+        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, int games)
     {
         // Loaded once, so the file holds one copy of each logo however many sheets there are.
         // The tournament logo goes on the left and NEBA on the right; NEBA alone goes on the left.
@@ -65,7 +65,7 @@ internal static class FinalsRecapSheetDocument
                     column.Item().ShowEntire().Height(SheetHeight).Layers(layers =>
                     {
                         layers.PrimaryLayer().AlignMiddle()
-                            .Element(item => Sheet(item, tournamentName, (left, right), sheet, twoGames));
+                            .Element(item => Sheet(item, tournamentName, (left, right), sheet, games));
 
                         if (!first)
                         {
@@ -82,8 +82,9 @@ internal static class FinalsRecapSheetDocument
         string tournamentName,
         (PdfImage Left, PdfImage? Right) logos,
         RecapSheet sheet,
-        bool twoGames)
+        int games)
     {
+        var twoGames = games == 2;
         IReadOnlyList<string> scores = twoGames ? ["Game 1", "Game 2", "Total"] : ["Score"];
 
         container.Column(column =>

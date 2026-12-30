@@ -49,10 +49,9 @@ internal sealed class ListFinalsReportsQueryHandler(FinalsReportBuilder builder,
         var state = FinalsReportBuilder.Describe(subject, report);
         var status = subject.Tournament.Status;
 
-        // Staff may also save a truncated tournament's reports by hand.
         var canSave = report.IsSaved
             && state.Version == FinalsReportVersion.Final
-            && (status == TournamentStatus.Completed || status == TournamentStatus.Truncated);
+            && FinalsReport.MaySaveFor(status);
 
         return new()
         {

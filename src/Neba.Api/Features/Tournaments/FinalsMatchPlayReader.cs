@@ -29,7 +29,7 @@ internal sealed class FinalsMatchPlayReader(AppDbContext appDbContext)
                 m.Round,
                 m.MatchNumber,
                 m.AdvancingCount,
-                Competitors = m.Competitors.Select(c => new
+                Competitors = m.Competitors.OrderBy(c => c.TournamentFinalistId).Select(c => new
                 {
                     c.TournamentFinalistId,
                     c.Won,

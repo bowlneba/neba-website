@@ -45,6 +45,8 @@ public sealed class ListFinalsReportsQueryHandlerTests
     public void ToDto_ShouldSayWhenSaved(
         string status, string report, bool projected, bool comeOver, bool canSave, string? note)
     {
+        // Arrange
+
         // Act
         var dto = Describe(TournamentStatus.FromName(status), FinalsReport.FromSegment(report)!, projected, comeOver);
 
@@ -57,7 +59,7 @@ public sealed class ListFinalsReportsQueryHandlerTests
     public void ToDto_ShouldCarrySavedCopy()
     {
         // Arrange
-        var saved = new SavedFinalsReportDto("01JZ8K3M4N5P6Q7R8S9T0V1W2X", DateTimeOffset.UnixEpoch, null);
+        var saved = FinalsReportSavedCopyDtoFactory.Create();
 
         // Act
         var dto = Describe(TournamentStatus.Scheduled, FinalsReport.CutSheet, saved: saved);

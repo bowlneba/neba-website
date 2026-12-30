@@ -408,7 +408,7 @@ internal static class FinalsCutCalculator
                 .Concat(others)
                 .ToList();
 
-            var cap = BracketCap - _held;
+            var cap = Math.Max(BracketCap - _held, 0);
             var total = seats.Sum(seat => seat.Count);
 
             if (total > cap)

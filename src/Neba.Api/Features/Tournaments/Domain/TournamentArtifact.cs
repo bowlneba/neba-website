@@ -78,6 +78,11 @@ public sealed class TournamentArtifact : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(report);
 
+        if (!report.IsSaved)
+        {
+            throw new ArgumentException($"A {report.Name} is never saved.", nameof(report));
+        }
+
         return new()
         {
             Id = TournamentArtifactId.New(),

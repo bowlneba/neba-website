@@ -1614,7 +1614,8 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 
 **Rules**:
 
-- The file itself cannot be changed. To change it, delete the artifact and upload again
+- Staff cannot change an uploaded file. To change it, delete the artifact and upload again
+- A saved copy of a [Finals Report](#finals-report) is the exception: remaking it replaces the file, keeping the artifact and what staff set on it. A copy whose scores or match play have since changed is marked outdated until it is remade
 - An upload never replaces another file, even when the two look like the same report
 - Deleting a tournament deletes its artifacts and their files
 
@@ -1623,6 +1624,25 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
 - Type: `TournamentArtifact` (aggregate root)
 - Identity type: `TournamentArtifactId` (ULID-backed strongly-typed ID)
+
+---
+
+### Finals Report
+
+**Definition**: A sheet printed for a [Tournament](#tournament)'s finals, made from what the tournament holds at that moment.
+
+| Report | What it shows | Public copy |
+| --- | --- | --- |
+| Cut Sheet | Who made the finals from each squad, the side cuts and at large | Yes |
+| Match Play Bracket | Seeds, scores and winners; for an eliminator, each round in score order | Yes |
+| Finals Recap Sheet | One sheet for each match of a round, to write scores on | No |
+
+**Rules**:
+
+- A public copy is a [Tournament Artifact](#tournament-artifact). There is at most one of each report for a tournament
+- A copy is saved only once the report is final and the tournament is completed. Staff may also save for a truncated tournament
+
+**In Code**: `FinalsReport` (SmartEnum), `TournamentArtifact.Report`
 
 ---
 

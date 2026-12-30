@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
 import { gotoInteractive } from '../blazor';
-import { mockSavingReportsTournament } from '../mock-api/mock-reports';
+import { MOCK_NO_FINALS_RATIO_TOURNAMENT_ID, mockSavingReportsTournament } from '../mock-api/mock-reports';
 
 /**
  * Generates the screenshots embedded in docs/help/finals-reports.md.
@@ -29,4 +29,9 @@ test('finals reports help screenshots', async ({ page }) => {
   await recap.getByRole('combobox', { name: 'Round' }).selectOption({ label: 'Round of 8' });
   await expect(recap.getByRole('status')).toContainText('not yet determined');
   await recap.screenshot({ path: path.join(dir, 'recap.png') });
+
+  await gotoInteractive(page, `/tournaments/${MOCK_NO_FINALS_RATIO_TOURNAMENT_ID}/portal`);
+  const missing = page.locator('.overview-missing');
+  await expect(missing).toContainText('no at-large cut');
+  await missing.screenshot({ path: path.join(dir, 'no-finals-ratio.png') });
 });

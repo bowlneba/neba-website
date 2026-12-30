@@ -40,6 +40,26 @@ public sealed class GetTournamentEndpointTests
         await Verify(endpoint.Response);
     }
 
+    [Fact(DisplayName = "HandleAsync should say when the finals ratio is missing")]
+    public async Task HandleAsync_ShouldSayTheFinalsRatioIsMissing()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var dto = TournamentDetailDtoFactory.Create(missingFinalsRatio: true);
+        var queryHandlerMock = new Mock<IQueryHandler<GetTournamentQuery, ErrorOr<TournamentDetailDto>>>(MockBehavior.Strict);
+        queryHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<GetTournamentQuery>(), cancellationToken))
+            .ReturnsAsync(dto);
+        var endpoint = Factory.Create<GetTournamentEndpoint>(queryHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(
+            new GetTournamentRequest { TournamentId = dto.Id.Value.ToString() }, cancellationToken);
+
+        // Assert
+        endpoint.Response.MissingFinalsRatio.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "HandleAsync should map the Series a tournament is a Stage of, and leave it null otherwise")]
     public async Task HandleAsync_ShouldMapSeries()
     {

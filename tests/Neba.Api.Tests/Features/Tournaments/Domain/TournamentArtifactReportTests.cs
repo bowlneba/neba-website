@@ -11,6 +11,8 @@ public sealed class TournamentArtifactReportTests
     [Fact(DisplayName = "A saved report should be a public result under the report's name, added by BowlNEBA")]
     public void CreateFromReport_ShouldSetDefaults()
     {
+        // Arrange
+
         // Act
         var artifact = TournamentArtifactFactory.CreateFromReport(report: FinalsReport.Bracket);
 
@@ -21,6 +23,36 @@ public sealed class TournamentArtifactReportTests
         artifact.Audience.ShouldBe(ArtifactAudience.Public);
         artifact.AddedBy.ShouldBe("BowlNEBA");
         artifact.OutdatedAtUtc.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "A recap sheet should never become a saved copy")]
+    public void CreateFromReport_ShouldThrow_WhenReportIsNeverSaved()
+    {
+        // Arrange
+        var report = FinalsReport.FinalsRecapSheet;
+
+        // Act
+        var create = () => TournamentArtifactFactory.CreateFromReport(report: report);
+
+        // Assert
+        Should.Throw<ArgumentException>(create);
+    }
+
+    [Theory(DisplayName = "A copy may be saved only once a tournament has finished")]
+    [InlineData("Scheduled", false)]
+    [InlineData("Completed", true)]
+    [InlineData("Truncated", true)]
+    [InlineData("Cancelled", false)]
+    public void MaySaveFor_ShouldAllowFinishedTournaments(string status, bool expected)
+    {
+        // Arrange
+        var tournamentStatus = TournamentStatus.FromName(status);
+
+        // Act
+        var may = FinalsReport.MaySaveFor(tournamentStatus);
+
+        // Assert
+        may.ShouldBe(expected);
     }
 
     [Fact(DisplayName = "A remade copy should keep its ID and what staff set, and no longer be out of date")]

@@ -35,12 +35,15 @@ public static class TournamentReportResponseFactory
             Rounds = rounds ?? []
         };
 
-    /// <summary>The three reports, as a completed tournament lists them.</summary>
-    public static IReadOnlyCollection<TournamentReportResponse> Bogus(int? seed = null)
+    /// <summary>Takes turns through the three reports, as a completed tournament lists them.</summary>
+    public static IReadOnlyCollection<TournamentReportResponse> Bogus(int count, int? seed = null)
         =>
         [
-            Create(savedCopy: SavedReportResponseFactory.Bogus(seed)),
-            Create("bracket", "Match Play Bracket", canSave: true),
-            Create("finals-recap-sheet", "Finals Recap Sheet", rounds: [ReportRoundResponseFactory.Bogus(seed)]),
+            .. Enumerable.Range(0, count).Select(index => (index % 3) switch
+            {
+                0 => Create(savedCopy: SavedReportResponseFactory.Bogus(seed)),
+                1 => Create("bracket", "Match Play Bracket", canSave: true),
+                _ => Create("finals-recap-sheet", "Finals Recap Sheet", rounds: [ReportRoundResponseFactory.Bogus(seed)]),
+            })
         ];
 }

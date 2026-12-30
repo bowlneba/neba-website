@@ -77,7 +77,7 @@ internal sealed class ReportHeadingReader(
         try
         {
             // Every upload gets a new path, so a kept copy is never of an older logo.
-            var descriptor = CacheDescriptors.Tournaments.ScoreSheetLogo(container, path);
+            var descriptor = CacheDescriptors.Tournaments.ReportLogo(container, path);
             var kept = await cache.TryGetAsync<byte[]>(descriptor.Key, token: cancellationToken);
 
             if (kept.HasValue)

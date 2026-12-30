@@ -29,7 +29,7 @@ public sealed class ListFinalsReportsEndpointTests
     public async Task HandleAsync_ShouldReturnReports()
     {
         // Arrange
-        var endpoint = Endpoint(FinalsReportDtoFactory.Bogus(4141).ToErrorOr());
+        var endpoint = Endpoint(FinalsReportDtoFactory.Bogus(3, 4141).ToErrorOr());
 
         // Act
         await endpoint.HandleAsync(Request(), TestContext.Current.CancellationToken);

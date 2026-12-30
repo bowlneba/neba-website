@@ -108,9 +108,7 @@ internal sealed class SavedReportWriter(
             return subject.Errors;
         }
 
-        var status = subject.Value.Tournament.Status;
-
-        if (status != TournamentStatus.Completed && status != TournamentStatus.Truncated)
+        if (!FinalsReport.MaySaveFor(subject.Value.Tournament.Status))
         {
             return TournamentErrors.ReportNotCompleted;
         }

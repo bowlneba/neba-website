@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_REPORTS_TOURNAMENT_ID, mockSavingReportsTournament } from './mock-api/mock-reports';
+import { MOCK_REPORTS_TOURNAMENT_ID, mockFailingReportsTournament, mockSavingReportsTournament } from './mock-api/mock-reports';
 
 const PERMISSION = 'Tournaments.PrintFinalsReports';
+const MOCK_API = 'http://localhost:5151';
 const PORTAL = `/tournaments/${MOCK_REPORTS_TOURNAMENT_ID}/portal`;
 const PAGE = `${PORTAL}/reports`;
 
@@ -58,7 +59,7 @@ test('chooses the round of recap sheets to print', async ({ page }) => {
 
 test('saves a public copy', async ({ page }) => {
   const id = mockSavingReportsTournament(test.info().project.name);
-  await page.request.post(`http://localhost:5151/__mock/reports/reset?id=${id}`);
+  await page.request.post(`${MOCK_API}/__mock/reports/reset?id=${id}`);
   await signIn(page, PERMISSION);
   await gotoInteractive(page, `/tournaments/${id}/portal/reports`);
 
@@ -67,6 +68,38 @@ test('saves a public copy', async ({ page }) => {
   await expect(page.getByText('Match Play Bracket saved.')).toBeVisible();
   await expect(row(page, 'Match Play Bracket')).toContainText('Saved Oct 13, 2026 10:30 AM');
   await expect(page.getByRole('button', { name: 'Remake Match Play Bracket' })).toBeFocused();
+});
+
+test('says when the reports cannot load, and loads them on a second try', async ({ page }) => {
+  const id = mockFailingReportsTournament('load', test.info().project.name);
+  const api = `/tournaments/${id}/reports`;
+  await page.request.post(`${MOCK_API}/__mock/fail?path=${api}&status=400`);
+  await signIn(page, PERMISSION);
+  await gotoInteractive(page, `/tournaments/${id}/portal/reports`);
+
+  await expect(page.getByText('Unable to Load')).toBeVisible();
+  await expect(page.locator('.reports-table')).toHaveCount(0);
+
+  await page.request.post(`${MOCK_API}/__mock/reset?path=${api}`);
+  await page.getByRole('button', { name: 'Try Again' }).click();
+
+  await expect(row(page, 'Cut Sheet')).toBeVisible();
+});
+
+test('says in the row when a copy cannot be saved', async ({ page }) => {
+  const id = mockFailingReportsTournament('save', test.info().project.name);
+  const api = `/tournaments/${id}/reports/bracket/saved-copy`;
+  await page.request.post(`${MOCK_API}/__mock/reports/reset?id=${id}`);
+  await page.request.post(`${MOCK_API}/__mock/fail?path=${api}&status=400`);
+  await signIn(page, PERMISSION);
+  await gotoInteractive(page, `/tournaments/${id}/portal/reports`);
+  const save = page.getByRole('button', { name: 'Save public copy of Match Play Bracket' });
+
+  await save.click();
+
+  await expect(row(page, 'Match Play Bracket').getByRole('alert')).toContainText('The copy could not be saved. Try again.');
+  await expect(save).toBeEnabled();
+  await page.request.post(`${MOCK_API}/__mock/reset?path=${api}`);
 });
 
 test('gives no link and no page to someone without the permission', async ({ page }) => {

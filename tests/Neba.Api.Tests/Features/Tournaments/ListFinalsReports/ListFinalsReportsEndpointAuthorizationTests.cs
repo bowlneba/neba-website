@@ -62,7 +62,7 @@ public sealed class ListFinalsReportsEndpointAuthorizationTests(SecurityDbContex
             new Mock<NebaMessaging.IQueryHandler<ListFinalsReportsQuery, ErrorOr<IReadOnlyCollection<FinalsReportDto>>>>(MockBehavior.Strict);
         queryHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<ListFinalsReportsQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FinalsReportDtoFactory.Bogus(41).ToErrorOr());
+            .ReturnsAsync(FinalsReportDtoFactory.Bogus(3, 41).ToErrorOr());
         builder.Services.AddSingleton(queryHandlerMock.Object);
 
         builder.Services

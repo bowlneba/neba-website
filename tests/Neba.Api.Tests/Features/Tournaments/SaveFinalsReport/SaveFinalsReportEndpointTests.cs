@@ -33,7 +33,8 @@ public sealed class SaveFinalsReportEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var saved = SaveFinalsReportDtoFactory.Create();
+        var saved = SaveFinalsReportDtoFactory.Create(
+            outdatedAtUtc: SaveFinalsReportDtoFactory.ValidSavedAtUtc.AddHours(1));
         var tournamentId = TournamentId.New();
         SaveFinalsReportCommand? captured = null;
         var endpoint = Factory.Create<SaveFinalsReportEndpoint>(
@@ -46,6 +47,7 @@ public sealed class SaveFinalsReportEndpointTests
         endpoint.HttpContext.Response.StatusCode.ShouldBe(200);
         endpoint.Response.ArtifactId.ShouldBe(saved.ArtifactId);
         endpoint.Response.SavedAtUtc.ShouldBe(saved.SavedAtUtc);
+        endpoint.Response.OutdatedAtUtc.ShouldBe(saved.OutdatedAtUtc);
         captured.ShouldNotBeNull();
         captured.TournamentId.ShouldBe(tournamentId);
         captured.Report.ShouldBe(FinalsReport.Bracket);

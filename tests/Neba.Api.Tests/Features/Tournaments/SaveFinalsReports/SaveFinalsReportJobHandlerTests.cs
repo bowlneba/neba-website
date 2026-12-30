@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.BackgroundJobs;
@@ -28,6 +29,7 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
     private readonly FusionCache _cache = new(new FusionCacheOptions());
     private readonly List<DiscordAlert> _alerts = [];
     private readonly FakeLogger<SaveFinalsReportJobHandler> _logger = new();
+    private int _failedSends;
 
     public async ValueTask InitializeAsync() => await fixture.ResetAsync();
 
@@ -60,6 +62,8 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
     [Fact(DisplayName = "A tournament that no longer exists should be left alone")]
     public async Task ExecuteAsync_ShouldDoNothing_WhenTournamentGone()
     {
+        // Arrange
+
         // Act
         await ExecuteAsync(TournamentId.New(), "cut-sheet");
 
@@ -70,8 +74,68 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
     [Fact(DisplayName = "A lock that cannot be had should fail the job so it is tried again")]
     public async Task ExecuteAsync_ShouldThrow_WhenLockHeld()
     {
+        // Arrange
+
         // Act
         var execute = () => ExecuteAsync(TournamentId.New(), "cut-sheet", locked: true);
+
+        // Assert
+        await execute.ShouldThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "A report not saved should log one warning with the report and the reason")]
+    public async Task ExecuteAsync_ShouldLogWhy_WhenNotSaved()
+    {
+        // Arrange
+        var tournament = await SeedAsync();
+
+        // Act
+        await ExecuteAsync(tournament.Id, "bracket");
+
+        // Assert
+        var log = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        log.Level.ShouldBe(LogLevel.Warning);
+        log.Message.ShouldContain("bracket");
+        log.Message.ShouldContain(TournamentErrors.MatchPlayNotComeOver.Code);
+    }
+
+    [Fact(DisplayName = "A tournament reopened since the job was queued should send no alert")]
+    public async Task ExecuteAsync_ShouldNotAlert_WhenTournamentReopened()
+    {
+        // Arrange
+        var tournament = await SeedAsync(TournamentStatus.Scheduled);
+
+        // Act
+        await ExecuteAsync(tournament.Id, "cut-sheet");
+
+        // Assert
+        _alerts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An alert that fails to send should be sent when the job is tried again")]
+    public async Task ExecuteAsync_ShouldAlertOnRetry_WhenSendingFails()
+    {
+        // Arrange
+        var tournament = await SeedAsync();
+        _failedSends = 1;
+        var first = () => ExecuteAsync(tournament.Id, "bracket");
+        await first.ShouldThrowAsync<Exception>();
+
+        // Act
+        await ExecuteAsync(tournament.Id, "bracket");
+
+        // Assert
+        _alerts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A job naming no known report should fail")]
+    public async Task ExecuteAsync_ShouldThrow_WhenReportIsUnknown()
+    {
+        // Arrange
+        var id = TournamentId.New();
+
+        // Act
+        var execute = () => ExecuteAsync(id, "lane-slips");
 
         // Assert
         await execute.ShouldThrowAsync<InvalidOperationException>();
@@ -80,13 +144,25 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
     private async Task ExecuteAsync(TournamentId id, string report, bool locked = false)
     {
         await using var context = fixture.CreateDbContext();
+        var held = new Mock<IDisposable>(MockBehavior.Strict);
+        held.Setup(h => h.Dispose());
         var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
         locks.Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(locked ? null : new Mock<IDisposable>().Object);
+            .ReturnsAsync(locked ? null : held.Object);
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier.Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
-            .Callback<DiscordAlert, CancellationToken>((alert, _) => _alerts.Add(alert))
-            .Returns(Task.CompletedTask);
+            .Returns((DiscordAlert alert, CancellationToken _) =>
+            {
+                if (_failedSends > 0)
+                {
+                    _failedSends--;
+                    throw new HttpRequestException("Discord is away.");
+                }
+
+                _alerts.Add(alert);
+
+                return Task.CompletedTask;
+            });
 
         // Nothing here gets as far as making a file, so storage and the scheduler are never touched.
         var storage = new Mock<IFileStorageService>(MockBehavior.Strict).Object;
@@ -114,7 +190,7 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
             new SaveFinalsReportJob { TournamentId = id, Report = report }, TestContext.Current.CancellationToken);
     }
 
-    private async Task<Tournament> SeedAsync()
+    private async Task<Tournament> SeedAsync(TournamentStatus? status = null)
     {
         var date = new DateOnly(2026, 7, 11);
         var season = SeasonFactory.Create(startDate: new DateOnly(2026, 1, 1), endDate: new DateOnly(2026, 12, 31));
@@ -123,7 +199,7 @@ public sealed class SaveFinalsReportJobHandlerTests(AppDbContextFixture fixture)
             endDate: date,
             seasonId: season.Id,
             squads: [SquadFactory.Create(bowlingDateTime: new DateTimeOffset(2026, 7, 11, 13, 0, 0, TimeSpan.Zero))],
-            status: TournamentStatus.Completed,
+            status: status ?? TournamentStatus.Completed,
             gamesPerSquad: 1,
             squadCutRatio: 5m,
             finalsRatio: 5m);

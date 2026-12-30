@@ -195,11 +195,45 @@ public sealed class FinalsReportEndpointTests : IDisposable
     [InlineData(32, false, "?round=32&includeUndetermined=false")]
     public void Href_ShouldAddTheChoices(int? round, bool? includeUndetermined, string query)
     {
+        // Arrange
+
         // Act
         var href = FinalsReportEndpoint.Href(TournamentId, "finals-recap-sheet", round, includeUndetermined);
 
         // Assert
         href.ShouldBe($"/tournaments/{TournamentId}/portal/reports/finals-recap-sheet/print{query}");
+    }
+
+    [Fact(DisplayName = "The recap sheet's choices should be passed to the API")]
+    public async Task GetAsync_ShouldPassTheChoices()
+    {
+        // Arrange
+        using var content = PdfContent("recap.pdf");
+        using var response = new StubApiResponse<HttpContent>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = content
+        };
+        var api = new Mock<ITournamentReportsApi>(MockBehavior.Strict);
+        api.Setup(a => a.PrintFinalsReportAsync(
+                TournamentId, "finals-recap-sheet", 32, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+        await using var body = new MemoryStream();
+        var context = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider()
+        };
+        context.Response.Body = body;
+
+        // Act
+        var result = await FinalsReportEndpoint.GetAsync(
+            TournamentId, "finals-recap-sheet", 32, false, api.Object, context, _logger,
+            TestContext.Current.CancellationToken);
+        await result.ExecuteAsync(context);
+
+        // Assert
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
     }
 
     [Fact(DisplayName = "The address should need the permission to print finals reports")]

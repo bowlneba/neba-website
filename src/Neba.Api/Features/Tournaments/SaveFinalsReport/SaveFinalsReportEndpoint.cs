@@ -49,7 +49,7 @@ internal sealed class SaveFinalsReportEndpoint(
         // A recap sheet is never saved, so it has no saved copy to put.
         if (FinalsReport.FromSegment(req.Report) is not { IsSaved: true } report)
         {
-            AddError("There is no such saved report.", "FinalsReport.NotFound");
+            AddError(TournamentErrors.SavedFinalsReportNotFound.Description, TournamentErrors.SavedFinalsReportNotFound.Code);
             await Send.ErrorsAsync(StatusCodes.Status404NotFound, ct);
 
             // Stryker disable once Statement

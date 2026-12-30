@@ -79,6 +79,8 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
     [Fact(DisplayName = "The first save should make a public artifact with the report's name")]
     public async Task SaveAsync_ShouldCreateArtifact()
     {
+        // Arrange
+
         // Act
         var saved = await SaveReportAsync();
 
@@ -126,6 +128,8 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
     [Fact(DisplayName = "Two saves at once should leave one copy")]
     public async Task SaveAsync_ShouldLeaveOneCopy_WhenTwoRunAtOnce()
     {
+        // Arrange
+
         // Act
         var results = await Task.WhenAll(SaveReportAsync(), SaveReportAsync());
 
@@ -173,6 +177,8 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
     [Fact(DisplayName = "A bracket before match play should not be saved")]
     public async Task SaveAsync_ShouldSaveNothing_WhenNotFinal()
     {
+        // Arrange
+
         // Act
         var result = await SaveReportAsync(report: FinalsReport.Bracket);
 
@@ -210,6 +216,73 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
 
         // Assert
         result.FirstError.ShouldBe(TournamentErrors.ReportBeingSaved);
+    }
+
+    [Fact(DisplayName = "Staff should be able to save a truncated tournament's report")]
+    public async Task SaveAsync_ShouldSave_WhenTruncated()
+    {
+        // Arrange
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Tournaments.ExecuteUpdateAsync(
+                set => set.SetProperty(t => t.Status, TournamentStatus.Truncated), TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var result = await SaveReportAsync();
+
+        // Assert
+        (await ReadArtifactAsync()).Id.ShouldBe(result.Value.ArtifactId);
+    }
+
+    [Fact(DisplayName = "A completed tournament with a squad still to score should not be saved")]
+    public async Task SaveAsync_ShouldSaveNothing_WhenSquadNotScored()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyId: 99);
+        await SaveAsync(
+            bowler,
+            RegistrationFactory.Create(
+                _tournament.Squads.Single().Id, bowler.Id, RegistrationStatus.Paid, legacyId: 99, hasLane: false));
+        await using (var context = database.CreateDbContext())
+        {
+            await context.SquadScores.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var result = await SaveReportAsync();
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.SquadsStillToScore);
+        await using var read = database.CreateDbContext();
+        (await read.TournamentArtifacts.AnyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A save should drop what was cached for the tournament")]
+    public async Task SaveAsync_ShouldEvictTheTournamentsCache()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await _cache.SetAsync("artifacts", 1, tags: [$"neba:tournaments:{_tournament.Id}"], token: ct);
+
+        // Act
+        await SaveReportAsync();
+
+        // Assert
+        (await _cache.TryGetAsync<int>("artifacts", token: ct)).HasValue.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Asking to save a recap sheet should be a programming error")]
+    public async Task SaveAsync_ShouldThrow_WhenReportIsNeverSaved()
+    {
+        // Arrange
+        var report = FinalsReport.FinalsRecapSheet;
+
+        // Act
+        var save = () => SaveReportAsync(report: report);
+
+        // Assert
+        await save.ShouldThrowAsync<ArgumentException>();
     }
 
     private Task<ErrorOr<SavedReport>> SaveReportAsync(

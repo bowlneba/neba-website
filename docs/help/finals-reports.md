@@ -18,11 +18,14 @@ Scores and match play come from the management software. Import them first.
 
 ## Print a report
 
-Go to the tournament's page, click **Open in Tournament Portal**, then **Reports**.
+1. Go to the tournament's page.
+2. Click **Open in Tournament Portal**, then **Reports**.
 
 ![The Reports page of a tournament](images/finals-reports/reports.png)
 
-Click **Print**. The PDF opens in a new tab. It is made at the moment you click, so it has the newest scores even if the page has been open for a while.
+3. Find the report and click **Print**.
+
+The PDF opens in a new tab. It is made at the moment you click, so it has the newest scores even if the page has been open for a while.
 
 The label next to **Print** says how far to trust it:
 
@@ -36,7 +39,10 @@ A warning under **Print** says what to check before you hand the sheet out. For 
 
 ### Recap sheets
 
-Choose the **Round**, then click **Print**. The line under the list counts the sheets. A sheet is "not yet determined" when an earlier match has not said who bowls it. Clear **Include sheets not yet determined** to print only the ones with names.
+1. Choose the **Round**.
+2. Click **Print**.
+
+The line under the list counts the sheets. A sheet is "not yet determined" when an earlier match has not said who bowls it. Clear **Include sheets not yet determined** to print only the ones with names.
 
 ![Choosing a round of finals recap sheets](images/finals-reports/recap.png)
 
@@ -60,11 +66,19 @@ The top line counts entries, bowlers and finalists. Below it are a box for each 
 
 A tournament with no finals ratio on file has no at large cut. The tournament's **Overview** in the portal says so. That is not the normal setup.
 
+![The Overview's Still missing list, warning that there is no finals ratio](images/finals-reports/no-finals-ratio.png)
+
 ## The public copies
 
 When a tournament is completed, the website saves the cut sheet and the bracket as public files. Anyone can open them from the tournament's page, under **Files**. The bracket is saved once match play has come over. A new import of scores or match play, or completing the tournament again, remakes them. Nothing is saved for a tournament that was cut short, but you can save one by hand.
 
 The **Public copy** column shows when each copy was saved. Click the date to open it.
+
+To save or remake a copy by hand:
+
+1. Print the report first and read it.
+2. In the **Public copy** column, click **Save public copy** or **Remake**.
+3. Wait for the message that the report was saved.
 
 - **Save public copy** appears on the cut sheet or bracket of a completed or cut-short tournament, when it is Final and has no copy. Anyone can open what you save, so read it first.
 - **Remake** makes the copy again from the data as it is now.

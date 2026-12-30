@@ -44,6 +44,8 @@ public sealed class EliminatorDocumentTests
     [Fact(DisplayName = "Before match play every round should print with what is known")]
     public void From_ShouldPrintEveryRound_BeforeMatchPlay()
     {
+        // Arrange
+
         // Act
         var content = EliminatorContent.From(Seeded(12), FinalsMatchPlay.Create([], []));
 
@@ -60,6 +62,8 @@ public sealed class EliminatorDocumentTests
     [Fact(DisplayName = "A saved round should list scores in order with the line under those who advanced")]
     public void From_ShouldOrderByScore_WhenRoundSaved()
     {
+        // Arrange
+
         // Act: only the first round is saved, so the byes come from the calculated seeds.
         var content = EliminatorContent.From(Seeded(12), RoundOne());
 

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
@@ -131,7 +132,7 @@ public sealed class ReportsPageTests : IDisposable
         // Arrange
         var saved = SavedReportResponseFactory.Create(
             outdatedAtUtc: SavedReportResponseFactory.ValidSavedAtUtc.AddHours(1));
-        _answer = () => Reports(TournamentReportResponseFactory.Create(savedCopy: saved));
+        _answer = () => Reports(TournamentReportResponseFactory.Create(canSave: true, savedCopy: saved));
 
         // Act
         var cut = Render();
@@ -321,6 +322,59 @@ public sealed class ReportsPageTests : IDisposable
         cut.Find("input[type='checkbox']").Change(false);
         cut.FindAll("a[target='_blank']").ShouldBeEmpty();
         cut.Markup.ShouldContain("No sheet in this round is determined yet.");
+    }
+
+    [Fact(DisplayName = "A tournament that fails to load should say so")]
+    public void Render_ShouldSayUnableToLoad_WhenTheTournamentFails()
+    {
+        // Arrange
+        _tournaments.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(_responses.Failed<TournamentDetailResponse>(HttpStatusCode.BadRequest)));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
+        cut.FindAll("table").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A list that fails to reload after a save should replace the table with the alert")]
+    public async Task Save_ShouldShowTheAlert_WhenTheReloadFails()
+    {
+        // Arrange
+        var failing = false;
+        _answer = () => failing
+            ? _responses.Failed<CollectionResponse<TournamentReportResponse>>(HttpStatusCode.BadRequest)
+            : Reports(TournamentReportResponseFactory.Create(canSave: true));
+        _api.Setup(api => api.SaveFinalsReportAsync(Id, "cut-sheet", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(SavedReportResponseFactory.Create()));
+        var cut = Render();
+        failing = true;
+
+        // Act
+        await cut.Find("tbody button").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
+        cut.FindAll("table").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A save refused for want of permission should show No Access")]
+    public async Task Save_ShouldShowNoAccess_WhenTheApiRefuses()
+    {
+        // Arrange
+        _answer = () => Reports(TournamentReportResponseFactory.Create(canSave: true));
+        _api.Setup(api => api.SaveFinalsReportAsync(Id, "cut-sheet", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Failed<SavedReportResponse>(HttpStatusCode.Forbidden));
+        var cut = Render();
+
+        // Act
+        await cut.Find("tbody button").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("No Access");
+        cut.FindAll("table").ShouldBeEmpty();
     }
 
     private IApiResponse<CollectionResponse<TournamentReportResponse>> Reports(params TournamentReportResponse[] reports)

@@ -28,6 +28,12 @@ public sealed class FinalsReport : SmartEnum<FinalsReport>
     /// <summary>Whether a public copy of it is kept.</summary>
     public bool IsSaved { get; }
 
+    /// <summary>
+    /// Whether a tournament in this status may keep a copy. A truncated one saves nothing by itself, but staff may.
+    /// </summary>
+    public static bool MaySaveFor(TournamentStatus status)
+        => status == TournamentStatus.Completed || status == TournamentStatus.Truncated;
+
     /// <summary>The report at this address; null when there is none.</summary>
     public static FinalsReport? FromSegment(string? segment)
         => List.FirstOrDefault(report => string.Equals(report.Segment, segment, StringComparison.OrdinalIgnoreCase));

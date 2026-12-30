@@ -309,6 +309,8 @@ public sealed class PermissionsTests
     [Fact(DisplayName = "PrintFinalsReports should have its value and be listed")]
     public void PrintFinalsReports_ShouldBeListed()
     {
+        // Arrange
+
         // Act
         var found = Permissions.FromValue("Tournaments.PrintFinalsReports");
 

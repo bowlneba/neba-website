@@ -306,6 +306,12 @@ internal static class TournamentErrors
     public static Error ReportBeingSaved
         => Error.Conflict("Tournament.ReportBeingSaved", "This report is being saved. Try again.");
 
+    public static Error FinalsReportNotFound
+        => Error.NotFound("FinalsReport.NotFound", "There is no such report.");
+
+    public static Error SavedFinalsReportNotFound
+        => Error.NotFound("FinalsReport.NotFound", "There is no such saved report.");
+
     public static Error FinalsRoundNotFound
         => Error.Conflict("Tournament.FinalsRoundNotFound", "That round is not in these finals.");
 

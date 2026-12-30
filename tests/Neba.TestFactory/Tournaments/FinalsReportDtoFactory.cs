@@ -11,31 +11,44 @@ public static class FinalsReportDtoFactory
         string? report = null,
         string? name = null,
         SavedFinalsReportDto? savedCopy = null,
-        IReadOnlyCollection<FinalsReportRoundDto>? rounds = null)
+        IReadOnlyCollection<FinalsReportRoundDto>? rounds = null,
+        string? cannotPrintReason = null,
+        IReadOnlyCollection<string>? warnings = null,
+        bool canSave = false,
+        string? saveNote = null)
         => new()
         {
             Report = report ?? ValidReport,
             Name = name ?? ValidName,
             Description = "Who made the finals from each squad, the side cuts and at large.",
-            Version = "Final",
-            CannotPrintReason = null,
-            Warnings = [],
-            CanSave = false,
-            SaveNote = null,
+            Version = cannotPrintReason is null ? "Final" : null,
+            CannotPrintReason = cannotPrintReason,
+            Warnings = warnings ?? [],
+            CanSave = canSave,
+            SaveNote = saveNote,
             SavedCopy = savedCopy,
             Rounds = rounds ?? []
         };
 
-    internal static IReadOnlyCollection<FinalsReportDto> Bogus(int? seed = null)
+    /// <summary>Takes turns: a saved copy that is out of date, a report that cannot print, and a recap sheet.</summary>
+    internal static IReadOnlyCollection<FinalsReportDto> Bogus(int count, int? seed = null)
     {
         var faker = new Bogus.Faker { Random = new Bogus.Randomizer(seed ?? Environment.TickCount) };
-        var saved = new SavedFinalsReportDto(
-            Ulid.BogusString(faker), new DateTimeOffset(2027, 7, 11, 22, 40, 0, TimeSpan.Zero), null);
 
-        return
-        [
-            Create(savedCopy: saved),
-            Create("finals-recap-sheet", "Finals Recap Sheet", rounds: [new(32, "Round of 32", 16, 3)]),
-        ];
+        return [.. Enumerable.Range(0, count).Select(index => (index % 3) switch
+        {
+            0 => Create(
+                savedCopy: FinalsReportSavedCopyDtoFactory.Create(
+                    Ulid.BogusString(faker),
+                    outdatedAtUtc: FinalsReportSavedCopyDtoFactory.ValidSavedAtUtc.AddHours(1)),
+                canSave: true,
+                warnings: ["A side cut could not be checked for one bowler."]),
+            1 => Create(
+                "bracket",
+                "Match Play Bracket",
+                cannotPrintReason: "Every squad must be scored first.",
+                saveNote: "Saved when the tournament is completed."),
+            _ => Create("finals-recap-sheet", "Finals Recap Sheet", rounds: [new(32, "Round of 32", 16, 3)]),
+        })];
     }
 }

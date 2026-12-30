@@ -534,4 +534,21 @@ public sealed class FinalsCutCalculatorTests
         // Assert
         cut.Field.ShouldBe(field);
     }
+
+
+    [Fact(DisplayName = "More held spots than the bracket holds should not fail")]
+    public void Calculate_ShouldNotFail_WhenHeldSpotsPassTheBracket()
+    {
+        // Arrange
+        IReadOnlyList<IReadOnlyList<FinalsEntrySpec>> squads =
+            [[.. Enumerable.Range(1, 70).Select(bowler => new FinalsEntrySpec(bowler, null))]];
+        var field = FinalsCutFieldFactory.Create(squads, 1m);
+
+        // Act
+        var cut = FinalsCutCalculator.Calculate(new FinalsCutRules(FinalsFieldMethod.Steps, FinalsSideCutMethod.AddSpots, 0), field);
+
+        // Assert
+        cut.IsProjected.ShouldBeTrue();
+        cut.FinalistCount.ShouldBe(70);
+    }
 }

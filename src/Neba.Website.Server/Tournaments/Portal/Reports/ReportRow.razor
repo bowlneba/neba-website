@@ -120,7 +120,7 @@
 
     private string RoundId => "round-" + Report.Report;
 
-    private string PrintName => Chosen is { } round ? $"{Report.Name}, {round.Name}" : Report.Name;
+    private string PrintName => Chosen is { } round ? Report.Name + ", " + round.Name : Report.Name;
 
     private string PrintHref
         => FinalsReportEndpoint.Href(TournamentId, Report.Report, Chosen?.Size,

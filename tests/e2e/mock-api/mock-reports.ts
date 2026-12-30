@@ -3,10 +3,20 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 
-export const MOCK_REPORTS_TOURNAMENT_ID = '01JX0000000000000000070001';
+export const MOCK_REPORTS_TOURNAMENT_ID = '01JX0000000000000000070901';
+
+// A tournament with no finals ratio, for the help screenshot of the Overview's warning. Nothing writes it.
+export const MOCK_NO_FINALS_RATIO_TOURNAMENT_ID = '01JX0000000000000000070900';
 
 const savingId = (index: number) => `01JX000000000000000007010${index}`;
-const SAVING_IDS = E2E_PROJECT_NAMES.map((_, index) => savingId(index));
+// A spec that forces a failure gets a tournament to itself: the override is keyed by path, and tests run side by side.
+const failingId = (fails: 'load' | 'save', index: number) => `01JX0000000000000000070${fails === 'load' ? 2 : 3}0${index}`;
+const SAVING_IDS = E2E_PROJECT_NAMES.flatMap((_, index) => [savingId(index), failingId('load', index), failingId('save', index)]);
+
+/** The tournament a spec forces the list or the save to fail for, for its project. */
+export function mockFailingReportsTournament(fails: 'load' | 'save', projectName: string): string {
+  return failingId(fails, e2eProjectIndex(projectName));
+}
 
 /** The tournament a spec saves copies of, for its project. */
 export function mockSavingReportsTournament(projectName: string): string {
@@ -74,6 +84,10 @@ const reports = () => [
 
 /** The tournament page's facts for the reports tournament, or null. */
 export function mockReportTournament(id: string) {
+  if (id === MOCK_NO_FINALS_RATIO_TOURNAMENT_ID) {
+    return { id, name: 'Mock Reports Singles', startDate: '2026-10-10', endDate: '2026-10-10', status: 'Completed', missingFinalsRatio: true };
+  }
+
   return id === MOCK_REPORTS_TOURNAMENT_ID || SAVING_IDS.includes(id)
     ? { id, name: 'Mock Reports Singles', startDate: '2026-10-10', endDate: '2026-10-10', status: 'Completed' }
     : null;

@@ -42,7 +42,7 @@ internal static class BracketDocument
                     Draw(layers.Layer().Unconstrained(), text);
                 }
             }),
-            landscape: true,
+            orientation: ReportOrientation.Landscape,
             footerNote: content.FooterNote);
     }
 

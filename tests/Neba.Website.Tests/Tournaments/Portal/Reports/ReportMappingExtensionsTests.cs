@@ -49,7 +49,7 @@ public sealed class ReportMappingExtensionsTests
             savedAtUtc: DateTimeOffset.Parse(savedAtUtc, System.Globalization.CultureInfo.InvariantCulture));
 
         // Act
-        var copy = saved.ToViewModel();
+        var copy = saved.ToViewModel(canRemake: true);
 
         // Assert
         copy.SavedText.ShouldBe(expected);
@@ -64,11 +64,25 @@ public sealed class ReportMappingExtensionsTests
             outdatedAtUtc: new DateTimeOffset(2027, 7, 11, 23, 2, 0, TimeSpan.Zero));
 
         // Act
-        var copy = saved.ToViewModel();
+        var copy = saved.ToViewModel(canRemake: true);
 
         // Assert
         copy.OutdatedText.ShouldBe(
             "Scores or match play changed Jul 11, 7:02 PM. A new copy is being made. If this message stays, choose Remake.");
+    }
+
+    [Fact(DisplayName = "An out of date copy with no Remake button should only say when the data changed")]
+    public void ToViewModel_ShouldNotNameRemake_WhenItCannotBeRemade()
+    {
+        // Arrange
+        var saved = SavedReportResponseFactory.Create(
+            outdatedAtUtc: new DateTimeOffset(2027, 7, 11, 23, 2, 0, TimeSpan.Zero));
+
+        // Act
+        var copy = saved.ToViewModel(canRemake: false);
+
+        // Assert
+        copy.OutdatedText.ShouldBe("Scores or match play changed Jul 11, 7:02 PM.");
     }
 
     [Theory(DisplayName = "A round should count its sheets and those still waiting on a name")]

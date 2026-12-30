@@ -6,6 +6,13 @@ using QuestPDF.Infrastructure;
 
 namespace Neba.Api.Reports;
 
+/// <summary>Which way a report's page is turned.</summary>
+internal enum ReportOrientation
+{
+    Portrait,
+    Landscape,
+}
+
 /// <summary>The page, header and footer every printed report shares.</summary>
 internal static class ReportDocument
 {
@@ -20,9 +27,11 @@ internal static class ReportDocument
     static ReportDocument() => QuestPDF.Settings.License = LicenseType.Community;
 
     public static IDocument Create(
-        ReportHeading heading, Action<IContainer> content, bool landscape = false, string? footerNote = null)
+        ReportHeading heading, Action<IContainer> content, ReportOrientation orientation = ReportOrientation.Portrait,
+        string? footerNote = null)
         => Document.Create(document => document.Page(page =>
         {
+            var landscape = orientation == ReportOrientation.Landscape;
             var logoSize = landscape ? LandscapeLogoSize : LogoSize;
 
             page.Size(landscape ? PageSizes.Letter.Landscape() : PageSizes.Letter);

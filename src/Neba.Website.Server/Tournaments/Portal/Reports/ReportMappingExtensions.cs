@@ -22,7 +22,7 @@ internal static class ReportMappingExtensions
                 Warnings = response.Warnings,
                 CanSave = response.CanSave,
                 SaveNote = response.SaveNote,
-                SavedCopy = response.SavedCopy?.ToViewModel(),
+                SavedCopy = response.SavedCopy?.ToViewModel(response.CanSave),
                 Rounds = [.. response.Rounds.Select(round => round.ToViewModel())]
             };
     }
@@ -48,15 +48,21 @@ internal static class ReportMappingExtensions
 
     extension(SavedReportResponse saved)
     {
-        public SavedCopyViewModel ToViewModel()
+        public SavedCopyViewModel ToViewModel(bool canRemake)
             => new()
             {
                 ArtifactId = saved.ArtifactId,
                 SavedText = "Saved " + Format(saved.SavedAtUtc, "MMM d, yyyy h:mm tt"),
-                OutdatedText = saved.OutdatedAtUtc is { } changed
-                    ? $"Scores or match play changed {Format(changed, "MMM d, h:mm tt")}. A new copy is being made. If this message stays, choose Remake."
-                    : null
+                OutdatedText = saved.OutdatedAtUtc is { } changed ? Outdated(changed, canRemake) : null
             };
+    }
+
+    // Without a Remake button nothing is being made, and there is nothing to choose.
+    private static string Outdated(DateTimeOffset changed, bool canRemake)
+    {
+        var what = $"Scores or match play changed {Format(changed, "MMM d, h:mm tt")}.";
+
+        return canRemake ? what + " A new copy is being made. If this message stays, choose Remake." : what;
     }
 
     private static string? VersionLabel(string? version)

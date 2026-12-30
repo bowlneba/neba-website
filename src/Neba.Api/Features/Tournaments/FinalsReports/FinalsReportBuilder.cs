@@ -163,7 +163,7 @@ internal sealed class FinalsReportBuilder(
                 heading.TournamentName,
                 heading.Logo,
                 sheets,
-                subject.Tournament.TournamentType == TournamentType.TournamentOfChampions),
+                subject.Tournament.TournamentType == TournamentType.TournamentOfChampions ? 2 : 1),
             $"{report.Segment}-{Slug(chosen.Name)}-{startDate}.pdf");
     }
 
