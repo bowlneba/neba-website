@@ -3051,7 +3051,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 **Definition**: Whether a [Tax Year](#tax-year) is ready to file, with every [Readiness Check](#readiness-check) that says why not. Ready means no blocking check fails; warnings leave it ready.
 
-**Rules**: Readiness never gates viewing earnings. It only blocks filing, which a later feature adds. The answer is always 200: a year that is not ready is a list of failing checks, not an error.
+**Rules**: Readiness never gates viewing earnings. It only blocks filing: preparing and filing [Tax Returns](#tax-return). The answer is always 200: a year that is not ready is a list of failing checks, not an error.
 
 **In Code**: `TaxYearReadiness.Evaluate`, `TaxYearReadinessReader`; `GET /tax-years/{year}/readiness`
 
@@ -3180,7 +3180,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ### Tax Return
 
-**Definition**: One IRS information return for one [Bowler](#bowler), form and [Tax Year](#tax-year). The only form today is 1099-MISC, with the bowler's [Yearly Earnings](#yearly-earnings) in box 3.
+**Definition**: One IRS information return for one [Bowler](#bowler), form and [Tax Year](#tax-year). There are two forms: **1099-MISC**, with the bowler's [Yearly Earnings](#yearly-earnings) in box 3, and **1099-NEC**, with the bowler's [Pay Amount](#pay-amount).
 
 **Statuses**: Preparing, Prepared, Filing, Filed, Accepted, Rejected, Error, Discarded. A [Draft](#draft) is a Prepared return. Filing means the send result is not known yet.
 
@@ -3188,7 +3188,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 - At most one return per bowler, form and year that is not Discarded or Rejected, and at most one per SSN
 - The amounts, name and address are kept as filed, even if earnings change later
-- A later change of earnings flags a sent return for correction by hand in TaxBandits. A staff member then marks it corrected
+- A later change of earnings or pay flags a sent return for correction by hand in TaxBandits. A staff member then marks it corrected
 - Holds no SSN, only the hash the draft was prepared with
 
 **In Code**: `TaxReturn`, `TaxReturnStatus`, `TaxForm` (`Neba.Api.Features.TaxReporting.Domain`)
@@ -3272,7 +3272,9 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 **Definition**: A [Tax Return](#tax-return) created at TaxBandits but not sent. It can be discarded.
 
-**Rules**: A draft is **out of date** when the bowler's earnings, name, SSN, address or email no longer match it, or the bowler may no longer be filed. It must be discarded and prepared again before anything is sent.
+**Rules**: A draft is **out of date** when the bowler's amount, name, email, address or SSN no longer match it, or the bowler may no longer be filed. It must be discarded and prepared again before anything is sent.
+
+**In Code**: `StaleDraftReason` (Amount, BowlerName, Email, Address, Ssn, NoLongerEligible), `FilingCandidateRules.StaleReasons`
 
 ---
 
@@ -3317,6 +3319,66 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 - Staff may order one earlier
 
 **In Code**: `DeliveryMethod`, `MailingStatus`
+
+---
+
+### Delivery Method
+
+**Definition**: How a [Recipient](#recipient) gets their copy of a [Tax Return](#tax-return). Fixed when the [Draft](#draft) is prepared.
+
+| Value | When |
+| --- | --- |
+| Postal only | The bowler has no email |
+| Postal and online | The bowler has an email, and automatic mail is already due (see [Filing Dates](#filing-dates)) |
+| Online access | The bowler has an email, and automatic mail is not yet due |
+
+**In Code**: `DeliveryMethod` (`PostalOnly`, `PostalAndOnline`, `OnlineAccess`)
+
+---
+
+### Copy Status
+
+**Definition**: Where each copy of a sent return stands, as TaxBandits reports it.
+
+**Rules**:
+
+- Emailed copy: **Created**, **Ordered** or **Email sent** (a viewed PDF counts as sent)
+- Mailed copy: **Created** or **Initiated**. Initiated covers everything from the order to delivery
+
+**In Code**: `OnlineAccessStatus`, `MailingStatus`
+
+---
+
+### Return Alert
+
+**Definition**: A condition on a [Tax Return](#tax-return) that staff are told about once.
+
+| Alert | Condition |
+| --- | --- |
+| Rejected | The IRS rejected the return |
+| Stuck | The result of preparing or filing is still unknown after 24 hours |
+| Unknown status | The answer from TaxBandits could not be applied |
+| Mail failed | TaxBandits refused a mail order, or an order still does not show after 24 hours |
+| Found sent | A draft turned out to have been sent from TaxBandits |
+| Reset | A draft that TaxBandits no longer holds was removed, or a send never happened |
+
+**In Code**: `TaxReturnAlert`, `TaxFilingAlerts`
+
+---
+
+### Filing Dates
+
+**Definition**: The dates for filing a [Tax Year](#tax-year), all in the year after it, in Eastern time.
+
+| Date | When |
+| --- | --- |
+| Preparing opens | January 1. Applies only when real returns are filed |
+| Automatic mail | From January 25, mail is ordered for every bowler without [Online Access Consent](#online-access-consent) |
+| Send by | January 31 at 10:00 AM, the last time to send for mailed copies |
+| IRS deadline, 1099-MISC | March 31 |
+| IRS deadline, 1099-NEC | January 31, moved past a weekend to the next Monday |
+
+**In Code**: `TaxFilingCalendar`
 
 ---
 

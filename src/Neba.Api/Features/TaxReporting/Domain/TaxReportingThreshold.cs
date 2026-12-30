@@ -1,6 +1,6 @@
 namespace Neba.Api.Features.TaxReporting.Domain;
 
-/// <summary>The 1099-MISC reporting threshold for one tax year. Reference data seeded by migration; nothing edits it.</summary>
+/// <summary>The reporting threshold for one tax year, used by the 1099-MISC and the 1099-NEC. Reference data seeded by migration; nothing edits it.</summary>
 public sealed class TaxReportingThreshold
 {
     /// <summary>The calendar year. The key.</summary>
