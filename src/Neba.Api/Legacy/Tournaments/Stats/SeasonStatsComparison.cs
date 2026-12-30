@@ -30,7 +30,7 @@ internal sealed class SeasonStatsComparison(
         var build = await builder.BuildAsync(season, ct);
 
         var rows = await db.BowlerSeasonStats.AsNoTracking().Where(s => s.SeasonId == season.Id).ToListAsync(ct);
-        var stored = Differences(rows.Select(ToResult), build.Results, build.UnmappedBowlers.Keys.ToHashSet());
+        var stored = Differences(rows.Select(ToResult), build.Results, [.. build.UnmappedBowlers.Keys]);
         var (placement, placementProblems) = await ComparePlacementAsync(season.Id, ct);
         List<string> stops = [.. build.Stops, .. placementProblems];
 
