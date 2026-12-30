@@ -217,27 +217,27 @@ Migration `AddMatchTieBreaker` (generate with the `add-ef-migration` skill): one
 
 ### Sync (`src/Neba.Api/Legacy/Tournaments/SyncMatchPlay.cs`)
 
-`ReplaceAsync` returns `ErrorOr<(TournamentId TournamentId, IReadOnlyList<TiedMatch> NewTies)>`. It calls `FindNewTies` before the first `RemoveMatchPlayRows`:
+`ReplaceAsync` returns `ErrorOr<TournamentId>`.
+
+- It begins a repeatable read transaction **before** it loads the tournament. Scores are typed in with SQL, so one written after the load then fails the delete and runs the attempt again, instead of being lost.
+- It calls `FindNewTies` before the first `RemoveMatchPlayRows`.
+- It schedules the notices **before** the commit. After a commit, a retry finds the ties stored and would skip them. A notice for a rolled-back sync posts nothing wrong, since the job checks the stored match.
 
 ```csharp
-var target = checkedDefinition.Value;
 var newTies = tournament.FindNewTies(target);
-// ... replace and commit as now
-return (tournament.Id, newTies);
-```
-
-`SaveAsync`, after the commit:
-
-```csharp
-domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value.TournamentId });
+// ... replace as now
 
 // Waits, so a score typed wrong and fixed raises nothing.
-foreach (var tie in replaced.Value.NewTies)
+foreach (var tie in newTies)
 {
     jobs.Schedule<NotifyTiedMatchJob>(
         job => job.NotifyAsync(legacyTournamentId, tie, CancellationToken.None), RecheckDelay);
 }
+
+await transaction.CommitAsync(ct);
 ```
+
+`SyncMatchPlaySyncJob.LockKey` gives both jobs their lock key.
 
 ### Notice
 
@@ -251,9 +251,9 @@ internal sealed class NotifyTiedMatchJob(
 
     public async Task NotifyAsync(int legacyTournamentId, TiedMatch tie, CancellationToken ct)
     {
-        var id = legacyTournamentId.ToString(CultureInfo.InvariantCulture);
-        using var held = await locks.TryAcquireAsync($"match-play:{id}", LockWait, ct)
-            ?? throw new InvalidOperationException($"A match play sync holds tournament {id}.");
+        using var held = await locks.TryAcquireAsync(SyncMatchPlaySyncJob.LockKey(legacyTournamentId), LockWait, ct)
+            ?? throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture, $"A match play sync holds tournament {legacyTournamentId}."));
 
         var tournament = await db.Tournaments
             .AsNoTracking()
@@ -279,7 +279,7 @@ internal sealed class NotifyTiedMatchJob(
             .ToList();
 
         var comments = rows.Select(r => string.Create(CultureInfo.InvariantCulture,
-            $"-- {r.Number}: {r.Finalist.Bowler.Name.ToDisplayName().ReplaceLineEndings(" ")}, website {r.Competitor.BowlerId}, Software {r.Finalist.Bowler.LegacyId}, {(r.Competitor.Won ? "advanced" : "out")}"));
+            $"-- {r.Number}: {r.Finalist.Bowler.Name.ToDisplayName().ReplaceLineEndings(" ")}, website {r.Competitor.BowlerId}, Software {r.Finalist.Bowler.LegacyId}, {(r.Competitor.Won ? "advanced" : "did not advance")}"));
         // <SCORE_n> is a syntax error on purpose, so the statement cannot run unfilled.
         var values = rows.Select(r => string.Create(CultureInfo.InvariantCulture, $"('{r.Finalist.Id}', <SCORE_{r.Number}>)"));
         var side = match.BracketSide is null
@@ -296,12 +296,20 @@ internal sealed class NotifyTiedMatchJob(
         return new DiscordAlert(
             DiscordAlertSeverity.Warning,
             "Match play tie: enter the tie breaker scores",
-            $"Each score is the bowler's total over every roll-off round. Expect {rows.Count} rows updated.\n```sql\n{string.Join('\n', comments)}\n{sql}\n```",
+            string.Join('\n',
+                "Enter each bowler's tie breaker score: their total over every roll-off round. Get it from the tournament's score sheets or the Tournament Director. If one cannot be found, do not run this.",
+                "In LINQPad, open a new query, set Language to SQL and choose the production website connection. Paste the SQL and replace each `<SCORE_n>` with the score of the bowler on comment line n.",
+                "Everyone marked \"advanced\" should have a higher score than everyone marked \"did not advance\".",
+                string.Create(CultureInfo.InvariantCulture, $"Expect {rows.Count} rows updated. If not, check the connection and run it again, then ask a developer."),
+                "```sql",
+                string.Join('\n', comments),
+                sql,
+                "```"),
             new Dictionary<string, string>
             {
-                ["Tournament"] = $"{tournament.Name} ({tournament.Id})",
+                ["Tournament"] = string.Create(CultureInfo.InvariantCulture, $"{tournament.Name}, {tournament.EndDate:MMMM d, yyyy}"),
                 ["Round"] = match.BracketSide is null
-                    ? match.Round.ToString(CultureInfo.InvariantCulture)
+                    ? string.Create(CultureInfo.InvariantCulture, $"Round of {match.Round}")
                     : string.Create(CultureInfo.InvariantCulture, $"{match.BracketSide.Name} {match.Round}"),
                 ["Match"] = match.MatchNumber.ToString(CultureInfo.InvariantCulture),
                 ["Tied score"] = rows[0].Competitor.Scores.Sum(s => s.Score).ToString(CultureInfo.InvariantCulture),
@@ -326,14 +334,16 @@ Tournament match play tests:
 
 - a score is carried while the same bowlers are tied, including when only one of the two is filled in
 - a score is dropped when the match is no longer tied, is gone, or the tied group changes
-- a negative score is refused
+- a negative score is refused and zero is accepted
+- a changed bracket side drops a score and makes the tie new; `FindUnscoredTie` finds nothing on another side or round
 - `FindNewTies`: a new tie once; none for a tie already stored; one again when the tied bowlers change
 - `FindUnscoredTie`: the match while any tied score is missing; nothing once all are filled, the match is untied or the tied group changed
 
 `SyncMatchPlayTests.cs`:
 
 - a tie schedules one notice; a second sync schedules none
-- an entered score survives a second sync
+- an entered score survives a second sync, including one typed in while the sync is writing
+- a notice is scheduled even when `Publish` throws
 - a tournament before 2026 schedules nothing
 - the job mock is strict: `LegacyMatchPlaySamples.Masters2023()` holds one tie (213, losers round 6), so its test needs a `Schedule` setup
 
@@ -341,7 +351,10 @@ Tournament match play tests:
 
 - posts for a tie that lacks scores; posts nothing once scored or untied
 - the alert carries both bowlers' ids
-- the stub SQL, with its placeholders filled, updates the two rows in the test database
+- the stub SQL, filled in by comment line, scores only the tied bowlers of its match in the test database
+- the title and fields; a name with a line break stays inside its comment
+
+`MatchPlayConfigurationTests.cs`: SQL may set a score of zero but not below.
 
 `BackgroundJobs/DomainEventSerializationTests.cs`: a `TiedMatch` returned by `FindNewTies` (not built by hand) round-trips with the file's `HangfireSettings`.
 

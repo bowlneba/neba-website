@@ -157,6 +157,7 @@ public sealed class TournamentMatchPlayTests
     [InlineData("untied", TestDisplayName = "No longer tied")]
     [InlineData("gone", TestDisplayName = "Match gone")]
     [InlineData("group", TestDisplayName = "Tied bowlers changed")]
+    [InlineData("side", TestDisplayName = "Bracket side changed")]
     public void CheckMatchPlay_ShouldDropTieBreakerScore_WhenTieChanged(string change)
     {
         // Arrange
@@ -168,6 +169,7 @@ public sealed class TournamentMatchPlayTests
         {
             "untied" => Untied(),
             "gone" => next with { Matches = [match with { Round = 4 }] },
+            "side" => next with { Matches = [match with { BracketSide = MatchBracketSide.Losers }] },
             _ => new MatchPlayDefinition(
                 [.. next.Finalists, third],
                 [match with { Competitors = [.. match.Competitors, MatchPlayDefinitionFactory.Competitor(third.BowlerId)] }]),
@@ -179,6 +181,50 @@ public sealed class TournamentMatchPlayTests
         // Assert
         result.IsError.ShouldBeFalse();
         result.Value.Matches[0].Competitors.ShouldAllBe(c => c.TieBreakerScore == null);
+    }
+
+    [Fact(DisplayName = "A tie breaker score of zero is accepted")]
+    public void CheckMatchPlay_ShouldAcceptTieBreakerScore_WhenZero()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        var result = tournament.CheckMatchPlay(Tied(25, 0));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Matches[0].Competitors.Select(c => c.TieBreakerScore).ShouldBe([25, 0]);
+    }
+
+    [Fact(DisplayName = "A tie is new again when its bracket side changes")]
+    public void FindNewTies_ShouldReturnTie_WhenBracketSideChanges()
+    {
+        // Arrange
+        var tournament = Saved(Tied());
+        var next = Tied();
+
+        // Act
+        var ties = tournament.FindNewTies(next with { Matches = [next.Matches[0] with { BracketSide = MatchBracketSide.Losers }] });
+
+        // Assert
+        ties.ShouldHaveSingleItem().BracketSide.ShouldBe(MatchBracketSide.Losers.Value);
+    }
+
+    [Fact(DisplayName = "A tie a stored match lacks a score for is found only on its side and round")]
+    public void FindUnscoredTie_ShouldReturnNull_WhenSideOrRoundDiffers()
+    {
+        // Arrange
+        var tournament = Saved(Tied());
+
+        // Act
+        var otherRound = tournament.FindUnscoredTie(new TiedMatch(null, 4, [First, Second]));
+        var otherSide = tournament.FindUnscoredTie(
+            new TiedMatch(MatchBracketSide.Losers.Value, MatchPlayDefinitionFactory.ValidRound, [First, Second]));
+
+        // Assert
+        otherRound.ShouldBeNull();
+        otherSide.ShouldBeNull();
     }
 
     [Fact(DisplayName = "A tie the stored matches lack is new")]

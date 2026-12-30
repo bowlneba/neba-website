@@ -16,9 +16,9 @@ internal sealed class NotifyTiedMatchJob(
 
     public async Task NotifyAsync(int legacyTournamentId, TiedMatch tie, CancellationToken ct)
     {
-        var id = legacyTournamentId.ToString(CultureInfo.InvariantCulture);
-        using var held = await locks.TryAcquireAsync($"match-play:{id}", LockWait, ct)
-            ?? throw new InvalidOperationException($"A match play sync holds tournament {id}.");
+        using var held = await locks.TryAcquireAsync(SyncMatchPlaySyncJob.LockKey(legacyTournamentId), LockWait, ct)
+            ?? throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture, $"A match play sync holds tournament {legacyTournamentId}."));
 
         var tournament = await db.Tournaments
             .AsNoTracking()
@@ -44,7 +44,7 @@ internal sealed class NotifyTiedMatchJob(
             .ToList();
 
         var comments = rows.Select(r => string.Create(CultureInfo.InvariantCulture,
-            $"-- {r.Number}: {r.Finalist.Bowler.Name.ToDisplayName().ReplaceLineEndings(" ")}, website {r.Competitor.BowlerId}, Software {r.Finalist.Bowler.LegacyId}, {(r.Competitor.Won ? "advanced" : "out")}"));
+            $"-- {r.Number}: {r.Finalist.Bowler.Name.ToDisplayName().ReplaceLineEndings(" ")}, website {r.Competitor.BowlerId}, Software {r.Finalist.Bowler.LegacyId}, {(r.Competitor.Won ? "advanced" : "did not advance")}"));
         // <SCORE_n> is a syntax error on purpose, so the statement cannot run unfilled.
         var values = rows.Select(r => string.Create(CultureInfo.InvariantCulture, $"('{r.Finalist.Id}', <SCORE_{r.Number}>)"));
         var side = match.BracketSide is null
@@ -61,12 +61,20 @@ internal sealed class NotifyTiedMatchJob(
         return new DiscordAlert(
             DiscordAlertSeverity.Warning,
             "Match play tie: enter the tie breaker scores",
-            $"Each score is the bowler's total over every roll-off round. Expect {rows.Count} rows updated.\n```sql\n{string.Join('\n', comments)}\n{sql}\n```",
+            string.Join('\n',
+                "Enter each bowler's tie breaker score: their total over every roll-off round. Get it from the tournament's score sheets or the Tournament Director. If one cannot be found, do not run this.",
+                "In LINQPad, open a new query, set Language to SQL and choose the production website connection. Paste the SQL and replace each `<SCORE_n>` with the score of the bowler on comment line n.",
+                "Everyone marked \"advanced\" should have a higher score than everyone marked \"did not advance\".",
+                string.Create(CultureInfo.InvariantCulture, $"Expect {rows.Count} rows updated. If not, check the connection and run it again, then ask a developer."),
+                "```sql",
+                string.Join('\n', comments),
+                sql,
+                "```"),
             new Dictionary<string, string>
             {
-                ["Tournament"] = $"{tournament.Name} ({tournament.Id})",
+                ["Tournament"] = string.Create(CultureInfo.InvariantCulture, $"{tournament.Name}, {tournament.EndDate:MMMM d, yyyy}"),
                 ["Round"] = match.BracketSide is null
-                    ? match.Round.ToString(CultureInfo.InvariantCulture)
+                    ? string.Create(CultureInfo.InvariantCulture, $"Round of {match.Round}")
                     : string.Create(CultureInfo.InvariantCulture, $"{match.BracketSide.Name} {match.Round}"),
                 ["Match"] = match.MatchNumber.ToString(CultureInfo.InvariantCulture),
                 ["Tied score"] = rows[0].Competitor.Scores.Sum(s => s.Score).ToString(CultureInfo.InvariantCulture),

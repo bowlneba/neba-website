@@ -167,6 +167,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
 
     private readonly FailOnNthSaveInterceptor _failingSaves = new();
     private readonly LargestSaveInterceptor _saveSizes = new();
+    private readonly RunOnNextSaveInterceptor _duringSave = new();
     private readonly Mock<IBackgroundJobClient> _jobs = new(MockBehavior.Strict);
     private readonly Mock<IManualInterventionNotifier> _notifier = new(MockBehavior.Strict);
     private readonly List<DiscordAlert> _alerts = [];
@@ -182,7 +183,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
 
     public async ValueTask InitializeAsync()
     {
-        _dbContext = fixture.CreateRetryingDbContext(_failingSaves, _saveSizes);
+        _dbContext = fixture.CreateRetryingDbContext(_failingSaves, _saveSizes, _duringSave);
         await fixture.ResetAsync();
 
         var services = new ServiceCollection();
@@ -296,6 +297,46 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         job.Args[0].ShouldBe(LegacyTournamentId);
         job.Args[1].ShouldBeOfType<TiedMatch>().BowlerIds.Length.ShouldBe(2);
         state.ShouldBeOfType<ScheduledState>().EnqueueAt.ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(14));
+    }
+
+    [Fact(DisplayName = "A tie score typed in while a sync is writing is kept")]
+    public async Task SyncAsync_ShouldKeepTieBreakerScore_WhenTypedDuringSync()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(TiedFinalRows(), ct);
+        SetUpSchedule();
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+        _duringSave.Action = async () =>
+        {
+            await using var other = fixture.CreateDbContext();
+            await other.Database.ExecuteSqlRawAsync(
+                "UPDATE app.match_competitors SET tie_breaker_score = CASE WHEN won THEN 30 ELSE 25 END", ct);
+        };
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        var competitors = (await ReadAsync(ct)).Matches.Single().Competitors;
+        competitors.Single(c => c.Won).TieBreakerScore.ShouldBe(30);
+        competitors.Single(c => !c.Won).TieBreakerScore.ShouldBe(25);
+    }
+
+    [Fact(DisplayName = "A tie notice is scheduled even when publishing fails")]
+    public async Task SyncAsync_ShouldScheduleNotice_WhenPublishThrows()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(TiedFinalRows(), ct);
+        var scheduled = SetUpSchedule();
+        _publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Throws<InvalidOperationException>();
+
+        // Act
+        await Should.ThrowAsync<InvalidOperationException>(() => CreateJob().SyncAsync(LegacyTournamentId, false, ct));
+
+        // Assert
+        scheduled.ShouldHaveSingleItem().Job.Type.ShouldBe(typeof(NotifyTiedMatchJob));
     }
 
     [Fact(DisplayName = "A tie in a tournament before 2026 schedules nothing")]
@@ -796,6 +837,24 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
             Largest = Math.Max(Largest, changed);
 
             return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
+    // Runs the action once, after the job has read its rows and before the save writes them.
+    private sealed class RunOnNextSaveInterceptor : SaveChangesInterceptor
+    {
+        public Func<Task>? Action { get; set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Action is { } action)
+            {
+                Action = null;
+                await action();
+            }
+
+            return result;
         }
     }
 }

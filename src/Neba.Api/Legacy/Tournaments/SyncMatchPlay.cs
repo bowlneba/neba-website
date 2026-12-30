@@ -76,10 +76,13 @@ internal sealed class SyncMatchPlaySyncJob(
     private static readonly TimeSpan RecheckDelay = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RepeatAlertInterval = TimeSpan.FromHours(6);
 
+    // Shared with NotifyTiedMatchJob, so a notice never reads match play while a sync rewrites it.
+    internal static string LockKey(int legacyTournamentId) => $"match-play:{Text(legacyTournamentId)}";
+
     public async Task SyncAsync(int legacyTournamentId, bool isRecheck, CancellationToken ct)
     {
         using var actor = LegacyActor.EnterActorScope();
-        using var held = await locks.TryAcquireAsync($"match-play:{Text(legacyTournamentId)}", LockWait, ct)
+        using var held = await locks.TryAcquireAsync(LockKey(legacyTournamentId), LockWait, ct)
             ?? throw new InvalidOperationException($"Another match play sync holds tournament {Text(legacyTournamentId)}.");
 
         var header = await ReadHeaderAsync(legacyTournamentId, ct);
@@ -153,20 +156,17 @@ internal sealed class SyncMatchPlaySyncJob(
         }
 
         // Published after the commit, so the handler reads the saved matches.
-        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value.TournamentId });
-
-        // Waits, so a score typed wrong and fixed raises nothing.
-        foreach (var tie in replaced.Value.NewTies)
-        {
-            jobs.Schedule<NotifyTiedMatchJob>(
-                job => job.NotifyAsync(legacyTournamentId, tie, CancellationToken.None), RecheckDelay);
-        }
+        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value });
     }
 
     // Each attempt starts clean, since the strategy may run it again. Leaving early rolls back.
-    private async Task<ErrorOr<(TournamentId TournamentId, IReadOnlyList<TiedMatch> NewTies)>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
+    private async Task<ErrorOr<TournamentId>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
+
+        // Tie breaker scores are typed in with SQL. Reading inside a repeatable read transaction makes one
+        // written after the read fail the delete and run the attempt again, instead of being lost.
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
 
         var tournament = await db.Tournaments
             .Include(t => t.Finalists)
@@ -182,7 +182,6 @@ internal sealed class SyncMatchPlaySyncJob(
 
         var target = checkedDefinition.Value;
         var newTies = tournament.FindNewTies(target);
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         while (tournament.RemoveMatchPlayRows(SaveBatchSize) > 0)
         {
@@ -206,9 +205,18 @@ internal sealed class SyncMatchPlaySyncJob(
             return added.Errors;
         }
 
+        // Scheduled before the commit: once it lands, a retry finds these ties stored and would skip them.
+        // Safe if it does not land, since the job checks the stored match. Waits, so a score typed wrong
+        // and fixed raises nothing.
+        foreach (var tie in newTies)
+        {
+            jobs.Schedule<NotifyTiedMatchJob>(
+                job => job.NotifyAsync(legacyTournamentId, tie, CancellationToken.None), RecheckDelay);
+        }
+
         await transaction.CommitAsync(ct);
 
-        return (tournament.Id, newTies);
+        return tournament.Id;
     }
 
     private async Task<ErrorOr<Success>> PutFinalistsAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)

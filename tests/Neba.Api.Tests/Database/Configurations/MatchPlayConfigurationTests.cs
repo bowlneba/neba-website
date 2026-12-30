@@ -76,6 +76,38 @@ public sealed class MatchPlayConfigurationTests(AppDbContextFixture fixture)
         read.Matches.Single(m => m.Id == finalMatch.Id).BracketSide.ShouldBe(MatchBracketSide.Final);
     }
 
+    [Fact(DisplayName = "A tie breaker score typed in with SQL may be zero but not negative")]
+    public async Task UpdateTieBreakerScore_ShouldRefuseNegative()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
+        var tournament = await TaxPaySeed.SeedTournamentAsync(fixture, season, new DateOnly(2026, 6, 14), ct);
+        var bowlerIds = await TaxPaySeed.SeedBowlersAsync(fixture, 1, ct);
+        var finalist = TournamentFinalistFactory.Create(bowlerIds[0], 1);
+        var match = MatchFactory.Create(competitors: [MatchCompetitorFactory.Create(finalist.Id, won: true, scores: [new(1, bowlerIds[0], 210)])]);
+
+        await using var db = fixture.CreateDbContext();
+        var saved = await db.Tournaments.SingleAsync(t => t.Id == tournament.Id, ct);
+        var tournamentKey = db.Entry(saved).Property<int>(Neba.Api.Database.Configurations.ShadowIdConfiguration.DefaultPropertyName).CurrentValue;
+        db.AddRange(finalist, match);
+        foreach (var child in new object[] { finalist, match })
+        {
+            db.Entry(child).Property(TournamentConfiguration.ForeignKeyName).CurrentValue = tournamentKey;
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        // Act
+        var zero = await db.Database.ExecuteSqlRawAsync("UPDATE app.match_competitors SET tie_breaker_score = 0", ct);
+        var negative = await Should.ThrowAsync<Npgsql.PostgresException>(
+            () => db.Database.ExecuteSqlRawAsync("UPDATE app.match_competitors SET tie_breaker_score = -1", ct));
+
+        // Assert
+        zero.ShouldBe(1);
+        negative.ConstraintName.ShouldBe("ck_match_competitors_tie_breaker_score");
+    }
+
     [Fact(DisplayName = "Two matches with no side cannot share a round and number")]
     public async Task SaveMatches_ShouldRefuseDuplicate_WhenSideIsNull()
     {
