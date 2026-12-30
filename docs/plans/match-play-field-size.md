@@ -339,7 +339,7 @@ In this order. Each commit builds, passes its own tests and holds the tests for 
 - [x] **2. Accept any match play field from 2 to 64**
   - `BracketLayout.cs`, `BracketLayoutTests.cs`, `LegacyMatchPlayBuilderTests.cs`
   - The sync refused a 33-bowler final.
-- [ ] **3. Count any play-in round in Series placement**
+- [x] **3. Count any play-in round in Series placement**
   - `WebsitePlacementPlaySource.cs`, `LegacyPlacementPlaySource.cs` and their tests
   - Both kept their own list of the old sizes. After commit 2, which defines the check they use.
 - [ ] **4. Add the field size steps to the v1.6.0 go-live list**

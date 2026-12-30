@@ -144,6 +144,23 @@ public sealed class LegacyPlacementPlaySourceTests(AppDbContextFixture fixture, 
         play.MatchPlay[loser.Id].ShouldBe(new MatchPlayFinish(2, 201));
     }
 
+    [Fact(DisplayName = "ReadAsync should read a play-in round of any size")]
+    public async Task ReadAsync_ShouldReturnEliminations_WhenThePlayInRoundIsAnOddSize()
+    {
+        // Arrange
+        await AddLegacyTournamentAsync();
+        var tournament = await AddTournamentAsync();
+        var playInLoser = await AddBowlerAsync(1, "Playin");
+        await AddMatchAsync(1, 35, 180, winner: false);
+
+        // Act
+        var play = await ReadAsync(tournament.Id);
+
+        // Assert
+        play.Problem.ShouldBeNull();
+        play.MatchPlay[playInLoser.Id].ShouldBe(new MatchPlayFinish(35, 180));
+    }
+
     [Fact(DisplayName = "ReadAsync should accept a match with no score")]
     public async Task ReadAsync_ShouldReturnNullScore_WhenNoneRecorded()
     {
