@@ -782,7 +782,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - `ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `mock-reports.ts`, `PortalReports.spec.ts`
 - [x] **30. Choose the round of finals recap sheets to print**
   - The same files as commit 29
-- [ ] **31. Tell webmasters to remake the bracket after a roll-off score**
+- [x] **31. Tell webmasters to remake the bracket after a roll-off score**
   - `Legacy/Tournaments/NotifyTiedMatch.cs`, `NotifyTiedMatchTests`
   - The score is typed in by hand, so nothing marks the saved bracket out of date.
 - [ ] **32. Add help for the finals reports**
