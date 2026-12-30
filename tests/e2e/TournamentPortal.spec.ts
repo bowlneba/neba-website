@@ -58,7 +58,7 @@ for (const [size, viewport] of Object.entries({
       await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
 
       await showMenu(page);
-      await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Setup', 'Competition', 'Money', 'Wrap-up']);
+      await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Setup', 'Money']);
       await menu(page).getByRole('link', { name: 'Fines' }).click();
       await expect(page).toHaveURL(`${PORTAL}/fines`);
       await expect(page.getByRole('heading', { name: 'Fines', level: 1 })).toBeVisible();
@@ -95,9 +95,7 @@ test.describe('Tournament Portal access', () => {
   for (const address of [
     PORTAL,
     `${PORTAL}/fines`,
-    `${PORTAL}/finals`,
     `${PORTAL}/lane-pattern`,
-    `${PORTAL}/reports`,
     `${PORTAL}/nothing-here`,
     MISSING_PORTAL,
   ]) {
@@ -170,23 +168,6 @@ test('the overview keeps its title once it is interactive', async ({ page }) => 
   await gotoInteractive(page, PORTAL);
 
   await expect(page).toHaveTitle('Tournament Overview - BowlNEBA');
-});
-
-test.describe('Tournament-level sample pages', () => {
-  for (const [area, heading] of [
-    ['finals', 'Finals'],
-    ['reports', 'Reports'],
-  ]) {
-    test(`${heading} opens and says it is a sample`, async ({ page }) => {
-      await signIn(page, STATUS);
-      await gotoInteractive(page, `${PORTAL}/${area}`);
-
-      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
-      await expect(page).toHaveTitle(`${heading} - BowlNEBA`);
-      await expect(page.getByText('nothing here can be saved')).toBeVisible();
-    });
-  }
-
 });
 
 test.describe('Lane Pattern', () => {

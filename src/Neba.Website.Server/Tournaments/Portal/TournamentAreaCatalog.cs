@@ -1,7 +1,6 @@
 using System.Security.Claims;
 
 using Neba.Api.Contracts.Security;
-using Neba.Website.Server.Tournaments.Portal.Samples;
 
 namespace Neba.Website.Server.Tournaments.Portal;
 
@@ -15,7 +14,7 @@ internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> 
         [
             TournamentAreas.Artifacts,
             TournamentAreas.LanePattern, TournamentAreas.SideCuts, TournamentAreas.LaneAssignments, TournamentAreas.Scores,
-            SampleAreas.Finals, TournamentAreas.Fines, SampleAreas.Reports
+            TournamentAreas.Fines
         ];
 
     public static TournamentAreaCatalog Create() => new(Registered);
