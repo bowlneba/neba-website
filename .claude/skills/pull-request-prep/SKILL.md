@@ -111,6 +111,24 @@ A route that a plan, go-live checklist or learning says is run by hand (such as 
 
 Report the result in the **🔁 Software Sync** section (step 6). When the Software has work to merge or publish, say in which order the two deploy, and put that step in the PR description and `docs/go-live/vX.Y.Z.md` if the release has one. If `../nebamgmt-v3` is missing, say the check did not run. Do not report it as a pass.
 
+### 3e. Check the ubiquitous language (main only)
+
+Only when **base-branch is `main`** (or was left as the default): `docs/ubiquitous-language.md` must match what the release adds and changes. Run the `ubiquitous-language-review` skill, against `<base-branch>...HEAD`. Report its findings here rather than stopping to ask; change no files until the user says so.
+
+That skill reads `Domain` folders. Also check the rest of the diff (commands, endpoints, jobs, contracts, pages, help docs) for:
+
+- a new business term with no entry
+- a changed rule, status or value whose entry still says the old thing
+- wording such as "only", "not yet" or "a later feature" that this release made false
+- a removed or renamed type, member or route the document still names
+
+| Finding | Level |
+|---|---|
+| A term this release adds is missing, or an entry it changes is now wrong | 🚫 Blocker |
+| An XML comment that disagrees with its entry, or a gap that predates the release | ⚠️ Should Fix |
+
+Report the result in the **📖 Ubiquitous Language** section (step 6).
+
 ### 4. Run the reviewers in parallel
 
 Read `.github/instructions/pull-request-review.instructions.md` only as far as you need to judge a disputed finding. The agents read it for their own layer. Every flag in the final review must trace to a rule in that file, CLAUDE.md, or `docs/learnings/`.
@@ -215,6 +233,9 @@ Structure the review as:
 ### 🔁 Software Sync
 [Only present when base-branch is `main`. One line per `/legacy` route added, removed or changed: the `nebamgmt-v3` branch read, and the change's state (merged, not merged, uncommitted, missing). Add any mismatch from the full comparison, and the deploy order. If all is well: "No `/legacy` changes; routes match."]
 
+### 📖 Ubiquitous Language
+[Only present when base-branch is `main`. Terms added or changed by the release and whether the document matches, with the findings themselves in the levels above. If all is well: "Up to date."]
+
 ### 🧐 Fresh-eyes Critique & Scope
 [`fresh-critic` findings merged into the levels above, its `Could not check:` line, and any files outside the ask. If step 4b was skipped, say why.]
 
@@ -256,4 +277,5 @@ After the user confirms, read `references/pr-description-format.md` for the temp
 - An agent that returns nothing is not a pass. Say so in the review.
 - Drop any agent finding that contradicts `.github/instructions/pull-request-review.instructions.md`.
 - A release to `main` gets the step 4c test review, even when every PR in it was reviewed.
+- Check `docs/ubiquitous-language.md` against the whole release on every merge to `main`, not only the `Domain` folders.
 - Check `/legacy` against `nebamgmt-v3` on every merge to `main`. A check that could not run is not a pass.
