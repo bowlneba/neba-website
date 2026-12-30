@@ -25,6 +25,7 @@ Side cuts no longer change points: they were dropped from 2026.
 
 - The website's list of tournaments is the list. Nothing stops a run for a tournament only the Software holds.
 - A tournament with any round robin row keeps all its Software match play rows.
+- A tournament that is not finished keeps its Software match play rows, and they are not checked against the website.
 - A run stops, alerts staff and saves nothing when the website has fewer qualifying or singles match play games than the Software for a bowler and tournament, or lacks them altogether. A forfeit (a Software score of 1) is no game. A Software bowler the website does not have counts as short.
 - A run also stops when a bowler has a result and no squad score (Baker tournaments excepted).
 - The Placement Round is unavailable when the website is short of what the Software shows.

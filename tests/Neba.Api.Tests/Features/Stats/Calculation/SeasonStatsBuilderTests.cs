@@ -284,6 +284,24 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         build.Stops.ShouldHaveSingleItem().ShouldContain("fewer match play games");
     }
 
+    [Fact(DisplayName = "BuildAsync should keep the Software match play of an unfinished tournament the website is short on")]
+    public async Task BuildAsync_ShouldKeepSoftwareMatchPlay_WhenUnfinishedTournamentIsShort()
+    {
+        // Arrange
+        var winner = await AddBowlerAsync();
+        var loser = await AddBowlerAsync();
+        var tournament = await AddTournamentAsync([winner, loser], finished: false, arrange: Final(winner, loser));
+        var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 600, games: 3), false);
+
+        // Act
+        var build = await BuildAsync(
+            Software(matchPlay: [old]));
+
+        // Assert
+        For(build, winner).MatchPlayPinfall.ShouldBe(600);
+        build.Stops.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "BuildAsync should stop when a finished singles tournament's match play has not reached the website")]
     public async Task BuildAsync_ShouldStop_WhenMatchPlayIsMissing()
     {

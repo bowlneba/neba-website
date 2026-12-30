@@ -167,7 +167,9 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             // The sync skips a whole tournament that has any round robin row, so the Software's rows are all there is.
             var hasRoundRobin = software.Exists(m => m.IsRoundRobin);
 
-            if (tournament.TournamentType.TeamSize == 1 && tournament.Matches.Count > 0 && !hasRoundRobin)
+            // Until a tournament is finished the website's copy may lag the Software's, so it is not read or checked.
+            if (tournament.TournamentType.TeamSize == 1 && tournament.IsFinished
+                && tournament.Matches.Count > 0 && !hasRoundRobin)
             {
                 var read = FromMatches(tournament).ToList();
                 stops.AddRange(FewerGames(
