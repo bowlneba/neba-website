@@ -740,7 +740,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`, `PermissionsTests`, `SecurityRoleSeederTests`
 - [x] **17. Add an endpoint that prints a finals report**
   - `T/PrintFinalsReport/`, `ITournamentReportsApi`. Includes the privacy test on PDF text, read with PdfPig (a new test-only package).
-- [ ] **18. Record which artifact is a saved report**
+- [x] **18. Record which artifact is a saved report**
   - `T/Domain/TournamentArtifact.cs`, `TournamentArtifactConfiguration.cs`, the migration and its test, `TournamentArtifactFactory`
   - A remade copy must replace the old one, and the database allows only one of each.
 - [ ] **19. Add an endpoint that lists the finals reports**

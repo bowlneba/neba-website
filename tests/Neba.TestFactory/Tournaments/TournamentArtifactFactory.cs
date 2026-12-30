@@ -49,6 +49,17 @@ public static class TournamentArtifactFactory
             : result.Value;
     }
 
+    public static TournamentArtifact CreateFromReport(
+        TournamentId? tournamentId = null,
+        FinalsReport? report = null,
+        StoredFile? file = null,
+        DateTimeOffset? addedAtUtc = null)
+        => TournamentArtifact.CreateFromReport(
+            tournamentId ?? TournamentId.New(),
+            report ?? FinalsReport.CutSheet,
+            file ?? CreateFile(),
+            addedAtUtc ?? ValidAddedAtUtc);
+
     public static IReadOnlyCollection<TournamentArtifact> Bogus(int count, int? seed = null)
     {
         var faker = new Faker();
