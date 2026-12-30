@@ -325,8 +325,8 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
         return await context.TournamentArtifacts.SingleAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task<bool> ExistsAsync(string path)
-        => await Storage(azurite.BlobServiceClient)
+    private Task<bool> ExistsAsync(string path)
+        => Storage(azurite.BlobServiceClient)
             .ExistsAsync(TournamentArtifactFiles.Container, path, TestContext.Current.CancellationToken);
 
     // The container is shared by every test in the class, so compare before and after.
@@ -353,13 +353,13 @@ public sealed class SavedReportWriterTests(AppDbContextFixture database, Azurite
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task SeedBowlerAsync(int score)
+    private Task SeedBowlerAsync(int score)
     {
         _legacyId++;
         var bowler = BowlerFactory.Create(
             name: NameFactory.Create(firstName: "Al", lastName: "Sample" + _legacyId), legacyId: _legacyId);
 
-        await SaveAsync(bowler, SquadScoreFactory.Create(_tournament.Squads.Single().Id, bowler.Id, 1, score));
+        return SaveAsync(bowler, SquadScoreFactory.Create(_tournament.Squads.Single().Id, bowler.Id, 1, score));
     }
 
     private sealed class Release(SemaphoreSlim held) : IDisposable

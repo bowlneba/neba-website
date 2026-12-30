@@ -104,11 +104,11 @@ public sealed class BracketDrawingTests
 
         // Assert
         var champion = placement.Texts.Single(text => text.Kind == BracketTextKind.Champion);
-        var box = Bounds(champion);
+        var (left, top, right, bottom) = Bounds(champion);
         placement.Lines.ShouldNotContain(line =>
             line.Thickness < 1
-            && Math.Min(line.X1, line.X2) < box.Right && Math.Max(line.X1, line.X2) > box.Left
-            && Math.Min(line.Y1, line.Y2) < box.Bottom && Math.Max(line.Y1, line.Y2) > box.Top);
+            && Math.Min(line.X1, line.X2) < right && Math.Max(line.X1, line.X2) > left
+            && Math.Min(line.Y1, line.Y2) < bottom && Math.Max(line.Y1, line.Y2) > top);
     }
 
     [Theory(DisplayName = "A roll-off place should show last names for two and a count for more")]

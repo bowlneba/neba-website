@@ -38,61 +38,66 @@ internal static class ReportDocument
             page.Margin(landscape ? 22 : 36);
             page.DefaultTextStyle(style => style.FontSize(10));
 
-            page.Header().PaddingBottom(8).Row(row =>
-            {
-                // The tournament logo on the left and NEBA on the right; NEBA alone goes on the left.
-                row.ConstantItem(logoSize).Height(logoSize).AlignMiddle().AlignCenter()
-                    .Image(heading.Logo ?? NebaLogo).FitArea();
-                row.RelativeItem().Column(column =>
-                {
-                    column.Item().AlignCenter().Text(heading.Title).FontSize(16).Bold();
-                    column.Item().AlignCenter().Text(heading.Subtitle).FontSize(11).SemiBold();
-
-                    if (heading.Version is not null)
-                    {
-                        column.Item().PaddingTop(2).AlignCenter().Row(line =>
-                        {
-                            line.AutoItem().Border(1.1f).PaddingHorizontal(4)
-                                .Text(heading.Version).FontSize(10).Bold();
-
-                            if (heading.VersionDetail is not null)
-                            {
-                                line.AutoItem().PaddingLeft(5).Text(heading.VersionDetail).FontSize(10);
-                            }
-                        });
-                    }
-                });
-
-                var right = row.ConstantItem(logoSize).Height(logoSize);
-                if (heading.Logo is not null)
-                {
-                    right.AlignMiddle().AlignCenter().Image(NebaLogo).FitArea();
-                }
-            });
-
+            page.Header().PaddingBottom(8).Row(row => Header(row, heading, logoSize));
             page.Content().Element(content);
-
-            page.Footer().PaddingTop(6).Row(row =>
-            {
-                row.RelativeItem()
-                    .Text($"Printed {heading.PrintedAt.ToString("MMM d, yyyy h:mm tt", Culture)}")
-                    .FontSize(8);
-
-                if (footerNote is not null)
-                {
-                    row.RelativeItem(2).AlignCenter().Text(footerNote).FontSize(8);
-                }
-
-                row.RelativeItem().AlignRight().Text(text =>
-                {
-                    text.DefaultTextStyle(style => style.FontSize(8));
-                    text.Span("Page ");
-                    text.CurrentPageNumber();
-                    text.Span(" of ");
-                    text.TotalPages();
-                });
-            });
+            page.Footer().PaddingTop(6).Row(row => Footer(row, heading, footerNote));
         }));
+
+    private static void Header(RowDescriptor row, ReportHeading heading, float logoSize)
+    {
+        // The tournament logo on the left and NEBA on the right; NEBA alone goes on the left.
+        row.ConstantItem(logoSize).Height(logoSize).AlignMiddle().AlignCenter()
+            .Image(heading.Logo ?? NebaLogo).FitArea();
+        row.RelativeItem().Column(column => Titles(column, heading));
+
+        var right = row.ConstantItem(logoSize).Height(logoSize);
+        if (heading.Logo is not null)
+        {
+            right.AlignMiddle().AlignCenter().Image(NebaLogo).FitArea();
+        }
+    }
+
+    private static void Titles(ColumnDescriptor column, ReportHeading heading)
+    {
+        column.Item().AlignCenter().Text(heading.Title).FontSize(16).Bold();
+        column.Item().AlignCenter().Text(heading.Subtitle).FontSize(11).SemiBold();
+
+        if (heading.Version is null)
+        {
+            return;
+        }
+
+        column.Item().PaddingTop(2).AlignCenter().Row(line =>
+        {
+            line.AutoItem().Border(1.1f).PaddingHorizontal(4).Text(heading.Version).FontSize(10).Bold();
+
+            if (heading.VersionDetail is not null)
+            {
+                line.AutoItem().PaddingLeft(5).Text(heading.VersionDetail).FontSize(10);
+            }
+        });
+    }
+
+    private static void Footer(RowDescriptor row, ReportHeading heading, string? footerNote)
+    {
+        row.RelativeItem()
+            .Text($"Printed {heading.PrintedAt.ToString("MMM d, yyyy h:mm tt", Culture)}")
+            .FontSize(8);
+
+        if (footerNote is not null)
+        {
+            row.RelativeItem(2).AlignCenter().Text(footerNote).FontSize(8);
+        }
+
+        row.RelativeItem().AlignRight().Text(text =>
+        {
+            text.DefaultTextStyle(style => style.FontSize(8));
+            text.Span("Page ");
+            text.CurrentPageNumber();
+            text.Span(" of ");
+            text.TotalPages();
+        });
+    }
 
     private static byte[] LoadNebaLogo()
     {

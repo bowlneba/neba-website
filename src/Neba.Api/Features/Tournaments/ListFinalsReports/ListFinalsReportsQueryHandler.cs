@@ -82,14 +82,13 @@ internal sealed class ListFinalsReportsQueryHandler(FinalsReportBuilder builder,
             return "Who made the finals from each squad, the side cuts and at large.";
         }
 
-        if (report == FinalsReport.FinalsRecapSheet)
-        {
-            return "One round at a time, with seeds and names filled in.";
-        }
-
-        return subject.Tournament.FinalsFormat == FinalsFormat.Eliminator
+        var bracket = subject.Tournament.FinalsFormat == FinalsFormat.Eliminator
             ? "Each round in score order on one list."
             : "Seeds, scores and winners on one page.";
+
+        return report == FinalsReport.FinalsRecapSheet
+            ? "One round at a time, with seeds and names filled in."
+            : bracket;
     }
 
     // When a copy will be saved; null when it never will be.
@@ -115,12 +114,13 @@ internal sealed class ListFinalsReportsQueryHandler(FinalsReportBuilder builder,
             return null;
         }
 
-        if (!subject.Cut.IsError && subject.Cut.Value.Cut.IsProjected)
-        {
-            return "Saved once every squad is scored.";
-        }
+        var awaitsMatchPlay = report == FinalsReport.Bracket && !subject.Cut.IsError
+            ? "Saved once match play comes over."
+            : null;
 
-        return report == FinalsReport.Bracket && !subject.Cut.IsError ? "Saved once match play comes over." : null;
+        return !subject.Cut.IsError && subject.Cut.Value.Cut.IsProjected
+            ? "Saved once every squad is scored."
+            : awaitsMatchPlay;
     }
 
     // A bracket of the 2027 Tournament of Champions can still be saved from match play.

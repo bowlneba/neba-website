@@ -27,7 +27,7 @@ using Npgsql;
 using NebaMessaging = Neba.Api.Messaging;
 using SecurityRoles = Neba.Api.Security.Domain.Roles;
 
-namespace Neba.Api.Tests.Features.Tournaments.PrintFinalsReport;
+namespace Neba.Api.Tests.Features.Tournaments.SaveFinalsReport;
 
 [IntegrationTest]
 [Component("Tournaments")]

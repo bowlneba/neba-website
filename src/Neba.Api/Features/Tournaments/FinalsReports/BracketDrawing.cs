@@ -179,20 +179,18 @@ internal static class BracketDrawing
         {
             var slots = _units[round];
 
-            if (round == 0 && _columns > 1)
-            {
-                return slots
+            // The opening round puts a name on one line; later rounds use two.
+            return round == 0 && _columns > 1
+                ? slots
                     .Select(slot => LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6)
                     .DefaultIfEmpty(size * 7)
-                    .Max() + 4.5f;
-            }
-
-            return Math.Max(size * 7, slots
-                .Select(slot => Math.Max(
-                    LatoMetrics.Scale(slot.Top, size) + 3,
-                    LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6))
-                .DefaultIfEmpty(0)
-                .Max()) + 4.5f;
+                    .Max() + 4.5f
+                : Math.Max(size * 7, slots
+                    .Select(slot => Math.Max(
+                        LatoMetrics.Scale(slot.Top, size) + 3,
+                        LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6))
+                    .DefaultIfEmpty(0)
+                    .Max()) + 4.5f;
         }
 
         // Every column is used twice but the middle one.
@@ -242,28 +240,32 @@ internal static class BracketDrawing
             for (var round = 0; round < _columns - 1; round++)
             {
                 var width = columns[round];
-                var count = _half >> round;
-                var x = right ? _width - edge - width : edge;
-                var inner = right ? x : x + width;
-                var first = right ? count : 0;
+                DrawColumn(round, right, right ? _width - edge - width : edge, width);
+                edge += width;
+            }
+        }
 
-                for (var place = 0; place < count; place++)
+        // One round's places in one half.
+        private void DrawColumn(int round, bool right, float x, float width)
+        {
+            var count = _half >> round;
+            var inner = right ? x : x + width;
+            var first = right ? count : 0;
+
+            for (var place = 0; place < count; place++)
+            {
+                if (round == 0 && !IsPlayed(first + place))
                 {
-                    if (round == 0 && !IsPlayed(first + place))
-                    {
-                        continue;
-                    }
-
-                    Slot(x, Y(round, place), width, _model.Rounds[round][first + place], twoLines: round > 0);
-
-                    if (place % 2 == 0)
-                    {
-                        Line(inner, Y(round, place), inner, Y(round, place + 1));
-                        Inside(x, width, Y(round, place), Y(round, place + 1), round, (first + place) / 2, round > 0);
-                    }
+                    continue;
                 }
 
-                edge += width;
+                Slot(x, Y(round, place), width, _model.Rounds[round][first + place], twoLines: round > 0);
+
+                if (place % 2 == 0)
+                {
+                    Line(inner, Y(round, place), inner, Y(round, place + 1));
+                    Inside(x, width, Y(round, place), Y(round, place + 1), round, (first + place) / 2, round > 0);
+                }
             }
         }
 
@@ -271,7 +273,7 @@ internal static class BracketDrawing
         {
             Line(x, y, x + width, y);
 
-            if (slot is null || slot.IsEmpty)
+            if (slot is not { IsEmpty: false })
             {
                 return;
             }

@@ -18,14 +18,13 @@ internal static class ReportText
             return start.ToString("MMMM d, yyyy", Culture);
         }
 
-        if (start.Year != end.Year)
-        {
-            return start.ToString("MMMM d, yyyy", Culture) + "-" + end.ToString("MMMM d, yyyy", Culture);
-        }
-
-        return start.Month == end.Month
+        var sameYear = start.Month == end.Month
             ? string.Create(Culture, $"{start:MMMM d}-{end.Day}, {end.Year}")
             : string.Create(Culture, $"{start:MMMM d}-{end:MMMM d}, {end.Year}");
+
+        return start.Year != end.Year
+            ? start.ToString("MMMM d, yyyy", Culture) + "-" + end.ToString("MMMM d, yyyy", Culture)
+            : sameYear;
     }
 
     /// <summary>The line under the tournament's name.</summary>
@@ -62,14 +61,11 @@ internal static class ReportText
             return "Forfeit";
         }
 
-        if (result.Total is not { } total)
-        {
-            return string.Empty;
-        }
+        var score = result.Total is not { } total ? string.Empty : Number(total);
 
-        return tied && result.TieBreakerScore is { } rollOff
-            ? Number(total) + "-" + Number(rollOff)
-            : Number(total);
+        return tied && score.Length > 0 && result.TieBreakerScore is { } rollOff
+            ? score + "-" + Number(rollOff)
+            : score;
     }
 
     public static string RollOffKey(int score, int rollOff)

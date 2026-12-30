@@ -32,10 +32,10 @@ public sealed class TournamentArtifactReportTests
         var report = FinalsReport.FinalsRecapSheet;
 
         // Act
-        var create = () => TournamentArtifactFactory.CreateFromReport(report: report);
+        void Create() => TournamentArtifactFactory.CreateFromReport(report: report);
 
         // Assert
-        Should.Throw<ArgumentException>(create);
+        Should.Throw<ArgumentException>(Create);
     }
 
     [Theory(DisplayName = "A copy may be saved only once a tournament has finished")]

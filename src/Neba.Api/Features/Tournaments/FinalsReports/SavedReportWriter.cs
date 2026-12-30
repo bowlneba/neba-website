@@ -120,22 +120,21 @@ internal sealed class SavedReportWriter(
             return reason;
         }
 
-        if (state.Version != FinalsReportVersion.Final)
-        {
-            return report == FinalsReport.CutSheet
-                ? TournamentErrors.SquadsStillToScore
-                : TournamentErrors.MatchPlayNotComeOver;
-        }
+        var notFinal = report == FinalsReport.CutSheet
+            ? TournamentErrors.SquadsStillToScore
+            : TournamentErrors.MatchPlayNotComeOver;
 
-        return await builder.PrintAsync(
-            subject.Value, report, round: null, includeUndetermined: true, cancellationToken);
+        return state.Version != FinalsReportVersion.Final
+            ? notFinal
+            : await builder.PrintAsync(
+                subject.Value, report, round: null, includeUndetermined: true, cancellationToken);
     }
 
     // A new path each time, so an address already fetched never changes under its reader.
     private async Task<StoredFile> UploadAsync(FinalsReportFile built, CancellationToken cancellationToken)
     {
         var path = $"{Folder}/{Ulid.NewUlid()}-{built.FileName}";
-        using var content = new MemoryStream(built.Pdf);
+        await using var content = new MemoryStream(built.Pdf);
 
         await fileStorageService.UploadFileAsync(
             TournamentArtifactFiles.Container,

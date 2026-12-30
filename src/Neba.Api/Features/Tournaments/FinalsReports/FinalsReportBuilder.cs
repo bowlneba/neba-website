@@ -153,18 +153,13 @@ internal sealed class FinalsReportBuilder(
 
         var sheets = chosen.Printable(includeUndetermined);
 
-        if (sheets.Count == 0)
-        {
-            return TournamentErrors.NoRecapSheetDetermined;
-        }
+        var games = subject.Tournament.TournamentType == TournamentType.TournamentOfChampions ? 2 : 1;
 
-        return new FinalsReportFile(
-            FinalsRecapSheetDocument.Generate(
-                heading.TournamentName,
-                heading.Logo,
-                sheets,
-                subject.Tournament.TournamentType == TournamentType.TournamentOfChampions ? 2 : 1),
-            $"{report.Segment}-{Slug(chosen.Name)}-{startDate}.pdf");
+        return sheets.Count == 0
+            ? TournamentErrors.NoRecapSheetDetermined
+            : new FinalsReportFile(
+                FinalsRecapSheetDocument.Generate(heading.TournamentName, heading.Logo, sheets, games),
+                $"{report.Segment}-{Slug(chosen.Name)}-{startDate}.pdf");
     }
 
     private static Error? CannotPrint(FinalsReportSubject subject, FinalsReport report)
@@ -186,14 +181,11 @@ internal sealed class FinalsReportBuilder(
                 : null;
         }
 
-        if (subject.Cut.IsError)
-        {
-            return subject.Cut.FirstError;
-        }
-
-        return report != FinalsReport.CutSheet && subject.Cut.Value.Cut.IsProjected
+        Error? stillToScore = report != FinalsReport.CutSheet && !subject.Cut.IsError && subject.Cut.Value.Cut.IsProjected
             ? TournamentErrors.SquadsStillToScore
             : null;
+
+        return subject.Cut.IsError ? subject.Cut.FirstError : stillToScore;
     }
 
     private static IReadOnlyList<string> Warnings(FinalsCut cut)

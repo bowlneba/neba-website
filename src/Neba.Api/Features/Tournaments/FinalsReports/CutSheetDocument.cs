@@ -93,55 +93,64 @@ internal static class CutSheetDocument
     private static void Box(IContainer container, CutSheetBox box)
         => container.Border(0.75f).BorderColor(BorderColor).Decoration(decoration =>
         {
-            decoration.Before().Background(HeadingFill).PaddingHorizontal(6).PaddingVertical(3).Row(row =>
-            {
-                row.RelativeItem().Text(box.Title).FontSize(10).Bold().FontColor(White);
-
-                if (box.CutScore is not null)
-                {
-                    row.AutoItem().PaddingLeft(6).Text(box.CutScore).FontSize(10).Bold().FontColor(White);
-                }
-            });
-
-            decoration.Content().Column(column =>
-            {
-                if (box.Facts.Count > 0)
-                {
-                    IContainer facts = column.Item();
-
-                    if (box.Rows.Count > 0 || box.Body is not null)
-                    {
-                        facts = facts.BorderBottom(0.75f).BorderColor(BorderColor);
-                    }
-
-                    facts.PaddingHorizontal(6).PaddingVertical(3)
-                        .Text(string.Join('\n', box.Facts)).FontSize(9);
-                }
-
-                for (var i = 0; i < box.Rows.Count; i++)
-                {
-                    var line = box.Rows[i];
-
-                    column.Item().ShowEntire().Background(i % 2 == 1 ? ShadedFill : White)
-                        .PaddingHorizontal(6).PaddingVertical(1.8f).Column(bowler =>
-                        {
-                            bowler.Item().Row(row =>
-                            {
-                                row.RelativeItem().Text(line.Name).FontSize(9.4f);
-                                row.AutoItem().PaddingLeft(6).Text(line.Total).FontSize(9.4f).Bold();
-                            });
-
-                            if (line.Note is not null)
-                            {
-                                bowler.Item().Text(line.Note).FontSize(8).FontColor(NoteColor);
-                            }
-                        });
-                }
-
-                if (box.Body is not null)
-                {
-                    column.Item().PaddingHorizontal(6).PaddingVertical(10).Text(box.Body).FontSize(9.4f);
-                }
-            });
+            decoration.Before().Background(HeadingFill).PaddingHorizontal(6).PaddingVertical(3)
+                .Row(row => Title(row, box));
+            decoration.Content().Column(column => Contents(column, box));
         });
+
+    private static void Title(RowDescriptor row, CutSheetBox box)
+    {
+        row.RelativeItem().Text(box.Title).FontSize(10).Bold().FontColor(White);
+
+        if (box.CutScore is not null)
+        {
+            row.AutoItem().PaddingLeft(6).Text(box.CutScore).FontSize(10).Bold().FontColor(White);
+        }
+    }
+
+    private static void Contents(ColumnDescriptor column, CutSheetBox box)
+    {
+        if (box.Facts.Count > 0)
+        {
+            Facts(column.Item(), box);
+        }
+
+        for (var i = 0; i < box.Rows.Count; i++)
+        {
+            var line = box.Rows[i];
+
+            column.Item().ShowEntire().Background(i % 2 == 1 ? ShadedFill : White)
+                .PaddingHorizontal(6).PaddingVertical(1.8f).Column(bowler => Bowler(bowler, line));
+        }
+
+        if (box.Body is not null)
+        {
+            column.Item().PaddingHorizontal(6).PaddingVertical(10).Text(box.Body).FontSize(9.4f);
+        }
+    }
+
+    // A line under the facts only when something follows them.
+    private static void Facts(IContainer facts, CutSheetBox box)
+    {
+        if (box.Rows.Count > 0 || box.Body is not null)
+        {
+            facts = facts.BorderBottom(0.75f).BorderColor(BorderColor);
+        }
+
+        facts.PaddingHorizontal(6).PaddingVertical(3).Text(string.Join('\n', box.Facts)).FontSize(9);
+    }
+
+    private static void Bowler(ColumnDescriptor bowler, CutSheetRow line)
+    {
+        bowler.Item().Row(row =>
+        {
+            row.RelativeItem().Text(line.Name).FontSize(9.4f);
+            row.AutoItem().PaddingLeft(6).Text(line.Total).FontSize(9.4f).Bold();
+        });
+
+        if (line.Note is not null)
+        {
+            bowler.Item().Text(line.Note).FontSize(8).FontColor(NoteColor);
+        }
+    }
 }

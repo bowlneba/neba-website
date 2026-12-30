@@ -61,63 +61,65 @@ internal static class EliminatorDocument
                 text.Span("  " + section.Summary).FontSize(9.5f);
             });
 
-            column.Item().Table(table =>
-            {
-                table.ColumnsDefinition(columns =>
-                {
-                    columns.ConstantColumn(SeedWidth);
-                    columns.RelativeColumn();
-                    columns.ConstantColumn(ScoreWidth);
-                });
-
-                table.Header(header =>
-                {
-                    foreach (var title in Titles)
-                    {
-                        header.Cell().Border(0.75f).BorderColor(BorderColor).Background(HeadingFill)
-                            .PaddingHorizontal(6).PaddingVertical(2)
-                            .Text(title).FontSize(9).Bold().FontColor(White);
-                    }
-                });
-
-                for (var i = 0; i < section.Rows.Count; i++)
-                {
-                    var line = section.Rows[i];
-                    var shaded = i % 2 == 1;
-                    var cut = i == section.CutAfter;
-                    var height = section.CutAfter is null ? BlankRowHeight : RowHeight;
-
-                    foreach (var (value, centered) in new[] { (line.Seed, true), (line.Name, false), (line.Score, false) })
-                    {
-                        IContainer cell = table.Cell().Border(0.75f).BorderColor(BorderColor)
-                            .Background(shaded ? ShadedFill : White);
-
-                        // The line under those who advanced sits inside the cell's own border.
-                        if (cut)
-                        {
-                            cell = cell.BorderTop(3).BorderColor(CutColor);
-                        }
-
-                        cell = cell.MinHeight(height).PaddingHorizontal(6).AlignMiddle();
-
-                        if (centered)
-                        {
-                            cell = cell.AlignCenter();
-                        }
-
-                        var span = cell.Text(value).FontSize(9.75f);
-
-                        if (line.Advanced)
-                        {
-                            span.Bold();
-                        }
-                    }
-                }
-            });
+            column.Item().Table(table => Rows(table, section));
 
             if (section.Byes is not null)
             {
                 column.Item().PaddingTop(3).Text(section.Byes).FontSize(9.4f);
             }
         });
+
+    private static void Rows(TableDescriptor table, EliminatorSection section)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.ConstantColumn(SeedWidth);
+            columns.RelativeColumn();
+            columns.ConstantColumn(ScoreWidth);
+        });
+
+        table.Header(header =>
+        {
+            foreach (var title in Titles)
+            {
+                header.Cell().Border(0.75f).BorderColor(BorderColor).Background(HeadingFill)
+                    .PaddingHorizontal(6).PaddingVertical(2)
+                    .Text(title).FontSize(9).Bold().FontColor(White);
+            }
+        });
+
+        var height = section.CutAfter is null ? BlankRowHeight : RowHeight;
+
+        for (var i = 0; i < section.Rows.Count; i++)
+        {
+            var line = section.Rows[i];
+            var fill = i % 2 == 1 ? ShadedFill : White;
+            var cut = i == section.CutAfter;
+
+            foreach (var (value, centered) in new[] { (line.Seed, true), (line.Name, false), (line.Score, false) })
+            {
+                var span = Cell(table, fill, cut, height, centered).Text(value).FontSize(9.75f);
+
+                if (line.Advanced)
+                {
+                    span.Bold();
+                }
+            }
+        }
+    }
+
+    private static IContainer Cell(TableDescriptor table, string fill, bool cut, float height, bool centered)
+    {
+        IContainer cell = table.Cell().Border(0.75f).BorderColor(BorderColor).Background(fill);
+
+        // The line under those who advanced sits inside the cell's own border.
+        if (cut)
+        {
+            cell = cell.BorderTop(3).BorderColor(CutColor);
+        }
+
+        cell = cell.MinHeight(height).PaddingHorizontal(6).AlignMiddle();
+
+        return centered ? cell.AlignCenter() : cell;
+    }
 }

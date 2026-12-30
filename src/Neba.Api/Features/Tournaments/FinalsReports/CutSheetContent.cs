@@ -35,6 +35,7 @@ internal sealed record CutSheetContent(
     IReadOnlyList<CutSheetBox> Others,
     string Key)
 {
+    private const string AtLargeTitle = "At large";
     private const string ReEntry = "Re-entry";
     private const string Replacement = "Replacement";
 
@@ -161,7 +162,7 @@ internal sealed record CutSheetContent(
                     bowler.Mark switch
                     {
                         FinalsPoolMark.Squad => "Squad",
-                        FinalsPoolMark.AtLarge => "At large",
+                        FinalsPoolMark.AtLarge => AtLargeTitle,
                         _ => null,
                     },
                     Mark(bowler.CompetitorId))))
@@ -178,13 +179,13 @@ internal sealed record CutSheetContent(
 
             if (_cut.AtLarge is not { } atLarge)
             {
-                return replacements.Count == 0 ? null : new("At large", null, [], replacements);
+                return replacements.Count == 0 ? null : new(AtLargeTitle, null, [], replacements);
             }
 
             var rolled = _cut.RollOffs.Where(r => r.Kind == FinalsRollOffKind.AtLarge).Sum(r => r.Spots);
             var spots = ReportText.Count(atLarge.Spots, "spot");
 
-            return new("At large", Score(atLarge.CutScore),
+            return new(AtLargeTitle, Score(atLarge.CutScore),
                 [rolled == 0 ? spots : spots + ", " + ReportText.Number(rolled) + " by roll-off"],
                 [
                     .. atLarge.Bowlers.Select(b => Row(
@@ -240,7 +241,7 @@ internal sealed record CutSheetContent(
             [
                 "The score in a heading is the lowest that got in.",
                 SideMarked("Squad") ? "Squad: also made a squad cut." : null,
-                SideMarked("At large") ? AtLargeSentence() : null,
+                SideMarked(AtLargeTitle) ? AtLargeSentence() : null,
                 Marked(ReEntry) ? "Re-entry: bowled more than one squad." : null,
                 Marked("Advanced") ? "Advanced: won the roll-off." : null,
                 Marked("In finals") ? "In finals: won the roll-off or took an open spot." : null,

@@ -41,8 +41,8 @@ public static class FinalsReportDtoFactory
                 savedCopy: FinalsReportSavedCopyDtoFactory.Create(
                     Ulid.BogusString(faker),
                     outdatedAtUtc: FinalsReportSavedCopyDtoFactory.ValidSavedAtUtc.AddHours(1)),
-                canSave: true,
-                warnings: ["A side cut could not be checked for one bowler."]),
+                warnings: ["A side cut could not be checked for one bowler."],
+                canSave: true),
             1 => Create(
                 "bracket",
                 "Match Play Bracket",

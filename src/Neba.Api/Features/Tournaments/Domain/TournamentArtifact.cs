@@ -83,9 +83,11 @@ public sealed class TournamentArtifact : AggregateRoot
             throw new ArgumentException($"A {report.Name} is never saved.", nameof(report));
         }
 
+        var id = TournamentArtifactId.New();
+
         return new()
         {
-            Id = TournamentArtifactId.New(),
+            Id = id,
             TournamentId = tournamentId,
             Report = report,
             Name = report.Name,

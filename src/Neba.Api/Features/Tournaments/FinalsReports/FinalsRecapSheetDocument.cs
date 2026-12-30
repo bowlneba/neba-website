@@ -83,74 +83,10 @@ internal static class FinalsRecapSheetDocument
         (PdfImage Left, PdfImage? Right) logos,
         RecapSheet sheet,
         int games)
-    {
-        var twoGames = games == 2;
-        IReadOnlyList<string> scores = twoGames ? ["Game 1", "Game 2", "Total"] : ["Score"];
-
-        container.Column(column =>
+        => container.Column(column =>
         {
-            column.Item().PaddingBottom(5).Row(row =>
-            {
-                row.ConstantItem(LogoSize).Height(LogoSize).AlignMiddle().AlignCenter().Image(logos.Left).FitArea();
-                row.RelativeItem().PaddingLeft(8).AlignMiddle().Text(tournamentName).FontSize(13.5f).Bold();
-                row.AutoItem().AlignMiddle().Text(sheet.Label).FontSize(12).Bold();
-
-                if (logos.Right is not null)
-                {
-                    row.ConstantItem(LogoSize + 8).PaddingLeft(8).Height(LogoSize)
-                        .AlignMiddle().AlignCenter().Image(logos.Right).FitArea();
-                }
-            });
-
-            column.Item().Table(table =>
-            {
-                table.ColumnsDefinition(columns =>
-                {
-                    columns.ConstantColumn(39);
-                    columns.ConstantColumn(48);
-                    columns.RelativeColumn();
-
-                    foreach (var _ in scores)
-                    {
-                        columns.ConstantColumn(twoGames ? 46.5f : 72);
-                    }
-
-                    columns.ConstantColumn(39);
-                    columns.ConstantColumn(39);
-                    columns.ConstantColumn(58);
-                });
-
-                foreach (var title in (string[])["Seed", "Lane", "Name", .. scores])
-                {
-                    Title(table.Cell(), title);
-                }
-
-                Title(table.Cell().ColumnSpan(2), "Rerack");
-                Title(table.Cell(), "Initials");
-
-                foreach (var line in new[] { sheet.Top, sheet.Bottom })
-                {
-                    var seed = Cell(table.Cell()).AlignMiddle().AlignCenter().Text(line.Seed).FontSize(12.75f);
-                    seed.Bold();
-                    Cell(table.Cell());
-
-                    if (line.IsKnown)
-                    {
-                        Cell(table.Cell()).AlignMiddle().Text(line.Name).FontSize(12.75f);
-                    }
-                    else
-                    {
-                        // At the top, leaving room to write the name under it.
-                        Cell(table.Cell()).PaddingTop(3).Text(line.Name).FontSize(9.4f).FontColor(WaitColor);
-                    }
-
-                    // The scores, the two rerack boxes and the initials are all left blank.
-                    for (var i = 0; i < scores.Count + 3; i++)
-                    {
-                        Cell(table.Cell());
-                    }
-                }
-            });
+            column.Item().PaddingBottom(5).Row(row => Heading(row, tournamentName, logos, sheet.Label));
+            column.Item().Table(table => Lines(table, sheet, games));
 
             if (sheet.HasNextLine)
             {
@@ -161,6 +97,77 @@ internal static class FinalsRecapSheetDocument
                 });
             }
         });
+
+    private static void Heading(
+        RowDescriptor row, string tournamentName, (PdfImage Left, PdfImage? Right) logos, string label)
+    {
+        row.ConstantItem(LogoSize).Height(LogoSize).AlignMiddle().AlignCenter().Image(logos.Left).FitArea();
+        row.RelativeItem().PaddingLeft(8).AlignMiddle().Text(tournamentName).FontSize(13.5f).Bold();
+        row.AutoItem().AlignMiddle().Text(label).FontSize(12).Bold();
+
+        if (logos.Right is not null)
+        {
+            row.ConstantItem(LogoSize + 8).PaddingLeft(8).Height(LogoSize)
+                .AlignMiddle().AlignCenter().Image(logos.Right).FitArea();
+        }
+    }
+
+    private static void Lines(TableDescriptor table, RecapSheet sheet, int games)
+    {
+        var twoGames = games == 2;
+        IReadOnlyList<string> scores = twoGames ? ["Game 1", "Game 2", "Total"] : ["Score"];
+
+        table.ColumnsDefinition(columns =>
+        {
+            columns.ConstantColumn(39);
+            columns.ConstantColumn(48);
+            columns.RelativeColumn();
+
+            foreach (var _ in scores)
+            {
+                columns.ConstantColumn(twoGames ? 46.5f : 72);
+            }
+
+            columns.ConstantColumn(39);
+            columns.ConstantColumn(39);
+            columns.ConstantColumn(58);
+        });
+
+        foreach (var title in (string[])["Seed", "Lane", "Name", .. scores])
+        {
+            Title(table.Cell(), title);
+        }
+
+        Title(table.Cell().ColumnSpan(2), "Rerack");
+        Title(table.Cell(), "Initials");
+
+        foreach (var line in new[] { sheet.Top, sheet.Bottom })
+        {
+            // The scores, the two rerack boxes and the initials are all left blank.
+            Line(table, line, scores.Count + 3);
+        }
+    }
+
+    private static void Line(TableDescriptor table, RecapLine line, int blanks)
+    {
+        var seed = Cell(table.Cell()).AlignMiddle().AlignCenter().Text(line.Seed).FontSize(12.75f);
+        seed.Bold();
+        Cell(table.Cell());
+
+        if (line.IsKnown)
+        {
+            Cell(table.Cell()).AlignMiddle().Text(line.Name).FontSize(12.75f);
+        }
+        else
+        {
+            // At the top, leaving room to write the name under it.
+            Cell(table.Cell()).PaddingTop(3).Text(line.Name).FontSize(9.4f).FontColor(WaitColor);
+        }
+
+        for (var i = 0; i < blanks; i++)
+        {
+            Cell(table.Cell());
+        }
     }
 
     private static void Title(IContainer container, string title)
