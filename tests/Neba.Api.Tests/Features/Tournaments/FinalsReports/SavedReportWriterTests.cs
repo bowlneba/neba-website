@@ -27,7 +27,6 @@ namespace Neba.Api.Tests.Features.Tournaments.FinalsReports;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AzuriteFixture>]
 public sealed class SavedReportWriterTests(AppDbContextFixture database, AzuriteFixture azurite)
     : IClassFixture<AppDbContextFixture>, IClassFixture<AzuriteFixture>, IAsyncLifetime
 {
