@@ -290,7 +290,12 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
             CREATE TABLE Tournaments (
                 Id int PRIMARY KEY,
                 GamesPerSquad int NOT NULL,
-                CutRatio decimal(3,1) NOT NULL
+                CutRatio decimal(3,1) NOT NULL,
+                FinalsRatio decimal(3,1) NOT NULL DEFAULT 0
+            );
+            CREATE TABLE Tournaments_SinglesTournament (
+                Id int PRIMARY KEY,
+                FinalsFormat int NOT NULL
             )
             """;
         await createQualifyingScores.ExecuteNonQueryAsync();
@@ -740,6 +745,8 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
         saved.GamesPerSquad.ShouldBe((short)5);
         saved.SquadCutRatio.ShouldBe(7.5m);
+        saved.FinalsRatio.ShouldBeNull();
+        saved.FinalsFormat.ShouldBeNull();
         (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
     }
 
