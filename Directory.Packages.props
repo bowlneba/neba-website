@@ -40,7 +40,7 @@
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
     <PackageVersion Include="Azure.ResourceManager" Version="1.14.0" />
-    <PackageVersion Include="Blazor-ApexCharts" Version="8.0.0" />
+    <PackageVersion Include="Blazor-ApexCharts" Version="8.1.0" />
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Community.Microsoft.Extensions.Caching.PostgreSql" Version="6.0.2" />
@@ -108,6 +108,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="Refit" Version="18.2.1" />
     <PackageVersion Include="Refit.Reflection" Version="18.2.1" />

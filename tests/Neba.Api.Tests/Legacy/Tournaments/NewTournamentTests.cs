@@ -271,11 +271,13 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
                 Id int PRIMARY KEY,
                 [End] datetime NOT NULL,
                 GamesPerSquad int NOT NULL DEFAULT 0,
-                CutRatio decimal(3,1) NOT NULL DEFAULT 0
+                CutRatio decimal(3,1) NOT NULL DEFAULT 0,
+                FinalsRatio decimal(3,1) NOT NULL DEFAULT 0
             );
             CREATE TABLE Tournaments_SinglesTournament (
                 Id int PRIMARY KEY,
-                TournamentType int NOT NULL
+                TournamentType int NOT NULL,
+                FinalsFormat int NOT NULL DEFAULT 0
             );
             CREATE TABLE Tournaments_TeamTournament (
                 Id int PRIMARY KEY,
@@ -361,6 +363,17 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         await update.ExecuteNonQueryAsync();
     }
 
+    private async Task SetLegacyFinalsSettingsAsync(int id, decimal finalsRatio, int finalsFormat)
+    {
+        await using var update = _legacyConnection.CreateCommand();
+        update.CommandText = "UPDATE Tournaments SET FinalsRatio = @Ratio WHERE Id = @Id; "
+            + "UPDATE Tournaments_SinglesTournament SET FinalsFormat = @Format WHERE Id = @Id";
+        update.Parameters.AddWithValue("@Id", id);
+        update.Parameters.AddWithValue("@Ratio", finalsRatio);
+        update.Parameters.AddWithValue("@Format", finalsFormat);
+        await update.ExecuteNonQueryAsync();
+    }
+
     private async Task<SeasonId> CreateSeasonAsync(CancellationToken ct)
     {
         var season = SeasonFactory.Create();
@@ -408,6 +421,32 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournament.Id, ct);
         saved.GamesPerSquad.ShouldBe(expectedGames);
         saved.SquadCutRatio.ShouldBe((decimal?)expectedRatio);
+    }
+
+    [Theory(DisplayName = "SyncAsync should copy the finals settings when it links a tournament")]
+    [InlineData(5, 0, 5.0, "Bracket", TestDisplayName = "bracket")]
+    [InlineData(4.5, 1, 4.5, "Eliminator", TestDisplayName = "eliminator")]
+    [InlineData(0, 0, null, "Bracket", TestDisplayName = "a 0 ratio is stored as null")]
+    public async Task SyncAsync_ShouldCopyFinalsSettings_WhenLinking(
+        double legacyRatio, int legacyFormat, double? expectedRatio, string expectedFormat)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seasonId = await CreateSeasonAsync(ct);
+        var endDate = new DateOnly(2026, 3, 7);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), 0);
+        await SetLegacyFinalsSettingsAsync(1, (decimal)legacyRatio, legacyFormat);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournament.Id, ct);
+        saved.FinalsRatio.ShouldBe((decimal?)expectedRatio);
+        saved.FinalsFormat.ShouldBe(FinalsFormat.FromName(expectedFormat));
     }
 
     [Fact(DisplayName = "SyncAsync should copy the squad settings again for an already linked tournament")]

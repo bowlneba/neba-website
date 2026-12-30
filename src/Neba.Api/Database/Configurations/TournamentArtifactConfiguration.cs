@@ -15,6 +15,8 @@ internal sealed class TournamentArtifactConfiguration : IEntityTypeConfiguration
         {
             table.HasCheckConstraint("ck_tournament_artifacts_category_known", "category IN (1, 2, 3)");
             table.HasCheckConstraint("ck_tournament_artifacts_audience_known", "audience IN (1, 2)");
+            // Only the reports a public copy is kept of.
+            table.HasCheckConstraint("ck_tournament_artifacts_report_saved", "report IN (1, 2)");
         });
 
         builder.ConfigureShadowId();
@@ -29,6 +31,17 @@ internal sealed class TournamentArtifactConfiguration : IEntityTypeConfiguration
         builder.HasStoredFile(artifact => artifact.File);
         builder.Property(artifact => artifact.AddedBy).HasMaxLength(256).IsRequired();
         builder.Property(artifact => artifact.AddedAtUtc).IsRequired();
+
+        builder.Property(artifact => artifact.Report).HasColumnName("report");
+        builder.Property(artifact => artifact.OutdatedAtUtc).HasColumnName("outdated_at_utc");
+
+        // The filtered index below leaves out the files staff add, so listing a tournament's files keeps its own.
+        builder.HasIndex(artifact => artifact.TournamentId);
+
+        // One copy of each report; any number of files staff add.
+        builder.HasIndex(artifact => new { artifact.TournamentId, artifact.Report })
+            .IsUnique()
+            .HasFilter("report IS NOT NULL");
 
         // NoAction: deleting a tournament removes its artifacts in the handler, which also removes their files.
         builder.HasOne<Tournament>().WithMany()

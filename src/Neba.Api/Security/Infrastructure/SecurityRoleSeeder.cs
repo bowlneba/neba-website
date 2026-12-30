@@ -44,6 +44,7 @@ internal static class SecurityRoleSeeder
             Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
+            Permissions.PrintFinalsReports,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -112,6 +113,7 @@ internal static class SecurityRoleSeeder
             Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
+            Permissions.PrintFinalsReports,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -167,6 +169,7 @@ internal static class SecurityRoleSeeder
             Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
+            Permissions.PrintFinalsReports,
 
             Permissions.MakeStageOfficial,
             Permissions.ManageFinale,

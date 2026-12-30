@@ -22,7 +22,7 @@ Whoever holds one of these. No role is granted the policy itself.
 | Overview's danger zone: delete | `Tournaments.DeleteTournament` |
 | Lane Assignments | `Registrations.View` |
 | Fines | `Fines.View` |
-| Sample areas, until #307 removes them | `Tournaments.ManageTournamentStatus` |
+| Reports | `Tournaments.PrintFinalsReports` |
 
 ## Where it's enforced
 

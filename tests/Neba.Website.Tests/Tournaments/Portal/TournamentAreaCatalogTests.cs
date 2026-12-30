@@ -149,6 +149,23 @@ public sealed class TournamentAreaCatalogTests
         TournamentAreas.ScoresPolicy.ShouldBe(Permissions.ViewScores.PolicyName);
     }
 
+    [Theory(DisplayName = "Reports should come last, show to its permission holder, and not for a team tournament")]
+    [InlineData(false, true, TestDisplayName = "Singles")]
+    [InlineData(true, false, TestDisplayName = "Team")]
+    public void Create_ShouldShowReportsByPermissionAndType(bool isTeamEvent, bool expected)
+    {
+        // Arrange
+        var catalog = TournamentAreaCatalog.Create();
+
+        // Act
+        var visible = catalog.VisibleTo(User(Permissions.PrintFinalsReports), isTeamEvent);
+
+        // Assert
+        visible.Contains(TournamentAreas.Reports).ShouldBe(expected);
+        catalog.VisibleTo(User([.. Permissions.List])).Last().ShouldBe(TournamentAreas.Reports);
+        TournamentAreas.ReportsPolicy.ShouldBe(Permissions.PrintFinalsReports.PolicyName);
+    }
+
     [Fact(DisplayName = "The registered areas should each have their own address")]
     public void Create_ShouldRegisterAreasWithOwnAddresses_WhenCalled()
     {

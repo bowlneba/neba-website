@@ -227,7 +227,7 @@ The year is that of `Tournament.StartDate`.
 8. **Cashers.**
    - *2026:* spots = (E − 64 × R) ÷ R, rounded down, at least 0, **plus** one for each side cut bowler who missed the squad cut and scored below the line at large would have had with no side cuts (field − squad qualifiers − held spots). They go to the next best scores after the finalists. Everyone tied at the last one cashes. Those who lose a roll-off are the next best scores, so they take cash spots first: until it is settled, the roll-off's box adds "The others cash", and the cash list holds the spots left after them.
    - *2027:* seeds 65 and lower only.
-9. **Marks.** A side cut bowler is "Squad" when they made a squad cut, "At large" when they would have made at large without the side cut, and otherwise is in only through the side cut. A bowler with two or more entries is marked as a re-entry.
+9. **Marks.** A side cut bowler is "Squad" when they made a squad cut, "At large" when they would have made at large without the side cut, and otherwise is in only through the side cut. While a squad is still to bowl, a bowler with two or more entries is marked as a re-entry; once every squad is scored the mark is left off.
 10. **Outside looking in** (projected only): the first five best scores that are not in and do not cash.
 
 ### With no finals ratio
@@ -432,7 +432,7 @@ Once match play has come over, the bracket and recap sheet need no scores and no
 1. Header line: entries, bowlers, finalists, entries in each side cut. A projected sheet says "Projected" and gives the time it was made.
 2. Each squad: day and time with the cut score at the right of the heading, entries, spots, and its qualifiers with totals. A tie says "9 advance because of a tie". A bowler who advanced earlier gets "Advanced Sat 9 AM", as on the score sheet, plus the score that seeds them: "Advanced Sat 9 AM, seeded on 1455". A squad still to bowl shows paid entries and held spots.
 3. Each side cut with an entry: name, with the lowest score that filled a spot at the right of the heading, entries, spots, and who filled them, marked "Squad", "At large" or unmarked. A side cut with no spot says where its bowlers counted ("Counted in Senior"), and that side cut says how many it took in ("Includes 6 from Super Senior"). Side cuts that share a priority print as one, with their names joined: "Senior / Women".
-4. At large: the cut score at the right of the heading, spots ("5 spots, 1 by roll-off" when there is one), and bowlers with totals. Bowlers in a roll-off are listed only in its box. Re-entries are marked. On a projected sheet, a bowler entered in a squad still to bowl is marked with that squad.
+4. At large: the cut score at the right of the heading, spots ("5 spots, 1 by roll-off" when there is one), and bowlers with totals. Bowlers in a roll-off are listed only in its box. On a projected sheet, re-entries are marked, and a bowler entered in a squad still to bowl is marked with that squad.
 5. Roll-offs, each with the tied bowlers and "2 bowlers for 1 spot at large", with the side cut's minimum when there is one (step 6), and their marks once match play has come over.
 6. Cash spots, when there are any.
 7. First five out, projected only.
@@ -464,6 +464,7 @@ A squad still to bowl and a side cut with no spot have no score in the heading. 
 **Finals recap sheet content**
 
 - Tournament and round. For each bowler: seed, lane (blank), name, score (blank), two rerack boxes, initials.
+- Each sheet carries the logos, since it is cut off and handed out: the tournament logo at the upper left and NEBA at the upper right, or NEBA alone at the upper left when the tournament has no logo, as on the other reports (added 2026-12-30).
 - **Bracket:** one sheet for each match, with its match number and both bowlers, four to a page. Under them, "Winner to Lanes ____ and Loser turns in sheet", except on the final's.
 - **Tournament of Champions:** Game 1, Game 2 and Total in place of Score.
 - **Eliminator:** two bowlers to a sheet, four sheets to a page, without that line or a match number. Take each round's bowlers in seed order, two at a time (5 and 6, then 7 and 8); bowlers not yet determined come last. Every eliminator round has an even number of bowlers. #399 can pair them by lane once lanes exist.
@@ -597,8 +598,7 @@ Route `/tournaments/{id}/portal/reports`, title `Reports - BowlNEBA`, interactiv
 | `P/Reports/ReportViewModel.cs`, `ReportMappingExtensions.cs` (new) | API response to view model: version label, times, which buttons show. The descriptions, reasons, warnings and save notes come from the API as sentences. All the logic that can be tested without a page |
 | `P/Reports/FinalsReportEndpoint.cs` (new) | Passes the PDF from the API to a new tab, at `/tournaments/{id}/portal/reports/{report}/print` |
 | `P/TournamentAreas.cs` | `Reports` area: group Wrap-up, path `reports`, icon `description`, `HiddenForTeams`, permission `PrintFinalsReports`; and its policy constant |
-| `P/TournamentAreaCatalog.cs` | The real area in place of `SampleAreas.Reports`, in the same position. `SampleAreas.Finals` goes |
-| `P/Samples/ReportsSample.razor`, `FinalsSample.razor`, `SampleAreas.cs` | Remove both sample pages and their entries. Keep `SampleAreas.Policy`, which the overview's sample uses |
+| `P/TournamentAreaCatalog.cs` | The real area, after Fines. The sample pages had already gone when this was built |
 | `Program.cs` | Map the endpoint beside `MapScoreSheet` |
 | `Services/ApiServicesConfiguration.cs` | Register `ITournamentReportsApi`. Allow 60 seconds an attempt; do not resend a save |
 
@@ -701,94 +701,94 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **2. Store the finals ratio and format on a tournament**
   - `T/Domain/FinalsFormat.cs`, `Tournament.cs`, `TournamentErrors.cs`, `TournamentConfiguration.cs`, the migration and its test, `TournamentFactory`, `TournamentTests`. `LegacySquadSettings.cs` passes null for both until commit 3.
   - The size of the field cannot be worked out without the ratio.
-- [ ] **3. Read the finals settings from the management software**
+- [x] **3. Read the finals settings from the management software**
   - `LegacySquadSettings.cs`, `NewTournamentTests`, `SyncSquadScoresTests`, `data-migration/v1.6.0- Squad Cut Settings.linq`
   - New tournaments get the values on their own, and the script fills in past ones.
-- [ ] **4. Add the cut rules for 2026 and 2027**
+- [x] **4. Add the cut rules for 2026 and 2027**
   - `T/Domain/FinalsCuts/FinalsCutRules.cs`
   - The rules differ by season and type, so one place chooses them, and refuses the rest.
-- [ ] **5. Work out who makes the finals**
+- [x] **5. Work out who makes the finals**
   - `FinalsCutField.cs`, `FinalsCutCalculator.cs`, `FinalsCut.cs`, their factories, every worked example as a test. Link `data-migration/qualifying-scores/2026-07-Singles.json` into `Neba.Api.Tests.csproj` as `None` with `CopyToOutputDirectory`, as it does for other sample files.
   - The cut decides who bowls for money, so it stands alone and a reviewer can check it against the rules.
-- [ ] **6. Move the qualifying data reads into their own reader**
+- [x] **6. Move the qualifying data reads into their own reader**
   - `T/QualifyingFieldReader.cs`, `T/SquadStandingsReader.cs`, `ApplicationConfiguration.cs`
   - The cut sheet needs the same data for tournaments the scores page does not show. The existing standings tests pass with no edits.
-- [ ] **7. Read a tournament's finals cut**
+- [x] **7. Read a tournament's finals cut**
   - `T/FinalsCutReader.cs`, `ApplicationConfiguration.cs`
   - Joins the calculation to real data, and gives the reason when there is no cut.
-- [ ] **8. Read match play for printing**
-  - `T/FinalsMatchPlayReader.cs`, `T/Domain/FinalsCuts/FinalsCutOutcome.cs`, `ApplicationConfiguration.cs`
+- [x] **8. Read match play for printing**
+  - `T/FinalsMatchPlayReader.cs`, `T/Domain/FinalsCuts/FinalsMatchPlay.cs` (the record it returns), `FinalsCutOutcome.cs`, `ApplicationConfiguration.cs`
   - Compares the cut with who bowled the finals, and keeps the forfeit reason out of everything that prints.
-- [ ] **9. Share the report heading and allow landscape reports**
+- [x] **9. Share the report heading and allow landscape reports**
   - `T/ReportHeadingReader.cs`, `PrintSquadScoresQueryHandler`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `ApplicationConfiguration.cs`
   - The new reports use the header the squad score sheet has. That sheet prints as before.
-- [ ] **10. Draw the cut sheet**
-  - `T/FinalsReports/CutSheetDocument.cs`
-- [ ] **11. Place a bracket of any size on one page**
-  - `T/FinalsReports/BracketDrawing.cs`
+- [x] **10. Draw the cut sheet**
+  - `T/FinalsReports/CutSheetDocument.cs`, `CutSheetContent.cs` (every word on the sheet, so tests can read it), `ReportText.cs`
+- [x] **11. Place a bracket of any size on one page**
+  - `T/FinalsReports/BracketDrawing.cs`, `LatoMetrics.cs` (text widths, since QuestPDF cannot be asked)
   - Positions are plain numbers, so every size from 2 to 64 is tested without a PDF.
-- [ ] **12. Draw the match play bracket**
-  - `T/FinalsReports/BracketDocument.cs`
-- [ ] **13. Draw the eliminator**
-  - `T/FinalsReports/EliminatorDocument.cs`
-- [ ] **14. Draw the finals recap sheets**
-  - `T/FinalsReports/FinalsRecapSheetDocument.cs`
-- [ ] **15. Decide which finals reports can print**
-  - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`
+- [x] **12. Draw the match play bracket**
+  - `T/FinalsReports/BracketDocument.cs`, `BracketContent.cs` (every word on it), `BracketTree.cs` and `FinalsEntrant.cs` (which bowler stands where, shared with the recap sheets), `ReportText.cs`
+- [x] **13. Draw the eliminator**
+  - `T/FinalsReports/EliminatorDocument.cs`, `EliminatorContent.cs`, `EliminatorRounds.cs` (shared with the recap sheets)
+- [x] **14. Draw the finals recap sheets**
+  - `T/FinalsReports/FinalsRecapSheetDocument.cs`, `FinalsRecapContent.cs` (which sheets each round has)
+- [x] **15. Decide which finals reports can print**
+  - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`, `TournamentErrors.cs`, `QualifyingFieldReader.cs` (reads the finals format)
   - The page, the print address and the save job must agree on the version and the reason.
-- [ ] **16. Add the Print Finals Reports permission**
+- [x] **16. Add the Print Finals Reports permission**
   - `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`, `PermissionsTests`, `SecurityRoleSeederTests`
-- [ ] **17. Add an endpoint that prints a finals report**
-  - `T/PrintFinalsReport/`, `ITournamentReportsApi`. Includes the privacy test on PDF text.
-- [ ] **18. Record which artifact is a saved report**
+- [x] **17. Add an endpoint that prints a finals report**
+  - `T/PrintFinalsReport/`, `ITournamentReportsApi`. Includes the privacy test on PDF text, read with PdfPig (a new test-only package).
+- [x] **18. Record which artifact is a saved report**
   - `T/Domain/TournamentArtifact.cs`, `TournamentArtifactConfiguration.cs`, the migration and its test, `TournamentArtifactFactory`
   - A remade copy must replace the old one, and the database allows only one of each.
-- [ ] **19. Add an endpoint that lists the finals reports**
+- [x] **19. Add an endpoint that lists the finals reports**
   - `T/ListFinalsReports/`, `ITournamentReportsApi`, `TournamentReportResponse`, `ReportRoundResponse`, `SavedReportResponse` and their factories. Includes the privacy test on the response.
   - After commit 18, because the list says when each copy was saved.
-- [ ] **20. Save a finals report as a public artifact**
+- [x] **20. Save a finals report as a public artifact**
   - `T/FinalsReports/SavedReportWriter.cs`, `ApplicationConfiguration.cs`
   - One writer for staff and for the job, so two saves cannot leave two copies.
-- [ ] **21. Add an endpoint that saves a finals report**
+- [x] **21. Add an endpoint that saves a finals report**
   - `T/SaveFinalsReport/`, `ITournamentReportsApi`
-- [ ] **22. Save the finals reports in the background**
+- [x] **22. Save the finals reports in the background**
   - `T/Domain/FinalsReportsOutdated.cs`, `T/SaveFinalsReports/`, `DomainEventSerializationTests`. Includes the privacy test on logs and alerts.
   - The handler goes in before anything raises the event.
-- [ ] **23. Save the finals reports when a tournament is completed**
+- [x] **23. Save the finals reports when a tournament is completed**
   - `Legacy/Tournaments/Complete/CompleteTournamentSyncJob.cs`, `Legacy/Tournaments/SyncMatchPlay.cs`, `Legacy/Tournaments/SyncSquadScores.cs` and their tests. `CompleteTournamentSyncJob` has no `IDomainEventPublisher` today, so its constructor and test setup change.
   - Later changes to scores or match play remake the copies.
 
 ### Docs for the API
 
-- [ ] **24. Define the finals cut terms**
+- [x] **24. Define the finals cut terms**
   - `docs/ubiquitous-language.md`, `docs/design/tournament-portal/README.md`
-- [ ] **25. Drop Challonge from the plans**
+- [x] **25. Drop Challonge from the plans**
   - `docs/architecture/backend.md`, `docs/plans/auditing.md`, `docs/plans/match-play.md`
-- [ ] **26. Add the finals reports to the v1.6.0 go-live list**
+- [x] **26. Add the finals reports to the v1.6.0 go-live list**
   - `docs/go-live/v1.6.0.md`
 
 ### UI
 
-- [ ] **26a. Warn on the Portal Overview when there is no finals ratio**
-  - A flag on the tournament detail response, `OverviewChecklist`, their tests and the e2e mock. Shown when the tournament has a cut rule, is not cancelled and has no finals ratio.
+- [x] **26a. Warn on the Portal Overview when there is no finals ratio**
+  - A flag on the tournament detail response (`MissingFinalsRatio`, false when left out, so the e2e mock is unchanged), `OverviewChecklist` and their tests. Shown when the tournament has a cut rule, is not cancelled and has no finals ratio.
   - Staff should know before the day that there will be no at-large cut.
-- [ ] **27. Open a finals report from the website**
+- [x] **27. Open a finals report from the website**
   - `P/Reports/FinalsReportEndpoint.cs`, `Program.cs`, `Services/ApiServicesConfiguration.cs`, `FinalsReportEndpointTests`, and the policy constant in `P/TournamentAreas.cs`
   - The address exists before a page links to it.
-- [ ] **28. Replace the sample Finals and Reports pages with the Reports page**
+- [x] **28. Replace the sample Finals and Reports pages with the Reports page**
   - `P/Reports/ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `P/TournamentAreas.cs`, `P/TournamentAreaCatalog.cs`, `P/Samples/`, their tests, `tests/e2e/mock-api/mock-reports.ts`, `mock-api-server.ts`, `tests/e2e/PortalReports.spec.ts`, `tests/e2e/TournamentPortal.spec.ts`, `docs/policies/can-access-tournament-portal.md`
   - Lists, prints, and shows saved copies. No save button or round list yet: the recap sheet prints its first round.
-- [ ] **29. Save and remake a public copy from the Reports page**
+- [x] **29. Save and remake a public copy from the Reports page**
   - `ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `mock-reports.ts`, `PortalReports.spec.ts`
-- [ ] **30. Choose the round of finals recap sheets to print**
+- [x] **30. Choose the round of finals recap sheets to print**
   - The same files as commit 29
-- [ ] **31. Tell webmasters to remake the bracket after a roll-off score**
+- [x] **31. Tell webmasters to remake the bracket after a roll-off score**
   - `Legacy/Tournaments/NotifyTiedMatch.cs`, `NotifyTiedMatchTests`
   - The score is typed in by hand, so nothing marks the saved bracket out of date.
-- [ ] **32. Add help for the finals reports**
+- [x] **32. Add help for the finals reports**
   - `docs/help/finals-reports.md` and its screenshots, `docs/help/tournament-artifacts.md`, `tests/e2e/docs-screenshots/finals-reports.spec.ts`, `docs/policies/README.md`
 
 ### Last
 
-- [ ] **33. Run dotnet format**
+- [x] **33. Run dotnet format**
   - Run it at the repo root and commit the files it changed, by name. If nothing changed, tick the box without a commit.

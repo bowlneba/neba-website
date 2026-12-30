@@ -146,6 +146,12 @@ public sealed record TournamentDetailResponse
     public required bool HasOilPattern { get; init; }
 
     /// <summary>
+    /// Whether the tournament has a finals cut rule but no finals ratio, so there will be no at-large cut.
+    /// </summary>
+    /// <example>false</example>
+    public bool MissingFinalsRatio { get; init; }
+
+    /// <summary>
     /// Date/time at which full oil pattern details become public; null if there's no restriction
     /// or the caller isn't authenticated.
     /// </summary>

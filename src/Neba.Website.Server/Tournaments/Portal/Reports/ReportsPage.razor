@@ -1,0 +1,52 @@
+@page "/tournaments/{Id}/portal/reports"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = TournamentAreas.ReportsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Reports - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Reports" HelpDocName="finals-reports" />
+
+<DelayedSkeleton IsLoading="@IsLoading" Label="Loading reports">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="3" /></div></Skeleton>
+    <ChildContent>
+        @if (_isRefused)
+        {
+            <NebaAlert Severity="NotifySeverity.Warning" Title="No Access" Dismissible="false"
+                       Message="You no longer have access to these reports. Sign in again, or ask an admin." />
+        }
+        else if (_errorMessage is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_errorMessage" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_noReportsReason is not null)
+        {
+            <p class="mgmt-sheet reports-none">@_noReportsReason</p>
+        }
+        else if (_reports is not null)
+        {
+            <div class="mgmt-sheet">
+                <table class="reports-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Report</th>
+                            <th scope="col">Print now</th>
+                            <th scope="col">Public copy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var report in _reports)
+                        {
+                            <ReportRow @key="report.Report" TournamentId="@_tournamentId" Report="@report"
+                                       IsSaving="@_saving.Contains(report.Report)"
+                                       SaveError="@_saveErrors.GetValueOrDefault(report.Report)"
+                                       OnSave="@(() => SaveAsync(report))" />
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>

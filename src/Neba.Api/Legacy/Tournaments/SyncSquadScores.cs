@@ -96,8 +96,11 @@ internal sealed class SyncSquadScoresSyncJob(
             await db.SaveChangesAsync(ct);
         }
 
-        // Completing a tournament deletes its scores in the software, so an empty answer must not erase ours.
-        if (rows.Count == 0 && await db.SquadScores.AnyAsync(s => s.SquadId == squad.Id, ct))
+        // Completing a tournament deletes its scores in the software, so only then must an empty answer not erase
+        // ours. Before that, the scores were removed by hand. Read after the rows: completing does both at once.
+        if (rows.Count == 0
+            && await db.SquadScores.AnyAsync(s => s.SquadId == squad.Id, ct)
+            && !await IsOpenInSoftwareAsync(tournament.LegacyId, ct))
         {
             await cache.RemoveByTagAsync($"neba:tournaments:{tournamentId}", token: ct);
             await manualInterventionNotifier.NotifyAsync(new DiscordAlert(
@@ -131,6 +134,11 @@ internal sealed class SyncSquadScoresSyncJob(
         if (tournament.IsFinished)
         {
             domainEventPublisher.Publish(new FinishedScoresReplaced { TournamentId = tournamentId });
+
+            if (tournament.Status == TournamentStatus.Completed)
+            {
+                domainEventPublisher.Publish(new FinalsReportsOutdated { TournamentId = tournamentId });
+            }
         }
 
         if (unmappedRowsByLegacyBowlerId.Count == 0)
@@ -181,6 +189,26 @@ internal sealed class SyncSquadScoresSyncJob(
 #pragma warning restore DAP005
 
         return [.. rows];
+    }
+
+    // A tournament the website cannot find in the software counts as not open, which keeps the scores.
+    private async Task<bool> IsOpenInSoftwareAsync(int? legacyTournamentId, CancellationToken ct)
+    {
+        if (legacyTournamentId is null)
+        {
+            return false;
+        }
+
+        // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+#pragma warning disable DAP005
+        var completed = await legacyConnection.QuerySingleOrDefaultAsync<bool?>(
+            new CommandDefinition(
+                "SELECT Completed FROM Tournaments WHERE Id = @Id",
+                new { Id = legacyTournamentId },
+                cancellationToken: ct));
+#pragma warning restore DAP005
+
+        return completed is false;
     }
 
     private Task<Dictionary<int, BowlerId>> LoadBowlerIdsByLegacyIdAsync(

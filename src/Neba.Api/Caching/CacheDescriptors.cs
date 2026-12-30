@@ -404,7 +404,7 @@ public static class CacheDescriptors
         /// <returns>
         /// A cache descriptor for the converted logo.
         /// </returns>
-        public static CacheDescriptor ScoreSheetLogo(string container, string path)
+        public static CacheDescriptor ReportLogo(string container, string path)
             => new()
             {
                 Key = $"{Tag}:score-sheet-logo:{container}/{path}",

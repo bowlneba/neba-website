@@ -26,7 +26,7 @@ Run the full suite once, at the end.
 
 - Spawn subagents. Agents drafted this plan; one session builds it.
 - Build a UI, a public read endpoint or a new permission.
-- Add lane pairs, how a finalist advanced, team matches, Challonge ids or bonus pins.
+- Add lane pairs, how a finalist advanced, team matches or bonus pins.
 - Move season stats or Series placement off the Software (#387).
 - Write any bowler, forfeit or rule breach into a committed file.
 - Change the Software. Its session uses "Prompt for the Software".
@@ -99,7 +99,7 @@ All dated 2026-12-28 and made by the product owner unless marked "default".
 - **Match competitor**: a finalist in a match, with won, forfeited and an optional forfeit reason.
 - **Match game score**: one game's score for a match competitor. It names the bowler; empty later for a Baker game.
 - Masters (double elimination) needs bracket (winners, losers, final), round and match number.
-- Future, not built: super match play bonus pins, lane pair, Challonge ids (#386).
+- Future, not built: super match play bonus pins, lane pair.
 
 ### Reading the Software
 

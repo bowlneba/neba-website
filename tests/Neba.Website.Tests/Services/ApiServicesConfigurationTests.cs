@@ -15,6 +15,7 @@ using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
+using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Fines;
 using Neba.TestFactory.Infrastructure;
@@ -366,6 +367,33 @@ public sealed class ApiServicesConfigurationTests
         using var response = await api.AddTournamentArtifactAsync(
             TournamentArtifactIds.ValidTournamentId, AddTournamentArtifactRequestFactory.Create(),
             TestContext.Current.CancellationToken);
+
+        // Assert
+        response.IsSuccessStatusCode.ShouldBeFalse();
+        handler.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A save of a finals report that fails should not be sent again")]
+    public async Task TournamentReportsApi_ShouldNotResendASave()
+    {
+        // Arrange
+        using var handler = new StubHttpMessageHandler();
+        handler.Respond(HttpStatusCode.ServiceUnavailable)
+            .Respond(HttpStatusCode.ServiceUnavailable);
+        var services = new ServiceCollection();
+        services.AddHttpContextAccessor();
+        services.AddLogging();
+        services.AddApiServices(BuildConfiguration("https://api.example.com"));
+        // Added last, so it wins over the socket handler each client sets for itself.
+        services.ConfigureAll<HttpClientFactoryOptions>(options =>
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = handler));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var api = scope.ServiceProvider.GetRequiredService<ITournamentReportsApi>();
+
+        // Act
+        using var response = await api.SaveFinalsReportAsync(
+            TournamentArtifactIds.ValidTournamentId, "cut-sheet", TestContext.Current.CancellationToken);
 
         // Assert
         response.IsSuccessStatusCode.ShouldBeFalse();

@@ -7,6 +7,7 @@ using Hangfire;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Tournaments.Domain;
@@ -26,6 +27,7 @@ internal sealed class CompleteTournamentSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
     IBackgroundJobClient jobs,
+    IDomainEventPublisher domainEventPublisher,
     IFusionCache cache,
     IManualInterventionNotifier manualInterventionNotifier,
     ILogger<CompleteTournamentSyncJob> logger)
@@ -72,6 +74,12 @@ internal sealed class CompleteTournamentSyncJob(
             // season's tournament list (e.g. complete/upcoming filtering).
             await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: ct);
             await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: ct);
+        }
+
+        // Also when it was already completed: staff complete again to fix things.
+        if (tournament.Status == TournamentStatus.Completed)
+        {
+            domainEventPublisher.Publish(new FinalsReportsOutdated { TournamentId = tournament.Id });
         }
 
         jobs.Enqueue<SyncTournamentResultsJob>(job => job.SyncAsync(legacyTournamentId, CancellationToken.None));

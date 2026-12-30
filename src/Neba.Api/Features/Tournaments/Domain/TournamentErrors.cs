@@ -279,6 +279,49 @@ internal static class TournamentErrors
     public static Error FinalsRatioOutOfRange
         => Error.Validation("Tournament.FinalsRatioOutOfRange", "The finals ratio must be from 1 to 99.9.");
 
+    public static Error CancelledHasNoReports
+        => Error.Conflict("Tournament.CancelledHasNoReports", "This tournament was cancelled, so it has no reports.");
+
+    public static Error NoEntriesYet
+        => Error.Conflict("Tournament.NoEntriesYet", "No one has entered yet.");
+
+    public static Error NoSquadCutRatio
+        => Error.Conflict("Tournament.NoSquadCutRatio", "This tournament has no squad cut ratio on file.");
+
+    public static Error FinalsReportsStartIn2026
+        => Error.Conflict("Tournament.FinalsReportsStartIn2026", "Reports start with 2026 tournaments.");
+
+    public static Error NoFinalsCutRule
+        => Error.Conflict("Tournament.NoFinalsCutRule", "There is no cut rule for this type of tournament.");
+
+    public static Error SquadsStillToScore
+        => Error.Conflict("Tournament.SquadsStillToScore", "Every squad must be scored first.");
+
+    public static Error ReportNotCompleted
+        => Error.Conflict("Tournament.ReportNotCompleted", "The tournament must be completed first.");
+
+    public static Error MatchPlayNotComeOver
+        => Error.Conflict("Tournament.MatchPlayNotComeOver", "Match play has not come over.");
+
+    public static Error ReportBeingSaved
+        => Error.Conflict("Tournament.ReportBeingSaved", "This report is being saved. Try again.");
+
+    public static Error FinalsReportNotFound
+        => Error.NotFound("FinalsReport.NotFound", "There is no such report.");
+
+    public static Error SavedFinalsReportNotFound
+        => Error.NotFound("FinalsReport.NotFound", "There is no such saved report.");
+
+    public static Error FinalsRoundNotFound
+        => Error.Conflict("Tournament.FinalsRoundNotFound", "That round is not in these finals.");
+
+    public static Error NoRecapSheetDetermined
+        => Error.Conflict("Tournament.NoRecapSheetDetermined", "No sheet in this round is determined yet.");
+
+    public static Error ChampionsFinalsRuleNotSet
+        => Error.Conflict(
+            "Tournament.ChampionsFinalsRuleNotSet", "The 2027 rule for the Tournament of Champions is not set.");
+
     public static Error TournamentAlreadyFinalized
         => Error.Conflict(
             code: "Tournament.AlreadyFinalized",

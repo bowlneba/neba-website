@@ -73,6 +73,9 @@ internal static class TournamentAreas
         Permission = Permissions.ViewScores
     };
 
+    /// <summary>The value of <c>Permissions.PrintFinalsReports.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string ReportsPolicy = "Permission:Tournaments.PrintFinalsReports";
+
     public static readonly TournamentArea Fines = new()
     {
         Name = "Fines",
@@ -80,5 +83,15 @@ internal static class TournamentAreas
         Path = "fines",
         Icon = "receipt_long",
         Permission = Permissions.ViewFines
+    };
+
+    public static readonly TournamentArea Reports = new()
+    {
+        Name = "Reports",
+        Group = TournamentAreaGroups.WrapUp,
+        Path = "reports",
+        Icon = "description",
+        HiddenForTeams = true,
+        Permission = Permissions.PrintFinalsReports
     };
 }

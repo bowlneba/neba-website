@@ -5,7 +5,7 @@ The guide for the Tournament Portal across its releases. It says what belongs in
 | | |
 | --- | --- |
 | Started | 2026-12-01 |
-| Last revised | 2026-12-21 |
+| Last revised | 2026-12-30 |
 | Status | The frame, access rules and danger zone are built (#306). The rest is design |
 | Next | v1.6.0, in #305 and its sub-issues |
 
@@ -322,7 +322,7 @@ The result is not recorded. A tied match in finals is recorded only as who won.
 **Against the 2027 rules** (Rules 500 to 503). The released Software does **not** follow them: it uses the field
 sizes above rather than entries ÷ 5, and side cut bowlers take at-large places rather than being added on top. A
 change for 2027, ready to ship with website v1.5.0, takes entries ÷ finals ratio rounded down for Standard and Non-Champions
-tournaments only; other types keep the sizes above. It adds side cut bowlers on top, caps the bracket at 64 and
+tournaments, team tournaments among them; other types keep the sizes above. It adds side cut bowlers on top, caps the bracket at 64 and
 pays those left out. It also has a tournament option to round the field up to an even number, which the rules do
 not mention, and it still guarantees a Senior place in the Tournament of Champions.
 
@@ -538,7 +538,7 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-80 | 2026-12-02 | Each fine action has its own permission, held by Tournament Directors, Managers, Admins and Webmasters | PO. Refines D-53 and D-71 |
 | D-81 | 2026-12-02 | Bowler fines are changed, deleted and waived in the Tournament Portal, also after the tournament is complete, since they relate to tournaments. Fines outside a tournament are discussed if ever allowed | PO. Settles Q-58 |
 | D-82 | 2026-12-02 | A fine can be paid at a Truncated tournament. A Cancelled tournament takes no fines or payments, since no one is there | PO. Settles Q-59 |
-| D-83 | 2026-12-18 | From the first tournament of 2027, finalists are entries ÷ 5, rounded down. Squad cuts take 1 in 6 of each squad and at large fills the rest. Each tournament side cut stores its own ratio, 1 in 7 today, with spots rounded down. A side-cut bowler who advances another way still takes a side cut spot; one who did not otherwise qualify is added on top. At most 64 make the bracket, and seeds 65 and lower are paid a cash spot, however they qualified. The bracket is the largest power of two that fits: the lowest seeds bowl a play-in, the first round, and the top seeds get byes. The Tournament of Champions keeps at least 16 finalists | PO, 2026 Annual Meeting (#358). Replaces D-64 and the tier example in D-57. Settles part of Q-24 |
+| D-83 | 2026-12-18 | From the first tournament of 2027, finalists are entries ÷ 5, rounded down. Squad cuts take 1 in 6 of each squad and at large fills the rest. Each tournament side cut stores its own ratio, 1 in 7 today, with spots rounded down. A side-cut bowler who advances another way still takes a side cut spot; one who did not otherwise qualify is added on top. At most 64 make the bracket, and seeds 65 and lower are paid a cash spot, however they qualified. The bracket is the largest power of two that fits: the lowest seeds bowl a play-in, the first round, and the top seeds get byes. The Tournament of Champions keeps at least 16 finalists | PO, 2026 Annual Meeting (#358). Replaces D-64 and the tier example in D-57. Settles part of Q-24. *Superseded in part by D-112* |
 | D-84 | 2026-12-20 | A permission covers every tournament. Giving a helper one tournament can be looked at again when the desk or score helper role arrives | PO. Settles Q-17 and #306's Q2 |
 | D-85 | 2026-12-21 | Cancelling, truncating and deleting a tournament are admin tasks, so they live in the Tournament Portal, in a danger zone on its overview, and no longer on the public page. The permission to truncate and cancel, or to delete, opens the overview by itself. Creating and editing stay on the public site, where the button reads "Edit details" | PO |
 | D-86 | 2026-12-22 | A tournament has one lane pattern. Only the Masters has had two. The database still records rounds, so a later ticket can add a second | PO (#307) |
@@ -567,3 +567,10 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-109 | 2026-12-27 | Score entry is its own screen, by lane pair, reached from the Scores page. That page is then the standings and may be renamed | PO (#368) |
 | D-110 | 2026-12-27 | Once score entry brings squad completion, the printed score sheet says "Unofficial" until the squad is complete | PO (#368) |
 | D-111 | 2026-12-29 | Tournament artifacts ship first as a file store: a name, a category, public or staff only, and an optional squad. What kind of report a file is, and replacing it when the report is made again, come with the report tickets. No feature flag | PO (#313). Refines D-62 |
+| D-112 | 2026-12-29 | From 2027, D-83 does not hold for the Tournament of Champions. Its rule is not set, so the website refuses its cut until it is | PO (#320) |
+| D-113 | 2026-12-29 | The website draws the bracket, on one landscape page for any field from 2 to 64. Challonge is not used | PO (#320, #386) |
+| D-114 | 2026-12-29 | The finals reports are the cut sheet, the match play bracket and the finals recap sheets. Completing a tournament saves the cut sheet and bracket as public files, and later changes to scores or match play remake them | PO (#320) |
+| D-115 | 2026-12-29 | A finalist who qualifies and does not bowl stays in their list, marked "Did not bowl finals". Whoever took the spot shows under At Large, marked "Replacement" | PO (#320). #399 can change it |
+| D-116 | 2026-12-29 | From 2027, a bowler tied for the last at large spot who would also get in through a side cut does not roll off. Open side cut spots are used first, then at large | PO (#320) |
+| D-117 | 2026-12-29 | A tie prints as score, dash, roll-off, such as 235-40. A tied match with no roll-off entered says "Roll-off not entered" | PO (#320) |
+| D-118 | 2026-12-30 | A tournament with no finals ratio has no at-large cut. That is not the normal setup, so the Portal Overview warns about it. The squad cut ratio stays required | PO (#320) |

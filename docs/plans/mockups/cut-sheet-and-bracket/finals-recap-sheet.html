@@ -4,12 +4,12 @@
 @page{size:letter;margin:0}
 .paper{padding:0 48px;display:grid;grid-template-rows:repeat(4,1fr)}
 .slip{display:flex;flex-direction:column;justify-content:center;border-top:1px dashed #777}.slip:first-child{border-top:0}
-.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.top h1{font-size:18px;text-align:left}.top p{margin:0;font-size:16px;font-weight:700}
+.top{display:flex;align-items:center;gap:11px;margin-bottom:6px}.top h1{flex:1}.top img,.top .tlogo{width:40px;height:40px;object-fit:contain;font-size:7px}.top h1{font-size:18px;text-align:left}.top p{margin:0;font-size:16px;font-weight:700}
 table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#768892;color:#fff;font-size:12px;padding:3px 6px;border:1px solid #000}
 td{border:1px solid #000;height:52px;padding:0 8px;font-size:17px}.c{text-align:center;width:52px}.l{width:64px}.s{width:96px}.k{width:52px}.i{width:78px}.g{width:62px}.next{margin:10px 0 0;font-size:15px}.next span{display:inline-block;width:110px;border-bottom:1px solid #000}td.c{font-weight:700}
 .wait{font-size:12.5px;color:#333;vertical-align:top;padding-top:4px}
 </style></head><body>
-<div class="controls"><label>Finals <select id="kind"><option value="bracket">Bracket, 35 finalists</option><option value="toc">Tournament of Champions, 16</option><option value="elim">Eliminator, 12 finalists</option></select></label><label>Round <select id="round"></select></label><button id="known" aria-pressed="false">Leave out sheets not yet determined</button><span id="count"></span></div><div id="pages"></div>
+<div class="controls"><label>Finals <select id="kind"><option value="bracket">Bracket, 35 finalists</option><option value="toc">Tournament of Champions, 16</option><option value="elim">Eliminator, 12 finalists</option></select></label><label>Round <select id="round"></select></label><button id="known" aria-pressed="false">Leave out sheets not yet determined</button><button id="nologo" aria-pressed="false">No tournament logo</button><span id="count"></span></div><div id="pages"></div>
 <script src="data.js"></script><script src="paper.js"></script>
 <script>
 const seedOrder=size=>{let o=[1];for(let w=2;w<=size;w*=2)o=o.flatMap(s=>[s,w+1-s]);return o};
@@ -28,12 +28,13 @@ function elimRounds(names){const n=names.length,size=2**Math.ceil(Math.log2(n)),
 const pairs=x=>x.flatMap((v,i)=>i%2?[]:[[v,x[i+1]]]);
 const slip=(z,k,[x,y],two,name,elim)=>{const g=two?['Game 1','Game 2','Total']:['Score'];
   const tr=x=>`<tr><td class="c">${x.s??''}</td><td></td><td class="${x.w?'wait':''}">${x.n??x.w}</td>${'<td></td>'.repeat(g.length+3)}</tr>`;
-  return `<article class="slip"><div class="top"><h1>${name}</h1><p>${elim||roundName(z)+(z===2?'':`, match ${k}`)}</p></div><table><colgroup><col class="c"><col class="l"><col>${`<col class="${two?'g':'s'}">`.repeat(g.length)}<col class="k"><col class="k"><col class="i"></colgroup><thead><tr><th>Seed</th><th>Lane</th><th>Name</th>${g.map(t=>`<th>${t}</th>`).join('')}<th colspan="2">Rerack</th><th>Initials</th></tr></thead><tbody>${tr(x)}${tr(y)}</tbody></table>${elim||z===2?'':'<p class="next">Winner to Lanes <span></span> and Loser turns in sheet</p>'}</article>`};
+  return `<article class="slip"><div class="top"><div class="tlogo">Tournament logo</div><img class="neba-l" src="${LOGO}" alt="NEBA"><h1>${name}</h1><p>${elim||roundName(z)+(z===2?'':`, match ${k}`)}</p><img class="neba-r" src="${LOGO}" alt="NEBA"></div><table><colgroup><col class="c"><col class="l"><col>${`<col class="${two?'g':'s'}">`.repeat(g.length)}<col class="k"><col class="k"><col class="i"></colgroup><thead><tr><th>Seed</th><th>Lane</th><th>Name</th>${g.map(t=>`<th>${t}</th>`).join('')}<th colspan="2">Rerack</th><th>Initials</th></tr></thead><tbody>${tr(x)}${tr(y)}</tbody></table>${elim||z===2?'':'<p class="next">Winner to Lanes <span></span> and Loser turns in sheet</p>'}</article>`};
 const menu=()=>{const kind=$('kind').value,R=kind==='elim'?elimRounds(EVERYONE.slice(0,12)):rounds(kind==='toc'?EVERYONE.slice(0,16):FIELD),v=$('round').value;$('round').innerHTML=R.map(([z,n])=>`<option value="${z}">${kind==='elim'?n:roundName(z)}</option>`).join('');if(R.some(([z])=>z==v))$('round').value=v;return R};
 if(q.has('kind'))$('kind').value=q.get('kind');
 menu();
 controls(()=>{const kind=$('kind').value,two=kind==='toc',elim=kind==='elim',[z,m,bowlers]=menu().find(([z])=>z==$('round').value);
   const all=elim?pairs(bowlers).filter(p=>!on('known')||p.every(x=>x.n)).map(p=>slip(z,0,p,false,'Sample Eliminator',m)):m.map((p,i)=>[p,i+1]).filter(([p])=>!on('known')||p.every(x=>x.n)).map(([p,k])=>slip(z,k,p,two,two?'Tournament of Champions':'Summer Singles'));
   $('count').textContent=all.length?`${all.length} of ${(elim?pairs(bowlers):m).length} sheets`:'No sheet in this round is determined yet.';
+  document.body.classList.toggle('none',on('nologo'));
   let h='';for(let i=0;i<all.length;i+=4)h+=`<section class="paper">${all.slice(i,i+4).join('')}</section>`;$('pages').innerHTML=h});
 </script></body></html>

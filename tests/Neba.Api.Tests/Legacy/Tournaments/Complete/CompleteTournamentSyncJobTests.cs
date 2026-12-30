@@ -10,8 +10,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Discord;
+using Neba.Api.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy.Tournaments.Complete;
 using Neba.Api.Legacy.Tournaments.Stats;
@@ -43,6 +45,7 @@ public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, 
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private ServiceProvider _serviceProvider = null!;
     private int _nextStatsId = 1;
+    private readonly List<IDomainEvent> _published = [];
 
     // Ownership (and disposal) of the connection belongs to LegacySqlServerFixture via _legacyDatabase.
     private SqlConnection _legacyConnection => _legacyDatabase.Connection;
@@ -125,14 +128,20 @@ public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, 
     private CompleteTournamentSyncJob CreateJob(
         IBackgroundJobClient jobs,
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
-        FakeLogger<CompleteTournamentSyncJob>? logger = null) =>
-        new(
+        FakeLogger<CompleteTournamentSyncJob>? logger = null)
+    {
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Callback<IDomainEvent>(_published.Add);
+
+        return new(
             _dbContext,
             _legacyConnection,
             jobs,
+            publisher.Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<CompleteTournamentSyncJob>());
+    }
 
     private static (Mock<IBackgroundJobClient> Mock, Func<IReadOnlyList<(Job Job, IState State)>> CapturedJobs) CreateJobsMock()
     {
@@ -176,6 +185,44 @@ public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, 
         statsJob.Job.Args[0].ShouldBe(42);
         var scheduledState = statsJob.State.ShouldBeOfType<ScheduledState>();
         scheduledState.EnqueueAt.ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(9));
+    }
+
+    [Fact(DisplayName = "SyncAsync should ask for the finals reports each time the tournament is completed")]
+    public async Task SyncAsync_ShouldPublishFinalsReportsOutdated_EveryTimeCompleted()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await CreateTournamentAsync(legacyTournamentId: 42, TournamentType.Singles, ct);
+        await InsertEntriesAsync(legacyTournamentId: 42, entryCount: TournamentType.Singles.MinimumEntries);
+        var (jobsMock, _) = CreateJobsMock();
+        var job = CreateJob(jobsMock.Object);
+
+        // Act
+        await job.SyncAsync(42, ct);
+        await job.SyncAsync(42, ct);
+
+        // Assert
+        _published.ShouldBe([
+            new FinalsReportsOutdated { TournamentId = tournament.Id },
+            new FinalsReportsOutdated { TournamentId = tournament.Id }]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should not ask for the finals reports of a cancelled tournament")]
+    public async Task SyncAsync_ShouldPublishNothing_WhenCancelled()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(legacyTournamentId: 42, TournamentType.Singles, ct);
+        var tournament = await _dbContext.Tournaments.SingleAsync(t => t.LegacyId == 42, ct);
+        tournament.CancelTournament().IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        var (jobsMock, _) = CreateJobsMock();
+
+        // Act
+        await CreateJob(jobsMock.Object).SyncAsync(42, ct);
+
+        // Assert
+        _published.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "SyncAsync should set TitleEligible false when entries fall short of the tournament type's MinimumEntries")]

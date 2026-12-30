@@ -353,4 +353,20 @@ public sealed class TournamentPortalHomeTests : IDisposable
         // Assert
         RowsIn(cut, ".overview-done").ShouldContain(expected);
     }
+
+    [Theory(DisplayName = "Should warn that there will be no at-large cut only when the finals ratio is missing")]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Render_ShouldWarn_WhenFinalsRatioMissing(bool missing, int expected)
+    {
+        // Arrange
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create(missingFinalsRatio: missing));
+
+        // Assert
+        RowsIn(cut, ".overview-missing")
+            .Count(row => row.Contains("there will be no at-large cut. That is not the normal setup.", StringComparison.Ordinal))
+            .ShouldBe(expected);
+    }
 }

@@ -7,6 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Hangfire.InMemory" />
     <PackageReference Include="Humanizer" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
@@ -27,6 +28,8 @@
     <None Include="Encryption\Samples\browser-sample.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Replies the TaxBandits sandbox gave, played back by the adapter tests. -->
     <None Include="TaxBandits\Replies\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Real qualifying scores, which the finals cut worked examples run on. -->
+    <None Include="..\..\data-migration\qualifying-scores\2026-07-Singles.json" Link="Features\Tournaments\Samples\2026-07-Singles.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

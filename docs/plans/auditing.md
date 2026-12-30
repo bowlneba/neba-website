@@ -83,12 +83,12 @@ Brief plan:
 - Scrub hub method arguments the same way `ApiAuditPayloadScrubbingAction` scrubs request bodies
 - Register the filter via `.AddSignalR(options => options.AddFilter<AuditHubFilter>())` alongside wherever hubs get registered
 
-### HTTP client call audit (Challonge bracket API)
+### HTTP client call audit
 
-No outbound HTTP client integrations exist yet. When the Challonge bracket API (or any other outbound third-party HTTP client) is introduced, audit outbound calls that mutate remote state (POST/PUT/PATCH/DELETE) — not read-only GETs, mirroring the inbound API middleware's GET-exclusion rule.
+No outbound third-party HTTP client is audited yet. When one that changes remote state is introduced, audit outbound calls that mutate remote state (POST/PUT/PATCH/DELETE) — not read-only GETs, mirroring the inbound API middleware's GET-exclusion rule.
 
 Brief plan:
-- Add a `DelegatingHandler` (e.g. `AuditingHttpMessageHandler`) registered via `.AddHttpMessageHandler<T>()` on the `HttpClient` used for Challonge, following the same request/response capture + `AuditPayloadScrubber` scrubbing pattern as the inbound API middleware
+- Add a `DelegatingHandler` (e.g. `AuditingHttpMessageHandler`) registered via `.AddHttpMessageHandler<T>()` on that `HttpClient`, following the same request/response capture + `AuditPayloadScrubber` scrubbing pattern as the inbound API middleware
 - Event type convention: `HttpClient:{clientName}:{method}:{path}`
 - New table: `OutboundHttpAuditEvents` (own `AzureTableDataProvider`)
 - Capture request path, method, status code, elapsed time, and scrubbed request/response bodies; never capture API keys/auth headers — treat those as `[PrivateData]` equivalents and omit entirely rather than mask

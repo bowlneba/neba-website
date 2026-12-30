@@ -38,7 +38,7 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
     private Season _season = null!;
     private readonly Mock<IFileStorageService> _storage = new(MockBehavior.Strict);
     private readonly Mock<IImageResizer> _resizer = new(MockBehavior.Strict);
-    private readonly FakeLogger<PrintSquadScoresQueryHandler> _logger = new();
+    private readonly FakeLogger<ReportHeadingReader> _logger = new();
     private readonly FusionCache _cache = new(new FusionCacheOptions());
 
     public async ValueTask InitializeAsync()
@@ -244,12 +244,8 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
     private PrintSquadScoresQueryHandler Handler()
         => new(
             new SquadStandingsReader(_dbContext),
-            _dbContext,
-            _storage.Object,
-            _resizer.Object,
-            _cache,
-            new FakeTimeProvider(Morning),
-            _logger);
+            new ReportHeadingReader(_dbContext, _storage.Object, _resizer.Object, _cache, _logger),
+            new FakeTimeProvider(Morning));
 
     private async Task<Tournament> SeedTournamentAsync(
         StoredFile? logo = null, CertificationNumber? bowlingCenterId = null)

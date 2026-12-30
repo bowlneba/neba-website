@@ -1,0 +1,33 @@
+th, td { padding: 0.9rem 1.1rem; border-top: 1px solid var(--neba-border); text-align: left; vertical-align: top; }
+th { width: 34%; font-weight: 400; }
+td { width: 33%; }
+p { margin: 0; }
+td > * + * { margin-top: 0.5rem; }
+.report-name { font: 700 1.05rem var(--neba-font-display); }
+.report-holds, .report-note { font-size: 0.875rem; color: var(--neba-text-muted); }
+.report-rounds { display: grid; justify-items: start; gap: 0.5rem; }
+.report-rounds > label[for] { margin-bottom: -0.3rem; font-size: 0.875rem; font-weight: 600; }
+.report-rounds select { width: auto; min-width: 11rem; }
+.report-tick { display: flex; align-items: center; gap: 0.5rem; }
+.report-tick input { width: 1.1rem; height: 1.1rem; margin: 0; }
+.report-now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.report-now a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; }
+.report-now a .material-symbols-outlined { font-size: 1.125rem; }
+.report-badge { display: inline-flex; align-items: center; padding: 0.05rem 0.5rem; border: 1px solid var(--neba-border); border-radius: var(--neba-radius); background: var(--neba-surface-high); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.report-badge--early { border-color: transparent; background: var(--neba-gold-light); color: var(--neba-on-gold); }
+.report-warning, .report-error { display: flex; gap: 0.4rem; font-size: 0.9rem; }
+.report-warning .material-symbols-outlined, .report-error .material-symbols-outlined { flex: none; font-size: 1.125rem; }
+.report-warning .material-symbols-outlined { color: var(--neba-gold-deep); }
+.report-error { color: var(--neba-accent-red); }
+.dark .report-error { color: #ff7b7c; }
+.dark a.neba-link { color: var(--neba-blue-300); }
+.dark .report-warning .material-symbols-outlined { color: var(--neba-gold); }
+
+@media (max-width: 720px) {
+    tr, th, td { display: block; width: auto; }
+    tr { padding: 1rem; border-top: 1px solid var(--neba-border); }
+    tr:first-child { border-top: 0; }
+    th, td { padding: 0; border: 0; }
+    td { margin-top: 0.8rem; }
+    td[data-heading]::before { content: attr(data-heading); display: block; margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+}

@@ -84,6 +84,7 @@ internal sealed class GetTournamentEndpoint(
             EndDate = dto.EndDate,
             StatsEligible = dto.StatsEligible,
             Status = dto.Status,
+            MissingFinalsRatio = dto.MissingFinalsRatio,
             TitleEligible = dto.TitleEligible,
             TournamentType = dto.TournamentType,
             EntryFee = dto.EntryFee,

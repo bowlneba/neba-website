@@ -63,6 +63,7 @@ public sealed partial class NotifyTiedMatchJobTests(AppDbContextFixture fixture)
         alert.Body.ShouldContain($"website {bowlers[1].Id}, Software 2, did not advance");
         alert.Body.ShouldNotContain(bowlers[2].Id.ToString());
         alert.Body.ShouldContain("Expect 2 rows updated.");
+        alert.Body.ShouldEndWith("```\nAfter you run it, if the tournament is completed, open Reports in its portal and choose Remake for the bracket.");
         alert.Metadata.ShouldNotBeNull().ShouldBe(
             new Dictionary<string, string>
             {

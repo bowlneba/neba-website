@@ -1,0 +1,43 @@
+﻿{
+  Items: [
+    {
+      Report: cut-sheet,
+      Name: Cut Sheet,
+      Description: Who made the finals from each squad, the side cuts and at large.,
+      Version: Final,
+      Warnings: [
+        A side cut could not be checked for one bowler.
+      ],
+      CanSave: true,
+      SavedCopy: {
+        ArtifactId: 01K0PR9YK62AM3N4B5YYJ4K9HN,
+        SavedAtUtc: DateTimeOffset_1,
+        OutdatedAtUtc: DateTimeOffset_2
+      }
+    },
+    {
+      Report: bracket,
+      Name: Match Play Bracket,
+      Description: Who made the finals from each squad, the side cuts and at large.,
+      CannotPrintReason: Every squad must be scored first.,
+      CanSave: false,
+      SaveNote: Saved when the tournament is completed.
+    },
+    {
+      Report: finals-recap-sheet,
+      Name: Finals Recap Sheet,
+      Description: Who made the finals from each squad, the side cuts and at large.,
+      Version: Final,
+      CanSave: false,
+      Rounds: [
+        {
+          Size: 32,
+          Name: Round of 32,
+          SheetCount: 16,
+          UndeterminedCount: 3
+        }
+      ]
+    }
+  ],
+  TotalItems: 3
+}

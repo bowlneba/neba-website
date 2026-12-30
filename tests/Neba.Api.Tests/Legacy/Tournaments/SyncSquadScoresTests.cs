@@ -290,7 +290,13 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
             CREATE TABLE Tournaments (
                 Id int PRIMARY KEY,
                 GamesPerSquad int NOT NULL,
-                CutRatio decimal(3,1) NOT NULL
+                CutRatio decimal(3,1) NOT NULL,
+                FinalsRatio decimal(3,1) NOT NULL DEFAULT 0,
+                Completed bit NOT NULL DEFAULT 0
+            );
+            CREATE TABLE Tournaments_SinglesTournament (
+                Id int PRIMARY KEY,
+                FinalsFormat int NOT NULL
             )
             """;
         await createQualifyingScores.ExecuteNonQueryAsync();
@@ -317,13 +323,14 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task InsertLegacyTournamentAsync(int id, int gamesPerSquad, decimal cutRatio)
+    private async Task InsertLegacyTournamentAsync(int id, int gamesPerSquad, decimal cutRatio, bool completed = false)
     {
         await using var insert = _legacyConnection.CreateCommand();
-        insert.CommandText = "INSERT INTO Tournaments (Id, GamesPerSquad, CutRatio) VALUES (@Id, @Games, @Ratio)";
+        insert.CommandText = "INSERT INTO Tournaments (Id, GamesPerSquad, CutRatio, Completed) VALUES (@Id, @Games, @Ratio, @Completed)";
         insert.Parameters.AddWithValue("@Id", id);
         insert.Parameters.AddWithValue("@Games", gamesPerSquad);
         insert.Parameters.AddWithValue("@Ratio", cutRatio);
+        insert.Parameters.AddWithValue("@Completed", completed);
         await insert.ExecuteNonQueryAsync();
     }
 
@@ -740,17 +747,19 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
         saved.GamesPerSquad.ShouldBe((short)5);
         saved.SquadCutRatio.ShouldBe(7.5m);
+        saved.FinalsRatio.ShouldBeNull();
+        saved.FinalsFormat.ShouldBeNull();
         (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
     }
 
-    [Fact(DisplayName = "SyncAsync should keep the website's scores and alert when the software has none")]
-    public async Task SyncAsync_ShouldKeepScoresAndAlert_WhenSoftwareHasNone()
+    [Fact(DisplayName = "SyncAsync should keep the website's scores and alert when the completed software tournament has none")]
+    public async Task SyncAsync_ShouldKeepScoresAndAlert_WhenCompletedSoftwareTournamentHasNone()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
         var tournamentId = await GetTournamentIdAsync(squad, ct);
-        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m, completed: true);
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         const string cacheKey = "squad-scores-empty-answer-test";
         await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: [$"neba:tournaments:{tournamentId}"], token: ct);
@@ -782,6 +791,50 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         postedAlert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
         postedAlert.Metadata.ShouldNotBeNull();
         postedAlert.Metadata["LegacySquadId"].ShouldBe("1");
+    }
+
+    [Fact(DisplayName = "SyncAsync should remove the website's scores when a tournament still open in the software has none")]
+    public async Task SyncAsync_ShouldRemoveScores_WhenOpenSoftwareTournamentHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId: squad.Id, bowlerId: bowler.Id), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Act - the strict notifier mock proves no alert was sent.
+        await CreateJob().SyncAsync(1, ct);
+
+        // Assert
+        (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "SyncAsync should keep the website's scores when it cannot tell whether the tournament is completed")]
+    [InlineData(null, TestDisplayName = "Tournament not linked")]
+    [InlineData(50, TestDisplayName = "Tournament not in the software")]
+    public async Task SyncAsync_ShouldKeepScores_WhenCompletionIsUnknown(int? legacyTournamentId)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: legacyTournamentId);
+        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId: squad.Id, bowlerId: bowler.Id), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await CreateJob(notifier).SyncAsync(1, ct);
+
+        // Assert
+        (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
     }
 
     // ── SquadScoresReplaced ───────────────────────────────────────────────────
@@ -818,6 +871,28 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         // Assert
         published.OfType<FinishedScoresReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
         published.OfType<SquadScoresReplaced>().ShouldHaveSingleItem();
+        published.OfType<FinalsReportsOutdated>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
+    }
+
+    [Fact(DisplayName = "SyncAsync should not ask for the finals reports before the tournament is completed")]
+    public async Task SyncAsync_ShouldNotPublishFinalsReportsOutdated_WhenNotCompleted()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateSquadAsync(legacySquadId: 1, ct);
+        await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await InsertLegacyScoreAsync(legacyBowlerId: 100, legacySquadId: 1, game: 1, score: 200);
+        var published = new List<IDomainEvent>();
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Callback<IDomainEvent>(published.Add);
+        publisher.Setup(p => p.PublishAndClear(It.IsAny<IAggregateRoot>()));
+
+        // Act
+        await CreateJob(publisher: publisher.Object).SyncAsync(1, ct);
+
+        // Assert
+        published.OfType<SquadScoresReplaced>().ShouldHaveSingleItem();
+        published.OfType<FinalsReportsOutdated>().ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "SyncAsync should publish one SquadScoresReplaced with the tournament and squad ids after the transaction commits")]

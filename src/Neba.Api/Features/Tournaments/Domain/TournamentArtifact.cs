@@ -10,6 +10,9 @@ namespace Neba.Api.Features.Tournaments.Domain;
 /// <summary>A file that belongs to one tournament.</summary>
 public sealed class TournamentArtifact : AggregateRoot
 {
+    /// <summary>Who a saved report is recorded as added by.</summary>
+    public const string ReportAuthor = "BowlNEBA";
+
     private TournamentArtifact() { }
 
     /// <summary>The artifact's ID.</summary>
@@ -31,14 +34,20 @@ public sealed class TournamentArtifact : AggregateRoot
     public ArtifactAudience Audience { get; private set; } = null!;
 
     /// <summary>Where the bytes are.</summary>
-    public StoredFile File { get; private init; } = null!;
+    public StoredFile File { get; private set; } = null!;
 
     /// <summary>Who added the file.</summary>
     [PersonalData]
     public string AddedBy { get; private init; } = string.Empty;
 
     /// <summary>When the file was added.</summary>
-    public DateTimeOffset AddedAtUtc { get; private init; }
+    public DateTimeOffset AddedAtUtc { get; private set; }
+
+    /// <summary>The report this is the public copy of; null for a file staff added.</summary>
+    public FinalsReport? Report { get; private init; }
+
+    /// <summary>When the data behind a saved report changed; null while the copy is up to date.</summary>
+    public DateTimeOffset? OutdatedAtUtc { get; private set; }
 
     /// <summary>Makes a new artifact from a stored file.</summary>
     public static ErrorOr<TournamentArtifact> Create(
@@ -62,6 +71,49 @@ public sealed class TournamentArtifact : AggregateRoot
 
         return updated.IsError ? updated.Errors : artifact;
     }
+
+    /// <summary>Makes the first public copy of a report, under the report's name, among the results.</summary>
+    public static TournamentArtifact CreateFromReport(
+        TournamentId tournamentId, FinalsReport report, StoredFile file, DateTimeOffset addedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+
+        if (!report.IsSaved)
+        {
+            throw new ArgumentException($"A {report.Name} is never saved.", nameof(report));
+        }
+
+        var id = TournamentArtifactId.New();
+
+        return new()
+        {
+            Id = id,
+            TournamentId = tournamentId,
+            Report = report,
+            Name = report.Name,
+            Category = ArtifactCategory.Results,
+            Audience = ArtifactAudience.Public,
+            File = file,
+            AddedBy = ReportAuthor,
+            AddedAtUtc = addedAtUtc
+        };
+    }
+
+    /// <summary>
+    /// Puts a newly made file in the place of the old one, keeping the ID and whatever name, category and audience
+    /// staff have set.
+    /// </summary>
+    public void ReplaceFile(StoredFile file, DateTimeOffset addedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        File = file;
+        AddedAtUtc = addedAtUtc;
+        OutdatedAtUtc = null;
+    }
+
+    /// <summary>Records that the copy no longer matches the data.</summary>
+    public void MarkOutdated(DateTimeOffset at) => OutdatedAtUtc = at;
 
     /// <summary>Changes everything about the artifact but its file.</summary>
     public ErrorOr<Updated> Update(TournamentArtifactDetails details, IReadOnlyCollection<SquadId> tournamentSquadIds)

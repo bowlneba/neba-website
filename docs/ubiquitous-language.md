@@ -960,9 +960,9 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ### Spot
 
-**Definition**: One place that advances through a cut. A [Squad Cut](#squad-cut) has one spot for every so many entries, set by the [Squad Cut Ratio](#squad-cut-ratio), rounded down and at least 1. An entry is a paid [Registration](#registration) in the squad, or a bowler with a score and no registration.
+**Definition**: One place that advances through a cut. A [Squad Cut](#squad-cut) has one spot for every so many entries, set by the [Squad Cut Ratio](#squad-cut-ratio), rounded down and at least 1. A [Side Cut Pool](#side-cut-pool) has spots of its own, and [At Large](#at-large) spots are whatever the finals field still has room for. An entry is a paid [Registration](#registration) in the squad, or a bowler with a score and no registration.
 
-**In Code**: `SquadStandings.Spots`
+**In Code**: `SquadStandings.Spots`, `FinalsCut`
 
 ---
 
@@ -979,6 +979,78 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 **Definition**: How many entries in a [Squad](#squad) make one [Spot](#spot): 6 means 1 spot for every 6. A tournament with none has no squad cut.
 
 **In Code**: `Tournament.SquadCutRatio` (`decimal?`)
+
+---
+
+### Finals Ratio
+
+**Definition**: How many entries in the tournament make one place in the finals: 5 means the field is 1 for every 5 entries. A tournament with none has no [At Large](#at-large) cut.
+
+**In Code**: `Tournament.FinalsRatio` (`decimal?`)
+
+---
+
+### At Large
+
+**Definition**: A place in the finals taken on a bowler's best total across all squads, by a bowler who did not advance through a [Squad Cut](#squad-cut) or a [Side Cut Pool](#side-cut-pool).
+
+**In Code**: `FinalsCut.AtLarge`
+
+---
+
+### Side Cut Pool
+
+**Definition**: The bowlers who fit one or more side cuts that share spots, with the spots the finals hold for them. A bowler already in the finals through a squad cut counts toward those spots.
+
+**In Code**: `FinalsCut.Pools`
+
+---
+
+### Roll-off
+
+**Definition**: An extra frame or game that settles a tie for a place: the last at large spot, the last side cut spot, the last seed in the bracket, or a tied [Match](#match). It prints as score, dash, roll-off, such as 235-40.
+
+**In Code**: `FinalsRollOff` for places; `MatchCompetitor.TieBreakerScore` for matches
+
+---
+
+### Play-in
+
+**Definition**: The first round of a bracket when the field is not a power of two: the lowest seeds bowl for the last places in the next round.
+
+**In Code**: the highest `Match.Round` when it is not a power of two
+
+---
+
+### Bye
+
+**Definition**: A place in a round given to a top seed without bowling the round before it.
+
+**In Code**: `BracketLayout.ByeCount`
+
+---
+
+### Cut Sheet
+
+**Definition**: The printed report of who made the finals and how: each squad, side cut and at large, with the cut score of each.
+
+**In Code**: `CutSheetDocument` in `Neba.Api.Features.Tournaments.FinalsReports`
+
+---
+
+### Projected Cut Sheet
+
+**Definition**: A [Cut Sheet](#cut-sheet) made while a squad still has to be scored, worked out from the scores in and the paid entries. It is for staff and is never saved as a public copy.
+
+**In Code**: `FinalsReportVersion.Projected`
+
+---
+
+### Finals Recap Sheet
+
+**Definition**: The sheet two finalists record a match on, with their seeds and names filled in and the lanes, scores, rerack boxes and initials blank. One round prints at a time, four sheets to a page. Never called a match slip.
+
+**In Code**: `FinalsRecapSheetDocument`
 
 ---
 
@@ -1162,6 +1234,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - In a single elimination bracket the seed comes from the finalist's position in the opening round, byes included
 - An eliminator or Masters finalist's seed cannot be worked out from match play, so it may be unknown
 - Two finalists of a tournament cannot share a seed
+- Before match play comes over, the website works the seeds out from qualifying: each squad's leader first, then the other qualifiers. A side cut bowler who did not otherwise qualify goes in by score
 
 **In Code**:
 
@@ -1541,7 +1614,8 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 
 **Rules**:
 
-- The file itself cannot be changed. To change it, delete the artifact and upload again
+- Staff cannot change an uploaded file. To change it, delete the artifact and upload again
+- A saved copy of a [Finals Report](#finals-report) is the exception: remaking it replaces the file, keeping the artifact and what staff set on it. A copy whose scores or match play have since changed is marked outdated until it is remade
 - An upload never replaces another file, even when the two look like the same report
 - Deleting a tournament deletes its artifacts and their files
 
@@ -1550,6 +1624,25 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
 - Type: `TournamentArtifact` (aggregate root)
 - Identity type: `TournamentArtifactId` (ULID-backed strongly-typed ID)
+
+---
+
+### Finals Report
+
+**Definition**: A sheet printed for a [Tournament](#tournament)'s finals, made from what the tournament holds at that moment.
+
+| Report | What it shows | Public copy |
+| --- | --- | --- |
+| Cut Sheet | Who made the finals from each squad, the side cuts and at large | Yes |
+| Match Play Bracket | Seeds, scores and winners; for an eliminator, each round in score order | Yes |
+| Finals Recap Sheet | One sheet for each match of a round, to write scores on | No |
+
+**Rules**:
+
+- A public copy is a [Tournament Artifact](#tournament-artifact). There is at most one of each report for a tournament
+- A copy is saved only once the report is final and the tournament is completed. Staff may also save for a truncated tournament
+
+**In Code**: `FinalsReport` (SmartEnum), `TournamentArtifact.Report`
 
 ---
 

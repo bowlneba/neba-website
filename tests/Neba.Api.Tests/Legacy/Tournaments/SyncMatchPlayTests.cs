@@ -637,6 +637,24 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         _published.OfType<PlacementMatchPlayReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
     }
 
+    [Fact(DisplayName = "A sync of a completed tournament also asks for its finals reports")]
+    public async Task SyncAsync_ShouldPublishFinalsReportsOutdated_WhenCompleted()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(FourBowlerRows(), ct);
+        var tournament = await _dbContext.Tournaments.SingleAsync(t => t.LegacyId == LegacyTournamentId, ct);
+        tournament.CompleteTournament(entryCount: 100).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        _published.OfType<FinalsReportsOutdated>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournament.Id);
+    }
+
     [Fact(DisplayName = "A sync that keeps the old match play publishes nothing")]
     public async Task SyncAsync_ShouldNotPublish_WhenForfeitReasonWouldBeDropped()
     {

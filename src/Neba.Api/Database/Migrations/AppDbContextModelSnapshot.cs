@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230150349_AddTournamentFinalsSettings";
+    public override string LastMigrationId => "20261230160555_AddTournamentArtifactReport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3641,6 +3641,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("name");
 
+                b.Property<DateTimeOffset?>("OutdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("outdated_at_utc");
+
+                b.Property<int?>("Report")
+                    .HasColumnType("integer")
+                    .HasColumnName("report");
+
                 b.Property<string>("SquadId")
                     .HasMaxLength(26)
                     .HasColumnType("character(26)")
@@ -3693,11 +3701,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TournamentId")
                     .HasDatabaseName("ix_tournament_artifacts_tournament_id");
 
+                b.HasIndex("TournamentId", "Report")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_artifacts_tournament_id_report")
+                    .HasFilter("report IS NOT NULL");
+
                 b.ToTable("tournament_artifacts", "app", t =>
                     {
                         t.HasCheckConstraint("ck_tournament_artifacts_audience_known", "audience IN (1, 2)");
 
                         t.HasCheckConstraint("ck_tournament_artifacts_category_known", "category IN (1, 2, 3)");
+
+                        t.HasCheckConstraint("ck_tournament_artifacts_report_saved", "report IN (1, 2)");
                     });
             });
 
