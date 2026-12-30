@@ -22,7 +22,6 @@ using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments.Portal;
-using Neba.Website.Server.Tournaments.Portal.Samples;
 
 using Refit.Testing;
 
@@ -102,37 +101,6 @@ public sealed class TournamentPortalHomeTests : IDisposable
         return _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
     }
 
-    [Fact(DisplayName = "Should show the sample to a person who may open the sample areas")]
-    public void Render_ShouldShowSample_WhenPersonMayOpenSampleAreas()
-    {
-        // Arrange
-        _auth.SetPolicies(SampleAreas.Policy);
-
-        // Act
-        var cut = Render(TournamentDetailResponseFactory.Create());
-
-        // Assert
-        cut.Markup.ShouldContain("Running order");
-        var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
-        links.ShouldNotContain(href => href!.Contains("/squads/", StringComparison.Ordinal));
-        cut.FindAll("strong").Select(item => item.TextContent).ShouldNotContain("Lane pattern");
-    }
-
-    [Theory(DisplayName = "Should call the lane pattern real only to a person who gets its row")]
-    [InlineData(true, TestDisplayName = "May set")]
-    [InlineData(false, TestDisplayName = "May not set")]
-    public void Render_ShouldMentionPatternInNotice_OnlyWhenPersonMaySetIt(bool maySet)
-    {
-        // Arrange
-        _auth.SetPolicies(maySet ? [SampleAreas.Policy, TournamentAreas.LanePatternPolicy] : [SampleAreas.Policy]);
-
-        // Act
-        var cut = Render(TournamentDetailResponseFactory.Create());
-
-        // Assert
-        cut.Markup.Contains("status, squads, entry fee, lane pattern and danger zone", StringComparison.Ordinal).ShouldBe(maySet);
-    }
-
     [Fact(DisplayName = "Should list the lane pattern as missing, with a way to choose one, while there is none")]
     public void Render_ShouldListPatternAsMissing_WhenNoneIsSet()
     {
@@ -172,7 +140,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
     public void Render_ShouldLeaveOutPatternRow_WhenPersonMayNotSetIt()
     {
         // Arrange
-        _auth.SetPolicies(SampleAreas.Policy);
+        _auth.SetPolicies();
 
         // Act
         var cut = Render(TournamentDetailResponseFactory.Create(oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]));
@@ -181,7 +149,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
         cut.Markup.ShouldNotContain("Kegel Broadway");
     }
 
-    [Fact(DisplayName = "Should leave out the sample, whose links would be refused, for a person who may only delete")]
+    [Fact(DisplayName = "Should show the danger zone to a person who may only delete")]
     public void Render_ShouldShowDangerZoneAlone_WhenPersonMayOnlyDelete()
     {
         // Arrange
@@ -191,7 +159,6 @@ public sealed class TournamentPortalHomeTests : IDisposable
         var cut = Render(TournamentDetailResponseFactory.Create());
 
         // Assert
-        cut.Markup.ShouldNotContain("Running order");
         cut.FindAll(".danger-zone-delete").Count.ShouldBe(1);
     }
 

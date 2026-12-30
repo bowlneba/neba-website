@@ -10,6 +10,9 @@ internal static class MatchPlayErrors
     public static Error ForfeitReasonInvalid => Error.Validation("MatchCompetitor.ForfeitReason.Invalid", "A reason needs a forfeit and at most 200 characters.");
     public static Error GameDuplicated => Error.Validation("MatchCompetitor.Scores.Duplicated", "A game number appears twice.");
 
+    public static Error TieBreakerScoreInvalid
+        => Error.Validation("MatchCompetitor.TieBreakerScore.Invalid", "A tie breaker score must be 0 or more.");
+
     public static Error SeedInvalid(BowlerId bowlerId, int seed)
         => Error.Validation("TournamentFinalist.Seed.Invalid", "A seed must be 1 or more.",
             new() { ["BowlerId"] = bowlerId.ToString(), ["Seed"] = seed });

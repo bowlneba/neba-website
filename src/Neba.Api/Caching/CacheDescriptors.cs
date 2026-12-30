@@ -397,20 +397,6 @@ public static class CacheDescriptors
         public const string EligibleBowlersTag = "neba:tournaments:eligible-bowlers";
 
         /// <summary>
-        /// Returns a cache descriptor for a tournament's artifacts.
-        /// </summary>
-        /// <param name="id">The tournament.</param>
-        /// <returns>
-        /// A cache descriptor for the artifact list.
-        /// </returns>
-        public static CacheDescriptor Artifacts(TournamentId id)
-            => new()
-            {
-                Key = $"{Tag}:{id}:artifacts",
-                Tags = ["neba", Tag, $"{Tag}:{id}"]
-            };
-
-        /// <summary>
         /// Returns a cache descriptor for a logo converted to PNG for the printed score sheet.
         /// </summary>
         /// <param name="container">The logo's storage container.</param>

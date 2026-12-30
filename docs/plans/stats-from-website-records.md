@@ -96,6 +96,7 @@ Dated 2026-12-28 and made by the product owner unless marked "default".
 - No UI and no new permission.
 - (default) The comparison is a read-only route under `/legacy`, behind the existing key, run by hand with a LINQPad script.
 - **One flag for each source** (2026-12-29), so each switch is proven and reversed on its own: `StatsFromWebsite_Tournaments`, `_Bowlers`, `_Qualifying`, `_MatchPlay`, `_NoSideCuts`, `_PlacementPlay`. All off until compared. *Supersedes* the single `StatsFromWebsite` flag.
+- **No flags** (2026-12-30). *Supersedes* every flag and switch in this plan: the website is the source wherever it holds the data, and the code for the other choice is removed. `docs/architecture/stats-sources.md` says what runs now.
 - (default) *Supersedes* keeping the old calculator beside the new one: there is one calculator. The comparison checks it against the stored rows, which the old code wrote.
 - (default) Credits and Cup earnings stay with the Software. The comparison lists each bowler's 2026 Software Cup results beside their website Series payouts; if they are the same money, a follow-up stops reading Cup results. No page or response sends Cup earnings today.
 - (default) Differences are recorded in #387 by bowler ID, never by name, age or birth date (public repository).

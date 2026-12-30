@@ -5,6 +5,7 @@ using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
 
 using Newtonsoft.Json;
 
@@ -77,6 +78,20 @@ public sealed class DomainEventSerializationTests
         result.TournamentId.ShouldNotBe(TournamentId.Empty);
     }
 
+    [Fact(DisplayName = "PlacementMatchPlayReplaced should round-trip through Hangfire serialization")]
+    public void PlacementMatchPlayReplaced_ShouldRoundTrip()
+    {
+        // Arrange
+        var domainEvent = new PlacementMatchPlayReplaced { TournamentId = TournamentId.New() };
+
+        // Act
+        var result = RoundTrip(domainEvent);
+
+        // Assert
+        result.ShouldBe(domainEvent);
+        result.TournamentId.ShouldNotBe(TournamentId.Empty);
+    }
+
     [Fact(DisplayName = "FinishedScoresReplaced should round-trip through Hangfire serialization")]
     public void FinishedScoresReplaced_ShouldRoundTrip()
     {
@@ -116,6 +131,28 @@ public sealed class DomainEventSerializationTests
         // Assert
         result.ShouldBe(domainEvent);
         result.BowlerId.ShouldNotBe(BowlerId.Empty);
+    }
+
+    [Fact(DisplayName = "A TiedMatch from FindNewTies should round-trip through Hangfire serialization")]
+    public void TiedMatch_ShouldRoundTrip()
+    {
+        // Arrange
+        var tie = TournamentFactory.Create().FindNewTies(MatchPlayDefinitionFactory.Create(matches:
+        [
+            MatchPlayDefinitionFactory.Match(side: MatchBracketSide.Losers, competitors:
+            [
+                MatchPlayDefinitionFactory.Competitor(won: true),
+                MatchPlayDefinitionFactory.Competitor(),
+            ]),
+        ])).ShouldHaveSingleItem();
+
+        // Act
+        var result = RoundTrip(tie);
+
+        // Assert
+        result.BracketSide.ShouldBe(MatchBracketSide.Losers.Value);
+        result.Round.ShouldBe(tie.Round);
+        result.BowlerIds.ShouldBe(tie.BowlerIds);
     }
 
     private static T RoundTrip<T>(T value)

@@ -1,7 +1,6 @@
 @page "/tournaments/{Id}/portal"
 @using Microsoft.AspNetCore.Authorization
 @using Neba.Website.Server.Management
-@using Neba.Website.Server.Tournaments.Portal.Samples
 @attribute [Authorize(Policy = TournamentPortal.AccessPolicy)]
 @rendermode InteractiveServer
 
@@ -10,20 +9,6 @@
 <PageTitle>Tournament Overview - BowlNEBA</PageTitle>
 
 <ManagementPageHeader Title="Overview" Description="@Description" />
-
-@* It shows only to someone who may open the sample areas. *@
-<AuthorizeView Policy="@SampleAreas.Policy">
-    <SampleNotice>
-        @* Only a holder of Set Lane Pattern gets the lane pattern row. *@
-        <AuthorizeView Policy="@TournamentAreas.LanePatternPolicy" Context="patternContext">
-            <Authorized>The name, dates, center, status, squads, entry fee, lane pattern and danger zone are real.</Authorized>
-            <NotAuthorized>The name, dates, center, status, squads, entry fee and danger zone are real.</NotAuthorized>
-        </AuthorizeView>
-        Everything else on this page is a sample.
-    </SampleNotice>
-
-    <OverviewSample />
-</AuthorizeView>
 
 <OverviewChecklist TournamentId="@Id" />
 

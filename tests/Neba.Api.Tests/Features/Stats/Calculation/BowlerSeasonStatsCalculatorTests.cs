@@ -198,8 +198,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5)
         };
 
         // Act
@@ -249,8 +249,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5)
         };
 
         // Act
@@ -268,7 +268,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
         // which the numeric(5,1) column stores as 1.1 instead of 1.2.
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = Enumerable.Range(100, 20)
-            .Select(id => ResultRowFactory.Create(Bowler(1), Tournament(id), id < 103 ? 2 : 1, 0m, 0, null))
+            .Select(id => ResultRowFactory.Create(Bowler(1), Tournament(id), id < 103 ? 2 : 1, 0m, 0))
             .ToArray();
 
         // Act
@@ -290,9 +290,9 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(102), -1, 0m, 0, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5),
+            ResultRowFactory.Create(Bowler(1), Tournament(102), -1, 0m, 0)
         };
 
         // Act
@@ -310,7 +310,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), -1, 0m, 0, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), -1, 0m, 0)
         };
 
         // Act
@@ -328,8 +328,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 1, 500m, 20, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 1, 500m, 20)
         };
 
         // Act
@@ -393,8 +393,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null), // won the Non-Champions event
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 20, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100), // won the Non-Champions event
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 20)
         };
 
         // Act
@@ -433,8 +433,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80)
         };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), true, new DateOnly(1964, 1, 1)) };
 
@@ -474,8 +474,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80)
         };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, new DateOnly(2012, 1, 1)) };
 
@@ -484,33 +484,6 @@ public sealed class BowlerSeasonStatsCalculatorTests
 
         // Assert
         result.YouthOfTheYearPoints.ShouldBe(100);
-    }
-
-    [Fact(DisplayName = "Compute should compute BowlerOfTheYearPoints from main-cut results only, plus a flat bonus per side-cut finals appearance")]
-    public void Compute_ShouldComputeBowlerOfTheYearPoints_FromMainCutPlusSideCutBonus()
-    {
-        // Arrange
-        var seasonTournaments = new[]
-        {
-            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
-            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null)
-        };
-        var qualifying = new[]
-        {
-            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
-            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 180, 1, 180)
-        };
-        var results = new[]
-        {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 30, null), // main cut - counts in full
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 15, 1) // advanced via a Senior side cut - flat bonus only
-        };
-
-        // Act
-        var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results);
-
-        // Assert - 30 (main cut) + 5 (one side-cut finals appearance), the side-cut row's own 15 points excluded.
-        result.BowlerOfTheYearPoints.ShouldBe(35);
     }
 
     [Fact(DisplayName = "Compute should scope SeniorOfTheYearPoints per-tournament by the bowler's age as of each tournament's end date")]
@@ -532,8 +505,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 100m, 60, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 100m, 60)
         };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
@@ -542,67 +515,6 @@ public sealed class BowlerSeasonStatsCalculatorTests
 
         // Assert
         result.SeniorOfTheYearPoints.ShouldBe(60);
-    }
-
-    [Fact(DisplayName = "Compute should exclude Woman/SuperSenior side-cut points from SeniorOfTheYearPoints but add a bonus for SuperSenior side-cut finals")]
-    public void Compute_ShouldExcludeSuperSeniorAndWomanSideCuts_FromSeniorPoints_ButBonusSuperSeniorFinals()
-    {
-        // Arrange
-        var dateOfBirth = new DateOnly(1970, 1, 1); // 56 at season end - Senior only
-        var seasonTournaments = new[]
-        {
-            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
-            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null),
-            SeasonTournamentFactory.Create(Tournament(102), Today, Today, true, null)
-        };
-        var qualifying = new[]
-        {
-            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
-            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200),
-            QualifyingRowFactory.Create(Bowler(1), Tournament(102), 200, 1, 200)
-        };
-        var results = new[]
-        {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null), // main cut - counts in full
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 25, 2), // SuperSenior side cut - excluded, but bonused
-            ResultRowFactory.Create(Bowler(1), Tournament(102), 6, 0m, 20, 3) // Woman side cut - fully excluded
-        };
-        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
-
-        // Act
-        var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
-
-        // Assert - 40 (main cut) + 5 (one SuperSenior side-cut finals bonus); the 25 and 20 point rows are excluded.
-        result.SeniorOfTheYearPoints.ShouldBe(45);
-    }
-
-    [Fact(DisplayName = "Compute should exclude Woman side-cut points from SuperSeniorOfTheYearPoints")]
-    public void Compute_ShouldExcludeWomanSideCut_FromSuperSeniorPoints()
-    {
-        // Arrange
-        var dateOfBirth = new DateOnly(1960, 1, 1); // 66 at season end - Senior and SuperSenior
-        var seasonTournaments = new[]
-        {
-            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
-            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null)
-        };
-        var qualifying = new[]
-        {
-            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
-            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200)
-        };
-        var results = new[]
-        {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 6, 0m, 20, 3) // Woman side cut - excluded from SuperSenior too
-        };
-        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
-
-        // Act
-        var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
-
-        // Assert
-        result.SuperSeniorOfTheYearPoints.ShouldBe(40);
     }
 
     [Fact(DisplayName = "Compute should add SeniorWithWomen tournament points to SeniorOfTheYearPoints and SuperSeniorOfTheYearPoints independent of the ordinary eligible set")]
@@ -616,7 +528,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
             SeasonTournamentFactory.Create(Tournament(100), Today, Today, false, TournamentType.SeniorAndWomen) // SeniorWithWomen
         };
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
-        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 75m, 35, null) };
+        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 75m, 35) };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
@@ -627,14 +539,14 @@ public sealed class BowlerSeasonStatsCalculatorTests
         result.SuperSeniorOfTheYearPoints.ShouldBe(35);
     }
 
-    [Fact(DisplayName = "Compute should sum WomanOfTheYearPoints from BowlerOfTheYearPoints plus Woman/Combined side-cut points plus women's-tournament results")]
-    public void Compute_ShouldComputeWomanOfTheYearPoints_FromBoyPlusSideCutPlusWomensTournaments()
+    [Fact(DisplayName = "Compute should sum WomanOfTheYearPoints from BowlerOfTheYearPoints plus women's-tournament results")]
+    public void Compute_ShouldComputeWomanOfTheYearPoints_FromBoyPlusWomensTournaments()
     {
         // Arrange
         var seasonTournaments = new[]
         {
             SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null), // ordinary eligible
-            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null), // ordinary eligible, Woman side cut
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null), // ordinary eligible
             SeasonTournamentFactory.Create(Tournament(102), Today, Today, false, TournamentType.Women) // Women-only tournament, not otherwise eligible
         };
         var qualifying = new[]
@@ -645,16 +557,16 @@ public sealed class BowlerSeasonStatsCalculatorTests
         };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null), // main cut BOY points
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 25, 3), // Woman side cut
-            ResultRowFactory.Create(Bowler(1), Tournament(102), 1, 200m, 100, null) // Women-only tournament result
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40), // BOY points
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 25), // BOY points
+            ResultRowFactory.Create(Bowler(1), Tournament(102), 1, 200m, 100) // Women-only tournament result
         };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), true, null) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
 
-        // Assert - 40 (main cut BOY) + 25 (Woman side cut) + 100 (women's tournament) = 165.
+        // Assert - 65 (BOY) + 100 (women's tournament) = 165.
         result.WomanOfTheYearPoints.ShouldBe(165);
     }
 
@@ -663,7 +575,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
     {
         // Arrange
         var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
-        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null) };
+        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100) };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false) with { DateOfBirth = null } };
 
         // Act
@@ -691,8 +603,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         };
         var results = new[]
         {
-            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 45, null),
-            ResultRowFactory.Create(Bowler(1), Tournament(101), 3, 25m, 30, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 45),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 3, 25m, 30)
         };
         var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 

@@ -14,6 +14,7 @@ internal sealed record MatchDefinition(
     IReadOnlyList<MatchCompetitorDefinition> Competitors);
 
 internal sealed record MatchCompetitorDefinition(
-    BowlerId BowlerId, bool Won, bool Forfeited, string? ForfeitReason, IReadOnlyList<MatchGameScoreDefinition> Scores);
+    BowlerId BowlerId, bool Won, bool Forfeited, string? ForfeitReason, IReadOnlyList<MatchGameScoreDefinition> Scores,
+    int? TieBreakerScore = null);
 
 internal sealed record MatchGameScoreDefinition(short GameNumber, BowlerId? BowlerId, int Score);

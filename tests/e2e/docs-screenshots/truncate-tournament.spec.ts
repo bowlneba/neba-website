@@ -42,7 +42,7 @@ test.describe('truncate-tournament help screenshots', () => {
     await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_STATUS_ACTIONS_ID}/portal`);
     const zone = page.getByRole('region', { name: 'Danger zone' });
 
-    // The zone alone: the rest of the overview is sample content.
+    // The zone alone: the rest of the overview is not part of this task.
     await zone.screenshot({ path: path.join(outDir, 'danger-zone.png') });
 
     await zone.getByRole('button', { name: 'Mark Truncated' }).click();

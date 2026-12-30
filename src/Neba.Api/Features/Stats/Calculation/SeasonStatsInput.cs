@@ -14,7 +14,7 @@ internal sealed record MatchPlayRow(
     BowlerId BowlerId, TournamentId TournamentId, int Score, int Games, int HighGame, bool Winner);
 
 internal sealed record ResultRow(
-    BowlerId BowlerId, TournamentId TournamentId, int Place, decimal PrizeMoney, int Points, int? SideCut);
+    BowlerId BowlerId, TournamentId TournamentId, int Place, decimal PrizeMoney, int Points);
 
 internal sealed record BowlerFacts(BowlerId BowlerId, bool IsWoman, DateOnly? DateOfBirth);
 

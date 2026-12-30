@@ -13,9 +13,8 @@ namespace Neba.Api.Features.Stats.Calculation;
 // below) - field by field, cross-checked against Docs/tournament-stats.md's written spec. Adjusted
 // for the Place/PrizeMoney/Points-from-TournamentResult decision (see the plan's Decision Recap):
 // award-points formulas below operate on a single BowlerId+TournamentId result row (TournamentResult
-// only ever holds one), same shape live Dump's own "one ResultsStats row per bowler per tournament"
-// convention assumes - a SideCut value is an attribute of that one row (which cut got the bowler
-// into finals), not a signal that multiple rows exist for the same tournament.
+// only ever holds one). Side cuts were dropped from 2026 and earlier seasons are never worked out
+// again, so no side cut changes points here.
 //
 // Cashes, Finals, QualifyingHighGame, HighBlock, the MatchPlay* fields, TotalGames, TotalPinfall,
 // HighFinish and AverageFinish are scoped to the bowler's eligible tournaments (stat-eligible, minus
@@ -30,19 +29,6 @@ internal static class BowlerSeasonStatsCalculator
     private const int SeniorAge = 50;
     private const int SuperSeniorAge = 60;
     private const int YouthAge = 18;
-
-    // SideCutPointsValue int values (BOM/NEBA.BOM/Tournaments/Stats/ResultsStats.cs). Senior (1) has
-    // no dedicated constant - it needs no explicit check, since Senior points include every side cut
-    // except SuperSenior/Woman (checked below), and Senior itself is never excluded from its own award.
-    private const int SuperSeniorSideCut = 2;
-    private const int WomanSideCut = 3;
-    private const int CombinedSideCut = 999;
-
-    // Historical rule: a bowler who advances to finals via any side cut earns a flat bonus (instead
-    // of placement points) toward Bowler of the Year, on top of full placement points toward their
-    // own divisional award. No longer produces nonzero output for current seasons (SideCut is only
-    // ever populated for old data), but the live Dump still computes it this way - preserved as-is.
-    private const int SideCutFinalsBonusPoints = 5;
 
     public static IReadOnlyCollection<SeasonStatsResult> Compute(
         DateOnly seasonEndDate,
@@ -246,8 +232,7 @@ internal static class BowlerSeasonStatsCalculator
         List<SeasonTournament> YouthTournaments,
         HashSet<TournamentId> WomenTournamentIds);
 
-    // Bowler of the Year: placement points from the main cut only (SideCut is null), plus a flat
-    // bonus per finals appearance reached via any side cut.
+    // Bowler of the Year: placement points from stat-eligible tournaments.
     //
     // Senior/Super Senior of the Year: eligibility is per-tournament, not per-season - a bowler who
     // turns 50/60 partway through the season only qualifies for tournaments whose end date falls on
@@ -255,9 +240,8 @@ internal static class BowlerSeasonStatsCalculator
     // Senior-type tournaments (open to 50+ regardless of YearlyStatEligible), each filtered by the
     // bowler's age as of that tournament's end.
     //
-    // Woman of the Year: the bowler's own Bowler of the Year points (main-cut only), plus points
-    // earned via a Woman or Combined side cut, plus points from women-specific tournaments (any
-    // tournament of TournamentType Women, whether eligible or not).
+    // Woman of the Year: the bowler's own Bowler of the Year points, plus points from women-specific
+    // tournaments (any tournament of TournamentType Women, whether eligible or not).
     //
     // Youth of the Year: same per-tournament age-eligibility shape as Senior/Super Senior, but under
     // 18 rather than at-or-over a floor.
@@ -268,12 +252,9 @@ internal static class BowlerSeasonStatsCalculator
         DateOnly? dateOfBirth,
         bool isWoman)
     {
-        var eligibleResults = bowlerResults
+        var bowlerOfTheYearPoints = bowlerResults
             .Where(r => r.TournamentId != excludedTournamentId && tournaments.EligibleTournamentIds.Contains(r.TournamentId))
-            .ToList();
-        var rawBowlerOfTheYearPoints = eligibleResults.Where(r => r.SideCut is null).Sum(r => r.Points);
-        var finalsViaSideCut = eligibleResults.Count(r => r.SideCut is not null);
-        var bowlerOfTheYearPoints = rawBowlerOfTheYearPoints + (finalsViaSideCut * SideCutFinalsBonusPoints);
+            .Sum(r => r.Points);
 
         // The Non-Champions winner's forced Tournament of Champions berth earns no points toward any
         // award; only its prize money counts (handled outside this method).
@@ -284,25 +265,16 @@ internal static class BowlerSeasonStatsCalculator
         var seniorWithWomenSeniorTournamentIds = ComputeAgeEligibleTournamentIds([], tournaments.SeniorWithWomenTournaments, dateOfBirth, SeniorAge);
         var seniorWithWomenSuperSeniorTournamentIds = ComputeAgeEligibleTournamentIds([], tournaments.SeniorWithWomenTournaments, dateOfBirth, SuperSeniorAge);
 
-        var seniorResults = scoringResults.Where(r => seniorEligibleTournamentIds.Contains(r.TournamentId)).ToList();
-        var seniorFinalsViaSuperSeniorCut = seniorResults.Count(r => r.SideCut == SuperSeniorSideCut);
         var seniorWithWomenSeniorPoints = scoringResults.Where(r => seniorWithWomenSeniorTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points);
-        var seniorOfTheYearPoints = seniorResults
-            .Where(r => r.SideCut != SuperSeniorSideCut && r.SideCut != WomanSideCut)
-            .Sum(r => r.Points)
-            + (seniorFinalsViaSuperSeniorCut * SideCutFinalsBonusPoints)
+        var seniorOfTheYearPoints = scoringResults.Where(r => seniorEligibleTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points)
             + seniorWithWomenSeniorPoints;
 
-        var superSeniorResults = scoringResults.Where(r => superSeniorEligibleTournamentIds.Contains(r.TournamentId)).ToList();
         var seniorWithWomenSuperSeniorPoints = scoringResults.Where(r => seniorWithWomenSuperSeniorTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points);
-        var superSeniorOfTheYearPoints = superSeniorResults
-            .Where(r => r.SideCut != WomanSideCut)
-            .Sum(r => r.Points)
+        var superSeniorOfTheYearPoints = scoringResults.Where(r => superSeniorEligibleTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points)
             + seniorWithWomenSuperSeniorPoints;
 
-        var womanSideCutPoints = eligibleResults.Where(r => r.SideCut is WomanSideCut or CombinedSideCut).Sum(r => r.Points);
         var womanTournamentPoints = scoringResults.Where(r => tournaments.WomenTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points);
-        var womanOfTheYearPoints = isWoman ? rawBowlerOfTheYearPoints + womanSideCutPoints + womanTournamentPoints : 0;
+        var womanOfTheYearPoints = isWoman ? bowlerOfTheYearPoints + womanTournamentPoints : 0;
 
         var youthEligibleTournamentIds = ComputeAgeEligibleTournamentIds(tournaments.EligibleSeasonTournaments, tournaments.YouthTournaments, dateOfBirth, maximumAgeExclusive: YouthAge);
         var youthOfTheYearPoints = scoringResults.Where(r => youthEligibleTournamentIds.Contains(r.TournamentId)).Sum(r => r.Points);

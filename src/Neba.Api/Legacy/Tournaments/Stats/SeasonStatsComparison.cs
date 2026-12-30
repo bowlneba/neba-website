@@ -1,7 +1,6 @@
 using System.Globalization;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.FeatureManagement;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
@@ -13,16 +12,14 @@ using Neba.Api.Features.Stats.Domain;
 
 namespace Neba.Api.Legacy.Tournaments.Stats;
 
-// Works the season out with the live flags and with the flags asked for, and compares both with what is stored.
+// Works the season out and compares it with what is stored.
 internal sealed class SeasonStatsComparison(
     AppDbContext db,
     SeasonStatsBuilder builder,
-    IFeatureManager features,
     [FromKeyedServices("software")] IPlacementPlaySource softwarePlacement,
     WebsitePlacementPlaySource websitePlacement)
 {
-    public async Task<CompareSeasonStatsResponse?> CompareAsync(
-        int seasonYear, IReadOnlyList<string> names, CancellationToken ct)
+    public async Task<CompareSeasonStatsResponse?> CompareAsync(int seasonYear, CancellationToken ct)
     {
         var season = await db.Seasons.AsNoTracking().SingleOrDefaultAsync(s => s.EndDate.Year == seasonYear, ct);
         if (season is null)
@@ -30,34 +27,22 @@ internal sealed class SeasonStatsComparison(
             return null;
         }
 
-        var live = await features.ReadStatsSourcesAsync();
-        var candidate = names.Aggregate(live, (sources, name) => sources | Enum.Parse<StatsSources>(name));
-        var before = await builder.BuildAsync(season, live, ct);
-        var after = candidate == live ? before : await builder.BuildAsync(season, candidate, ct);
+        var build = await builder.BuildAsync(season, ct);
 
         var rows = await db.BowlerSeasonStats.AsNoTracking().Where(s => s.SeasonId == season.Id).ToListAsync(ct);
-        var unmapped = before.UnmappedBowlers.Keys.Concat(after.UnmappedBowlers.Keys).ToHashSet();
-
-        var stored = Differences(rows.Select(ToResult), before.Results, unmapped);
-        var switched = Differences(before.Results, after.Results, unmapped);
+        var stored = Differences(rows.Select(ToResult), build.Results, [.. build.UnmappedBowlers.Keys]);
         var (placement, placementProblems) = await ComparePlacementAsync(season.Id, ct);
-
-        var placementCounts = candidate.HasFlag(StatsSources.PlacementPlay);
-        List<string> stops = [.. after.Stops, .. placementCounts ? placementProblems : []];
+        List<string> stops = [.. build.Stops, .. placementProblems];
 
         return new CompareSeasonStatsResponse(
-            stored.Count == 0 && switched.Count == 0 && stops.Count == 0 && (!placementCounts || placement.Count == 0),
+            stored.Count == 0 && stops.Count == 0 && placement.Count == 0,
             rows.Count == 0 ? null : rows.Max(r => r.LastUpdatedUtc),
-            live.ToString(),
-            candidate.ToString(),
-            stored.Concat(switched).GroupBy(d => d.Figure).ToDictionary(g => g.Key, g => g.Count()),
+            stored.GroupBy(d => d.Figure).ToDictionary(g => g.Key, g => g.Count()),
             stored,
-            switched,
             stops,
-            [.. placement, .. placementCounts ? [] : placementProblems],
-            await CupAgainstPayoutsAsync(season.Id, after.Results, ct),
-            after.SideCutRows,
-            [.. before.UnmappedBowlers.Values.Order()]);
+            placement,
+            await CupAgainstPayoutsAsync(season.Id, build.Results, ct),
+            [.. build.UnmappedBowlers.Values.Order()]);
     }
 
     private async Task<(List<string> Differences, List<string> Problems)> ComparePlacementAsync(
@@ -88,7 +73,7 @@ internal sealed class SeasonStatsComparison(
                     continue;
                 }
 
-                // FlaggedPlacementPlaySource refuses the website's records when one of these is missing.
+                // CheckedPlacementPlaySource refuses the website's records when one of these is missing.
                 if (!old.Blocks.Keys.All(read.Blocks.ContainsKey))
                 {
                     problems.Add($"{series.Name}: the website lacks squad scores that the management software has.");
@@ -98,7 +83,7 @@ internal sealed class SeasonStatsComparison(
                 var oldFinishes = old.MatchPlay.ToDictionary(
                     f => f.Key, f => f.Value.Score <= 1 ? f.Value with { Score = null } : f.Value);
 
-                // Block values are not compared: the facts reader takes them from website squad scores with either source.
+                // Block values are not compared: the facts reader takes them from website squad scores either way.
                 differences.AddRange(oldFinishes.Keys.Union(read.MatchPlay.Keys)
                     .Where(id => !Equals(oldFinishes.GetValueOrDefault(id), read.MatchPlay.GetValueOrDefault(id)))
                     .Select(id => $"{series.Name}, bowler {id}: {oldFinishes.GetValueOrDefault(id)} "

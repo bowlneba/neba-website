@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229190018_AddTournamentArtifacts";
+    public override string LastMigrationId => "20261229223933_AddMatchTieBreaker";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2904,6 +2904,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(false)
                     .HasColumnName("forfeited");
 
+                b.Property<int?>("TieBreakerScore")
+                    .HasColumnType("integer")
+                    .HasColumnName("tie_breaker_score");
+
                 b.Property<string>("TournamentFinalistId")
                     .IsRequired()
                     .HasMaxLength(26)
@@ -2934,6 +2938,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_match_competitors_not_won_and_forfeited", "NOT (won AND forfeited)");
 
                         t.HasCheckConstraint("ck_match_competitors_reason_needs_forfeit", "forfeit_reason IS NULL OR forfeited");
+
+                        t.HasCheckConstraint("ck_match_competitors_tie_breaker_score", "tie_breaker_score IS NULL OR tie_breaker_score >= 0");
                     });
             });
 

@@ -17,15 +17,13 @@ internal static class ResultRowFactory
         TournamentId? tournamentId = null,
         int? place = null,
         decimal? prizeMoney = null,
-        int? points = null,
-        int? sideCut = null)
+        int? points = null)
         => new(
             bowlerId ?? BowlerId.New(),
             tournamentId ?? TournamentId.New(),
             place ?? ValidPlace,
             prizeMoney ?? ValidPrizeMoney,
-            points ?? ValidPoints,
-            sideCut);
+            points ?? ValidPoints);
 
     public static IReadOnlyCollection<ResultRow> Bogus(int count, int? seed = null)
     {
@@ -40,7 +38,6 @@ internal static class ResultRowFactory
                 TournamentId.New(),
                 faker.Random.Int(1, 40),
                 faker.Random.Int(0, 1000),
-                faker.Random.Int(0, 100),
-                null))];
+                faker.Random.Int(0, 100)))];
     }
 }

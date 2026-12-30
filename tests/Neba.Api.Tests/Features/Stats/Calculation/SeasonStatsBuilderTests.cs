@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
@@ -113,20 +112,12 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         tournament.AddMatchCompetitor(match.Value, losing).IsError.ShouldBeFalse();
     };
 
-    private static SeasonTournament Listed(Tournament tournament)
-        => SeasonTournamentFactory.Create(tournament.Id, Day, Day, type: TournamentType.Singles);
-
     private static SoftwareStats Software(
-        IReadOnlyCollection<Bowler> linked,
-        IReadOnlyCollection<SeasonTournament>? tournaments = null,
         IReadOnlyCollection<QualifyingRow>? qualifying = null,
-        IReadOnlyCollection<SoftwareMatchPlayRow>? matchPlay = null,
-        IReadOnlyDictionary<(BowlerId, TournamentId), int?>? sideCuts = null)
-        => SoftwareStatsFactory.Create(
-            tournaments, qualifying, matchPlay, sideCuts,
-            linkedBowlers: linked.Where(b => b.LegacyId is not null).Select(b => b.Id).ToHashSet());
+        IReadOnlyCollection<SoftwareMatchPlayRow>? matchPlay = null)
+        => SoftwareStatsFactory.Create(qualifying, matchPlay);
 
-    private Task<SeasonStatsBuild> BuildAsync(SoftwareStats old, StatsSources website)
+    private Task<SeasonStatsBuild> BuildAsync(SoftwareStats old)
     {
         var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
         software
@@ -135,71 +126,51 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         _dbContext.ChangeTracker.Clear();
 
         return new SeasonStatsBuilder(_dbContext, software.Object)
-            .BuildAsync(_season, website, TestContext.Current.CancellationToken);
+            .BuildAsync(_season, TestContext.Current.CancellationToken);
     }
 
     private static SeasonStatsResult For(SeasonStatsBuild build, Bowler bowler)
         => build.Results.Single(r => r.BowlerId == bowler.Id);
 
-    [Fact(DisplayName = "BuildAsync should use the Software rows and leave out an unlinked bowler when no source is on")]
-    public async Task BuildAsync_ShouldUseSoftwareRows_WhenNoSourceIsOn()
-    {
-        // Arrange
-        var linked = await AddBowlerAsync();
-        var unlinked = await AddBowlerAsync(linked: false);
-        var tournament = await AddTournamentAsync([linked, unlinked]);
-        var old = Software(
-            [linked], [Listed(tournament)],
-            [QualifyingRowFactory.Create(linked.Id, tournament.Id, score: 999, games: 5)]);
-
-        // Act
-        var build = await BuildAsync(old, StatsSources.None);
-
-        // Assert
-        build.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(linked.Id);
-        For(build, linked).TotalPinfall.ShouldBe(999);
-        build.Stops.ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "BuildAsync should read tournaments from the website, linked or not, when that source is on")]
-    public async Task BuildAsync_ShouldReadWebsiteTournaments_WhenTournamentsIsOn()
+    [Fact(DisplayName = "BuildAsync should read tournaments from the website, linked to the Software or not")]
+    public async Task BuildAsync_ShouldReadWebsiteTournaments_LinkedOrNot()
     {
         // Arrange
         var bowler = await AddBowlerAsync();
         await AddTournamentAsync([bowler], linked: false);
 
         // Act
-        var build = await BuildAsync(Software([bowler]), StatsSources.Tournaments);
+        var build = await BuildAsync(Software());
 
         // Assert
         For(build, bowler).EligibleTournaments.ShouldBe(1);
         For(build, bowler).TournamentWinnings.ShouldBe(100m);
     }
 
-    [Fact(DisplayName = "BuildAsync should count an unlinked bowler and read age and gender from the website when bowlers is on")]
-    public async Task BuildAsync_ShouldReadWebsiteBowlers_WhenBowlersIsOn()
+    [Fact(DisplayName = "BuildAsync should count an unlinked bowler and read age and gender from the website")]
+    public async Task BuildAsync_ShouldReadWebsiteBowlers_LinkedOrNot()
     {
         // Arrange
         var bowler = await AddBowlerAsync(linked: false, gender: Gender.Female, dateOfBirth: new DateOnly(1960, 1, 1));
         await AddTournamentAsync([bowler]);
 
         // Act
-        var build = await BuildAsync(Software([]), StatsSources.Bowlers);
+        var build = await BuildAsync(Software());
 
         // Assert
         For(build, bowler).IsWoman.ShouldBeTrue();
         For(build, bowler).IsSuperSenior.ShouldBeTrue();
     }
 
-    [Fact(DisplayName = "BuildAsync should work out qualifying figures from squad scores when qualifying is on")]
-    public async Task BuildAsync_ShouldReadSquadScores_WhenQualifyingIsOn()
+    [Fact(DisplayName = "BuildAsync should work out qualifying figures from squad scores")]
+    public async Task BuildAsync_ShouldReadSquadScores_ForQualifying()
     {
         // Arrange
         var bowler = await AddBowlerAsync();
-        var tournament = await AddTournamentAsync([bowler], games: [200, 210, 220, 230, 240]);
+        await AddTournamentAsync([bowler], games: [200, 210, 220, 230, 240]);
 
         // Act
-        var build = await BuildAsync(Software([bowler], [Listed(tournament)]), StatsSources.Qualifying);
+        var build = await BuildAsync(Software());
 
         // Assert
         var row = For(build, bowler);
@@ -216,10 +187,10 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
     {
         // Arrange
         var bowler = await AddBowlerAsync();
-        var tournament = await AddTournamentAsync([bowler], games: []);
+        await AddTournamentAsync([bowler], games: []);
 
         // Act
-        var build = await BuildAsync(Software([bowler], [Listed(tournament)]), StatsSources.Qualifying);
+        var build = await BuildAsync(Software());
 
         // Assert
         build.Stops.ShouldHaveSingleItem().ShouldContain("no squad score");
@@ -231,11 +202,10 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         // Arrange
         var bowler = await AddBowlerAsync();
         var tournament = await AddTournamentAsync([bowler]);
-        var old = Software(
-            [bowler], [Listed(tournament)], [QualifyingRowFactory.Create(bowler.Id, tournament.Id, games: 5)]);
+        var old = Software([QualifyingRowFactory.Create(bowler.Id, tournament.Id, games: 5)]);
 
         // Act
-        var build = await BuildAsync(old, StatsSources.Qualifying);
+        var build = await BuildAsync(old);
 
         // Assert
         build.Stops.ShouldHaveSingleItem().ShouldContain("fewer qualifying games");
@@ -247,46 +217,26 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         // Arrange
         var bowler = await AddBowlerAsync();
         var tournament = await AddTournamentAsync([bowler], type: TournamentType.Baker, games: []);
-        var old = Software(
-            [bowler], [Listed(tournament)], [QualifyingRowFactory.Create(bowler.Id, tournament.Id, score: 999)]);
+        var old = Software([QualifyingRowFactory.Create(bowler.Id, tournament.Id, score: 999)]);
 
         // Act
-        var build = await BuildAsync(old, StatsSources.Qualifying);
+        var build = await BuildAsync(old);
 
         // Assert
         For(build, bowler).TotalPinfall.ShouldBe(999);
         build.Stops.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "BuildAsync should keep the Software rows of a listed tournament the website does not hold")]
-    public async Task BuildAsync_ShouldKeepSoftwareRows_ForTournamentWithNoWebsiteRecord()
-    {
-        // Arrange
-        var bowler = await AddBowlerAsync();
-        var missing = SeasonTournamentFactory.Create(startDate: Day, endDate: Day);
-        var old = Software(
-            [bowler], [missing],
-            [QualifyingRowFactory.Create(bowler.Id, missing.Id, score: 999)],
-            [SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, missing.Id, score: 201), false)]);
-
-        // Act
-        var build = await BuildAsync(old, StatsSources.Qualifying | StatsSources.MatchPlay);
-
-        // Assert
-        For(build, bowler).TotalPinfall.ShouldBe(1200);
-        build.Stops.ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "BuildAsync should read singles match play from the website when match play is on")]
-    public async Task BuildAsync_ShouldReadMatches_WhenMatchPlayIsOn()
+    [Fact(DisplayName = "BuildAsync should read singles match play from the website")]
+    public async Task BuildAsync_ShouldReadMatches_ForSinglesMatchPlay()
     {
         // Arrange
         var winner = await AddBowlerAsync();
         var loser = await AddBowlerAsync();
-        var tournament = await AddTournamentAsync([winner, loser], arrange: Final(winner, loser));
+        await AddTournamentAsync([winner, loser], arrange: Final(winner, loser));
 
         // Act
-        var build = await BuildAsync(Software([winner, loser], [Listed(tournament)]), StatsSources.MatchPlay);
+        var build = await BuildAsync(Software());
 
         // Assert
         var row = For(build, winner);
@@ -311,7 +261,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         var build = await BuildAsync(
-            Software([winner, loser], [Listed(tournament)], matchPlay: [extra]), StatsSources.MatchPlay);
+            Software(matchPlay: [extra]));
 
         // Assert
         build.Stops.ShouldBeEmpty();
@@ -328,7 +278,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         var build = await BuildAsync(
-            Software([winner, loser], [Listed(tournament)], matchPlay: [old]), StatsSources.MatchPlay);
+            Software(matchPlay: [old]));
 
         // Assert
         build.Stops.ShouldHaveSingleItem().ShouldContain("fewer match play games");
@@ -344,7 +294,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         var build = await BuildAsync(
-            Software([bowler], [Listed(tournament)], matchPlay: [old]), StatsSources.MatchPlay);
+            Software(matchPlay: [old]));
 
         // Assert
         build.Stops.ShouldHaveSingleItem().ShouldContain("match play has not reached the website");
@@ -365,60 +315,10 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         var build = await BuildAsync(
-            Software([bowler], [Listed(tournament)], matchPlay: [old]), StatsSources.MatchPlay);
+            Software(matchPlay: [old]));
 
         // Assert
         For(build, bowler).MatchPlayPinfall.ShouldBe(215);
-        build.Stops.ShouldBeEmpty();
-    }
-
-    [Theory(DisplayName = "BuildAsync should ignore side cuts only when that source is on")]
-    [InlineData(false, 5, TestDisplayName = "Side cut bonus")]
-    [InlineData(true, 50, TestDisplayName = "Full points")]
-    public async Task BuildAsync_ShouldIgnoreSideCuts_WhenNoSideCutsIsOn(bool isOn, int expectedPoints)
-    {
-        // Arrange
-        var bowler = await AddBowlerAsync();
-        var tournament = await AddTournamentAsync([bowler]);
-        var old = Software(
-            [bowler], [Listed(tournament)],
-            sideCuts: new Dictionary<(BowlerId, TournamentId), int?> { [(bowler.Id, tournament.Id)] = 1 });
-
-        // Act
-        var build = await BuildAsync(old, isOn ? StatsSources.NoSideCuts : StatsSources.None);
-
-        // Assert
-        For(build, bowler).BowlerOfTheYearPoints.ShouldBe(expectedPoints);
-    }
-
-    [Fact(DisplayName = "BuildAsync should leave out a website tournament the Software is not linked to while tournaments is off")]
-    public async Task BuildAsync_ShouldLeaveOutUnlinkedTournament_WhenTournamentsIsOff()
-    {
-        // Arrange
-        var bowler = await AddBowlerAsync();
-        await AddTournamentAsync([bowler], linked: false);
-
-        // Act
-        var build = await BuildAsync(Software([bowler]), StatsSources.None);
-
-        // Assert
-        build.Results.ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "BuildAsync should drop an unlinked bowler's website scores and matches, with no stop, while bowlers is off")]
-    public async Task BuildAsync_ShouldDropUnlinkedBowler_WhenBowlersIsOff()
-    {
-        // Arrange
-        var linked = await AddBowlerAsync();
-        var unlinked = await AddBowlerAsync(linked: false);
-        var tournament = await AddTournamentAsync([linked, unlinked], arrange: Final(linked, unlinked));
-
-        // Act
-        var build = await BuildAsync(
-            Software([linked], [Listed(tournament)]), StatsSources.Qualifying | StatsSources.MatchPlay);
-
-        // Assert
-        build.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(linked.Id);
         build.Stops.ShouldBeEmpty();
     }
 
@@ -437,7 +337,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         var build = await BuildAsync(
-            Software([winner, loser], [Listed(tournament)], matchPlay: old), StatsSources.MatchPlay);
+            Software(matchPlay: old));
 
         // Assert
         For(build, winner).MatchPlayPinfall.ShouldBe(1115);
@@ -467,7 +367,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Act
         await new SeasonStatsBuilder(_dbContext, software.Object)
-            .BuildAsync(_season, StatsSources.None, TestContext.Current.CancellationToken);
+            .BuildAsync(_season, TestContext.Current.CancellationToken);
 
         // Assert
         asked.ShouldBe([placed.Id, scoredOnly.Id, winner.Id, loser.Id], ignoreOrder: true);
@@ -480,7 +380,6 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         var services = new ServiceCollection();
         services.AddScoped(_ => _dbContext);
         services.AddScoped(_ => new Mock<ISoftwareStatsSource>(MockBehavior.Strict).Object);
-        services.AddScoped(_ => new Mock<IFeatureManager>(MockBehavior.Strict).Object);
         services.AddScoped(_ => new Mock<IKeyedLockProvider>(MockBehavior.Strict).Object);
         services.AddSingleton(new Mock<IFusionCache>(MockBehavior.Strict).Object); // an instance, so it is not disposed
         services.AddScoped(_ => new Mock<IDomainEventPublisher>(MockBehavior.Strict).Object);

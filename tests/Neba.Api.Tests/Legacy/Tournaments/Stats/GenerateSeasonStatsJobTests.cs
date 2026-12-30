@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
-using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -73,16 +72,6 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         await using var create = connection.CreateCommand();
         create.CommandText = """
-            CREATE TABLE Tournaments (
-                Id int PRIMARY KEY,
-                Start datetime NOT NULL,
-                [End] datetime NOT NULL,
-                YearlyStatEligible bit NOT NULL
-            );
-            CREATE TABLE Tournaments_SinglesTournament (
-                Id int PRIMARY KEY,
-                TournamentType int NOT NULL
-            );
             CREATE TABLE Stats (
                 Id int PRIMARY KEY,
                 BowlerId int NOT NULL,
@@ -102,15 +91,6 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
                 HighGame int NOT NULL,
                 Winner bit NOT NULL,
                 Round int NOT NULL
-            );
-            CREATE TABLE Stats_ResultsStats (
-                Id int PRIMARY KEY,
-                SideCut int NULL
-            );
-            CREATE TABLE Bowlers (
-                Id int PRIMARY KEY,
-                Gender int NULL,
-                DateOfBirth date NULL
             );
             CREATE TABLE Credits (
                 Id int PRIMARY KEY,
@@ -153,14 +133,6 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         return publisher.Object;
     }
 
-    private static IFeatureManager FlagsOff()
-    {
-        var features = new Mock<IFeatureManager>(MockBehavior.Strict);
-        features.Setup(f => f.IsEnabledAsync(It.IsAny<string>())).ReturnsAsync(false);
-
-        return features.Object;
-    }
-
     private static IKeyedLockProvider Locks()
     {
         var handle = new Mock<IDisposable>(MockBehavior.Strict);
@@ -176,21 +148,18 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     private GenerateSeasonStatsJob CreateJob(
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
         FakeLogger<GenerateSeasonStatsJob>? logger = null,
-        FakeLogger<LegacyStatsSource>? sourceLogger = null,
         FakeLogger<SeasonStatsRegenerator>? regeneratorLogger = null,
         IDomainEventPublisher? publisher = null,
         AppDbContext? db = null,
-        IKeyedLockProvider? locks = null,
-        IFeatureManager? features = null)
+        IKeyedLockProvider? locks = null)
     {
         var context = db ?? _dbContext;
         var notifier = (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object;
-        var source = new LegacyStatsSource(context, _legacyConnection, sourceLogger ?? new FakeLogger<LegacyStatsSource>());
+        var source = new LegacyStatsSource(context, _legacyConnection);
 
         var regenerator = new SeasonStatsRegenerator(
             context,
             new SeasonStatsBuilder(context, source),
-            features ?? FlagsOff(),
             locks ?? Locks(),
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher ?? CreatePublisher(),
@@ -206,7 +175,9 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         var season = SeasonFactory.Create(startDate: seasonStart, endDate: seasonEnd);
         await _dbContext.Seasons.AddAsync(season, ct);
 
-        var tournament = TournamentFactory.Create(legacyId: legacyTournamentId, seasonId: season.Id);
+        var day = seasonStart.AddMonths(2);
+        var tournament = TournamentFactory.Create(startDate: day, endDate: day, legacyId: legacyTournamentId, seasonId: season.Id);
+        tournament.AddSquad(new DateTimeOffset(day, new TimeOnly(15, 0), TimeSpan.Zero)).IsError.ShouldBeFalse();
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
 
@@ -216,10 +187,10 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         return (season, tournament);
     }
 
-    // One completed 2026 tournament (legacy id 42) with one stats row for legacy bowler 100. The caller adds
-    // the bowler's website memberships; an optional second bowler exists on the website with no stats.
+    // One completed 2026 tournament (legacy id 42) with a result and squad scores for bowler 100. The caller adds
+    // the bowler's memberships; an optional second bowler exists on the website with no stats.
     private async Task<(Season Season, Bowler Bowler)> ArrangeSingleBowlerSeasonAsync(
-        Action<Bowler> addMemberships, CancellationToken ct, int? otherBowlerLegacyId = null)
+        Action<Bowler> addMemberships, CancellationToken ct, int? otherBowlerLegacyId = null, bool withScores = true)
     {
         var (season, tournament) = await CreateSeasonAndTournamentAsync(
             legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
@@ -232,17 +203,28 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
 
         addMemberships(bowler);
 
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
-
         tournament.CompleteTournament(entryCount: 100);
         tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
+        if (withScores)
+        {
+            await AddSquadScoresAsync(tournament, bowler.Id, ct);
+        }
+
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
 
         return (season, bowler);
+    }
+
+    // Six games on the website, the best a 220.
+    private async Task AddSquadScoresAsync(Tournament tournament, BowlerId bowlerId, CancellationToken ct)
+    {
+        var squadId = tournament.Squads.Single().Id;
+        for (short game = 1; game <= 6; game++)
+        {
+            await _dbContext.SquadScores.AddAsync(
+                SquadScoreFactory.Create(squadId, bowlerId, game, game == 1 ? 220 : 196), ct);
+        }
     }
 
     private async Task<Bowler> CreateBowlerAsync(int legacyBowlerId, CancellationToken ct)
@@ -252,17 +234,6 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         await _dbContext.SaveChangesAsync(ct);
 
         return bowler;
-    }
-
-    private async Task InsertLegacyTournamentAsync(int legacyTournamentId, DateTime start, DateTime end, bool yearlyStatEligible)
-    {
-        await using var insert = _legacyConnection.CreateCommand();
-        insert.CommandText = "INSERT INTO Tournaments (Id, Start, [End], YearlyStatEligible) VALUES (@Id, @Start, @End, @Eligible)";
-        insert.Parameters.AddWithValue("@Id", legacyTournamentId);
-        insert.Parameters.AddWithValue("@Start", start);
-        insert.Parameters.AddWithValue("@End", end);
-        insert.Parameters.AddWithValue("@Eligible", yearlyStatEligible);
-        await insert.ExecuteNonQueryAsync();
     }
 
     private async Task<int> InsertStatsAsync(int legacyBowlerId, int legacyTournamentId)
@@ -277,6 +248,13 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         return statsId;
     }
 
+    private async Task InsertRoundRobinAsync(int legacyBowlerId, int legacyTournamentId)
+    {
+        var statsId = await InsertStatsAsync(legacyBowlerId, legacyTournamentId);
+        await ExecuteLegacyAsync(
+            $"INSERT INTO Stats_MatchPlayStats (Id, Score, Games, HighGame, Winner, Round) VALUES ({statsId}, 900, 5, 230, 0, 999)");
+    }
+
     private async Task InsertQualifyingStatsAsync(int statsId, int squadId, int score, int games, int highGame)
     {
         await using var insert = _legacyConnection.CreateCommand();
@@ -289,15 +267,6 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task InsertResultsStatsAsync(int statsId, int? sideCut)
-    {
-        await using var insert = _legacyConnection.CreateCommand();
-        insert.CommandText = "INSERT INTO Stats_ResultsStats (Id, SideCut) VALUES (@Id, @SideCut)";
-        insert.Parameters.AddWithValue("@Id", statsId);
-        insert.Parameters.AddWithValue("@SideCut", sideCut.HasValue ? sideCut.Value : DBNull.Value);
-        await insert.ExecuteNonQueryAsync();
-    }
-
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Test data written in this file.")]
     private async Task ExecuteLegacyAsync(string sql)
     {
@@ -307,47 +276,22 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     }
 
     private Task<SoftwareStats> ReadSoftwareAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers)
-        => new LegacyStatsSource(_dbContext, _legacyConnection, new FakeLogger<LegacyStatsSource>())
+        => new LegacyStatsSource(_dbContext, _legacyConnection)
             .ReadAsync(season, websiteBowlers, TestContext.Current.CancellationToken);
 
-    [Theory(DisplayName = "ReadAsync should map each Software tournament type")]
-    [InlineData(1, nameof(TournamentType.NonChampions), TestDisplayName = "Non-Champions")]
-    [InlineData(2, nameof(TournamentType.Senior), TestDisplayName = "Senior")]
-    [InlineData(3, nameof(TournamentType.Women), TestDisplayName = "Women")]
-    [InlineData(4, nameof(TournamentType.TournamentOfChampions), TestDisplayName = "Champions")]
-    [InlineData(7, nameof(TournamentType.Youth), TestDisplayName = "Youth")]
-    [InlineData(8, nameof(TournamentType.SeniorAndWomen), TestDisplayName = "Senior and Women")]
-    [InlineData(99, null, TestDisplayName = "Unknown")]
-    public async Task ReadAsync_ShouldMapTournamentType(int softwareType, string? expected)
-    {
-        // Arrange
-        var season = SeasonFactory.Create(startDate: new(2026, 1, 1), endDate: new(2026, 12, 31));
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        await ExecuteLegacyAsync($"INSERT INTO Tournaments_SinglesTournament (Id, TournamentType) VALUES (42, {softwareType})");
-
-        // Act
-        var stats = await ReadSoftwareAsync(season, []);
-
-        // Assert
-        var type = stats.Tournaments.ShouldHaveSingleItem().Type;
-        type.ShouldBe(expected is null ? null : (TournamentType)typeof(TournamentType).GetField(expected)!.GetValue(null)!);
-    }
-
-    [Fact(DisplayName = "ReadAsync should map match play, bowler, credit and Cup rows, giving an unlinked tournament and bowler one id")]
+    [Fact(DisplayName = "ReadAsync should map match play, credit and Cup rows, giving an unlinked bowler one id")]
     public async Task ReadAsync_ShouldMapSoftwareRows()
     {
-        // Arrange - tournament 42 and bowler 100 are not on the website; bowler 101 is, with no stats rows.
+        // Arrange - bowler 100 is not on the website; bowler 101 is, with no stats rows.
         var ct = TestContext.Current.CancellationToken;
-        var season = SeasonFactory.Create(startDate: new(2026, 1, 1), endDate: new(2026, 12, 31));
+        var (season, tournament) = await CreateSeasonAndTournamentAsync(
+            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
         var linked = await CreateBowlerAsync(101, ct);
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
         var bracket = await InsertStatsAsync(100, 42);
-        var roundRobin = await InsertStatsAsync(100, 42);
+        await InsertRoundRobinAsync(100, 42);
         await ExecuteLegacyAsync(
             $"""
             INSERT INTO Stats_MatchPlayStats (Id, Score, Games, HighGame, Winner, Round) VALUES ({bracket}, 400, 2, 210, 1, 2);
-            INSERT INTO Stats_MatchPlayStats (Id, Score, Games, HighGame, Winner, Round) VALUES ({roundRobin}, 900, 5, 230, 0, 999);
-            INSERT INTO Bowlers (Id, Gender, DateOfBirth) VALUES (100, 1, '1960-05-04'), (101, 0, NULL);
             INSERT INTO Credits (Id, Amount, IssuedDate) VALUES (1, 25, '2026-04-01');
             INSERT INTO Credits_BowlerCredit (Id, BowlerId, Taxable) VALUES (1, 101, 1);
             INSERT INTO Cups (Id, [End]) VALUES (1, '2026-06-01');
@@ -360,16 +304,10 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         // Assert
         var unlinked = stats.UnmappedBowlers.ShouldHaveSingleItem();
         unlinked.Value.ShouldBe(100);
-        var tournamentId = stats.Tournaments.ShouldHaveSingleItem().Id;
         stats.MatchPlay.Count.ShouldBe(2);
-        stats.MatchPlay.ShouldAllBe(m => m.Row.BowlerId == unlinked.Key && m.Row.TournamentId == tournamentId);
+        stats.MatchPlay.ShouldAllBe(m => m.Row.BowlerId == unlinked.Key && m.Row.TournamentId == tournament.Id);
         stats.MatchPlay.Single(m => m.IsRoundRobin).Row.Score.ShouldBe(900);
         stats.MatchPlay.Single(m => !m.IsRoundRobin).Row.Winner.ShouldBeTrue();
-        stats.Bowlers.Single(b => b.BowlerId == unlinked.Key)
-            .ShouldBe(BowlerFactsFactory.Create(unlinked.Key, true, new DateOnly(1960, 5, 4)));
-        var facts = stats.Bowlers.Single(b => b.BowlerId == linked.Id);
-        facts.IsWoman.ShouldBeFalse();
-        facts.DateOfBirth.ShouldBeNull();
         stats.Credits.ShouldHaveSingleItem().ShouldBe(CreditRowFactory.Create(linked.Id, 25m));
         stats.CupResults.ShouldHaveSingleItem().ShouldBe(CupResultRowFactory.Create(linked.Id, 100m, new DateOnly(2026, 6, 1)));
     }
@@ -402,24 +340,12 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         postedAlert.Metadata["LegacyTournamentId"].ShouldBe("999");
     }
 
-    [Fact(DisplayName = "SyncAsync should regenerate a BowlerSeasonStats row from legacy qualifying/results data for a linked, mapped bowler")]
-    public async Task SyncAsync_ShouldRegenerateBowlerSeasonStats_FromLegacyData()
+    [Fact(DisplayName = "SyncAsync should regenerate a BowlerSeasonStats row from the website's results and squad scores")]
+    public async Task SyncAsync_ShouldRegenerateBowlerSeasonStats_FromWebsiteRecords()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
-        _dbContext.ChangeTracker.Clear();
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct);
 
         var job = CreateJob();
 
@@ -440,22 +366,8 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-        bowler.AddLegacyMembership(
-            legacyId: 1, MembershipType.New, cost: 25m, startDate: new DateOnly(2026, 1, 1), endDate: new DateOnly(2026, 12, 31))
-            .IsError.ShouldBeFalse();
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
-        _dbContext.ChangeTracker.Clear();
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(held => held.AddLegacyMembership(
+                legacyId: 1, MembershipType.New, cost: 25m, startDate: new DateOnly(2026, 1, 1), endDate: new DateOnly(2026, 12, 31)), ct);
 
         var job = CreateJob();
 
@@ -540,19 +452,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
-        _dbContext.ChangeTracker.Clear();
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct);
 
         var job = CreateJob();
 
@@ -568,59 +468,26 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         row.BowlerOfTheYearPoints.ShouldBe(100);
     }
 
-    [Fact(DisplayName = "SyncAsync should remove a bowler's stale row when they no longer map to a website bowler on a later run")]
-    public async Task SyncAsync_ShouldRemoveStaleBowlerRow_WhenBowlerNoLongerAppearsInLegacyData()
+    [Fact(DisplayName = "SyncAsync should remove the stored row of a bowler who has no stats in the season")]
+    public async Task SyncAsync_ShouldRemoveStaleBowlerRow_WhenBowlerHasNoStats()
     {
-        // Arrange - two bowlers qualify on the first run; before the second run, the second
-        // bowler's website Bowler.LegacyId link is removed (a correction), simulating the
-        // delete-then-regenerate "as if the rows never existed" behavior the plan calls for.
-        // Deleting the legacy Stats rows alone would not reproduce this: results are sourced from
-        // the website's own already-synced TournamentResult (see the Decision Recap), which is
-        // unaffected by a change to raw legacy data - only the website-side mapping controls whether
-        // a computed result actually gets persisted as a BowlerSeasonStats row.
+        // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var keptBowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-        var removedBowler = await CreateBowlerAsync(legacyBowlerId: 200, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var keptStatsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(keptStatsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(keptStatsId, sideCut: null);
-        var removedStatsId = await InsertStatsAsync(200, 42);
-        await InsertQualifyingStatsAsync(removedStatsId, squadId: 1, score: 1100, games: 6, highGame: 210);
-        await InsertResultsStatsAsync(removedStatsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(keptBowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        tournament.AddResult(removedBowler.Id, place: 2, prizeMoney: 250m, points: 50);
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct, otherBowlerLegacyId: 200);
+        var other = await _dbContext.Bowlers.SingleAsync(b => b.LegacyId == 200, ct);
+        await _dbContext.BowlerSeasonStats.AddAsync(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: other.Id), ct);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
 
         var job = CreateJob();
+
+        // Act
         await job.SyncAsync(42, ct);
-        _dbContext.ChangeTracker.Clear();
-
-        // Act - simulate a correction: the second bowler is unlinked from the legacy system. This
-        // makes them "unmapped" on the second run (still present in raw legacy qualifying/results
-        // data), which the job reports via its unmapped-bowler alert - expected here, not a failure.
-        await _dbContext.Bowlers
-            .Where(b => b.Id == removedBowler.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(b => b.LegacyId, (int?)null), ct);
-
-        var manualInterventionNotifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
-        manualInterventionNotifier
-            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        var secondRunJob = CreateJob(manualInterventionNotifier);
-
-        await secondRunJob.SyncAsync(42, ct);
 
         // Assert
         var rows = await _dbContext.BowlerSeasonStats.Where(s => s.SeasonId == season.Id).ToListAsync(ct);
-        var row = rows.ShouldHaveSingleItem();
-        row.BowlerId.ShouldBe(keptBowler.Id);
+        rows.ShouldHaveSingleItem().BowlerId.ShouldBe(bowler.Id);
     }
 
     [Fact(DisplayName = "SyncAsync should evict the season stats cache tag after saving")]
@@ -628,19 +495,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
-        _dbContext.ChangeTracker.Clear();
+        var (season, _) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct);
 
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         var cacheKey = $"season-stats-cache-test:{season.Id}";
@@ -669,10 +524,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
             legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
         // No CreateBowlerAsync call - legacy bowler 999 has no website match.
 
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(999, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
+        await InsertRoundRobinAsync(999, 42);
 
         var fakeLogger = new FakeLogger<SeasonStatsRegenerator>();
         DiscordAlert? postedAlert = null;
@@ -696,61 +548,15 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         postedAlert.Metadata["LegacyBowlerIds"].ShouldBe("999");
     }
 
-    [Fact(DisplayName = "SyncAsync should log an error and continue without throwing when a bowler has more than one Stats_ResultsStats row for the same tournament")]
-    public async Task SyncAsync_ShouldLogErrorAndContinue_WhenBowlerHasMultipleSideCutRows()
-    {
-        // Arrange - data anomaly: two Stats rows for the same bowler+tournament, each with its own
-        // Stats_ResultsStats.SideCut. Regression coverage for the duplicate-key crash this guards.
-        var ct = TestContext.Current.CancellationToken;
-        var (_, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var firstStatsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(firstStatsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(firstStatsId, sideCut: null);
-        var secondStatsId = await InsertStatsAsync(100, 42);
-        await InsertResultsStatsAsync(secondStatsId, sideCut: 1);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(bowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
-        _dbContext.ChangeTracker.Clear();
-
-        var fakeLogger = new FakeLogger<LegacyStatsSource>();
-        var job = CreateJob(sourceLogger: fakeLogger);
-
-        // Act & Assert
-        await Should.NotThrowAsync(() => job.SyncAsync(42, ct));
-
-        fakeLogger.Collector.GetSnapshot().ShouldContain(r => r.Level == LogLevel.Error && r.Message.Contains("100", StringComparison.Ordinal));
-    }
-
-    [Fact(DisplayName = "SyncAsync should only read legacy stats for tournaments within the target season's date range")]
-    public async Task SyncAsync_ShouldOnlyReadStatsWithinSeasonDateRange()
+    [Fact(DisplayName = "SyncAsync should only read legacy stats for the target season's tournaments")]
+    public async Task SyncAsync_ShouldOnlyReadStatsForTheSeasonsTournaments()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (season, tournament) = await CreateSeasonAndTournamentAsync(
-            legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        var inSeasonBowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
-        await CreateBowlerAsync(legacyBowlerId: 200, ct);
-
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var inSeasonStatsId = await InsertStatsAsync(100, 42);
-        await InsertQualifyingStatsAsync(inSeasonStatsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(inSeasonStatsId, sideCut: null);
-
-        // A tournament from the prior season - must not contribute to this season's regenerate.
-        await InsertLegacyTournamentAsync(43, new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2025, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var outOfSeasonStatsId = await InsertStatsAsync(200, 43);
-        await InsertQualifyingStatsAsync(outOfSeasonStatsId, squadId: 1, score: 1000, games: 6, highGame: 190);
-        await InsertResultsStatsAsync(outOfSeasonStatsId, sideCut: null);
-
-        tournament.CompleteTournament(entryCount: 100);
-        tournament.AddResult(inSeasonBowler.Id, place: 1, prizeMoney: 500m, points: 100);
-        await _dbContext.SaveChangesAsync(ct);
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct, otherBowlerLegacyId: 200);
+        await CreateSeasonAndTournamentAsync(
+            legacyTournamentId: 43, seasonStart: new DateOnly(2025, 1, 1), seasonEnd: new DateOnly(2025, 12, 31), ct);
+        await InsertRoundRobinAsync(200, 43);
         _dbContext.ChangeTracker.Clear();
 
         var job = CreateJob();
@@ -760,9 +566,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
 
         // Assert
         var rows = await _dbContext.BowlerSeasonStats.Where(s => s.SeasonId == season.Id).ToListAsync(ct);
-        var row = rows.ShouldHaveSingleItem();
-        row.BowlerId.ShouldBe(inSeasonBowler.Id);
-        _ = await ReloadTournamentAsync(42, ct);
+        rows.ShouldHaveSingleItem().BowlerId.ShouldBe(bowler.Id);
     }
 
     // ── SeasonStatsGenerated ──────────────────────────────────────────────────
@@ -875,10 +679,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         var ct = TestContext.Current.CancellationToken;
         var (season, _) = await CreateSeasonAndTournamentAsync(
             legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
-        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
-        var statsId = await InsertStatsAsync(999, 42);
-        await InsertQualifyingStatsAsync(statsId, squadId: 1, score: 1200, games: 6, highGame: 220);
-        await InsertResultsStatsAsync(statsId, sideCut: null);
+        await InsertRoundRobinAsync(999, 42);
 
         var manualInterventionNotifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         manualInterventionNotifier
@@ -953,16 +754,12 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange - the bowler has a website result and no website squad score.
         var ct = TestContext.Current.CancellationToken;
-        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct);
+        var (season, bowler) = await ArrangeSingleBowlerSeasonAsync(_ => { }, ct, withScores: false);
         await _dbContext.BowlerSeasonStats.AddAsync(
             BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: bowler.Id, totalGames: 77), ct);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
 
-        var features = new Mock<IFeatureManager>(MockBehavior.Strict);
-        features
-            .Setup(f => f.IsEnabledAsync(It.IsAny<string>()))
-            .ReturnsAsync((string name) => name == "StatsFromWebsite_Qualifying");
         DiscordAlert? postedAlert = null;
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier
@@ -970,7 +767,7 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
             .Callback<DiscordAlert, CancellationToken>((alert, _) => postedAlert = alert)
             .Returns(Task.CompletedTask);
         var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
-        var job = CreateJob(notifier, publisher: publisher.Object, features: features.Object);
+        var job = CreateJob(notifier, publisher: publisher.Object);
 
         // Act
         await job.SyncAsync(42, ct);

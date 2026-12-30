@@ -56,6 +56,12 @@ internal sealed class DeleteTournamentCommandHandler(
             return TournamentErrors.HasFines(command.TournamentId);
         }
 
+        // Registrations cascade away with the squads, and the 1099 entry count reads the paid ones.
+        if (await HasPaidRegistrationsAsync(command.TournamentId, cancellationToken))
+        {
+            return TournamentErrors.HasPaidRegistrations(command.TournamentId);
+        }
+
         var seasonId = tournament.SeasonId;
         var previousTournamentId = tournament.PreviousTournamentId;
         var logo = tournament.Logo;
@@ -101,6 +107,15 @@ internal sealed class DeleteTournamentCommandHandler(
 
         return Result.Deleted;
     }
+
+    private Task<bool> HasPaidRegistrationsAsync(TournamentId tournamentId, CancellationToken cancellationToken)
+        => appDbContext.Tournaments
+            .Where(tournament => tournament.Id == tournamentId)
+            .SelectMany(tournament => tournament.Squads)
+            .AnyAsync(
+                squad => appDbContext.Registrations.Any(
+                    registration => registration.SquadId == squad.Id && registration.Status == RegistrationStatus.Paid),
+                cancellationToken);
 
     private async Task<bool> HasHistoricalRecordsAsync(
         Tournament tournament, CancellationToken cancellationToken)

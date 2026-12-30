@@ -5,8 +5,8 @@ using Neba.Api.Features.Tournaments.Domain;
 namespace Neba.Api.Features.Series;
 
 #pragma warning disable S1135 // The stop-gap must stay visible until it is removed.
-// TODO: temporary. Once the StatsFromWebsite_PlacementPlay flag has run in production, delete FlaggedPlacementPlaySource
-// and LegacyPlacementPlaySource.
+// TODO: temporary. Once the website's match play is trusted without a check against the Software, delete
+// CheckedPlacementPlaySource and LegacyPlacementPlaySource.
 #pragma warning restore S1135
 
 /// <summary>Where the Placement Round gets a tournament's match play results.</summary>

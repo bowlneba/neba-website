@@ -6,11 +6,9 @@ using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
 
-using ZiggyCreatures.Caching.Fusion;
-
 namespace Neba.Api.Features.Tournaments.EditTournamentArtifact;
 
-internal sealed class EditTournamentArtifactCommandHandler(AppDbContext appDbContext, IFusionCache cache)
+internal sealed class EditTournamentArtifactCommandHandler(AppDbContext appDbContext)
     : ICommandHandler<EditTournamentArtifactCommand, Updated>
 {
     public async Task<ErrorOr<Updated>> HandleAsync(EditTournamentArtifactCommand command, CancellationToken cancellationToken)
@@ -38,7 +36,6 @@ internal sealed class EditTournamentArtifactCommandHandler(AppDbContext appDbCon
         }
 
         await appDbContext.SaveChangesAsync(cancellationToken);
-        await cache.RemoveByTagAsync($"neba:tournaments:{command.TournamentId}", token: cancellationToken);
 
         return Result.Updated;
     }

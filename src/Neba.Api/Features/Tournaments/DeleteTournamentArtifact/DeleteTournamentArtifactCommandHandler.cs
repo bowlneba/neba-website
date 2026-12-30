@@ -7,14 +7,11 @@ using Neba.Api.Database;
 using Neba.Api.Messaging;
 using Neba.Api.Uploads;
 
-using ZiggyCreatures.Caching.Fusion;
-
 namespace Neba.Api.Features.Tournaments.DeleteTournamentArtifact;
 
 internal sealed class DeleteTournamentArtifactCommandHandler(
     AppDbContext appDbContext,
-    IBackgroundJobScheduler backgroundJobScheduler,
-    IFusionCache cache)
+    IBackgroundJobScheduler backgroundJobScheduler)
     : ICommandHandler<DeleteTournamentArtifactCommand, Deleted>
 {
     public async Task<ErrorOr<Deleted>> HandleAsync(DeleteTournamentArtifactCommand command, CancellationToken cancellationToken)
@@ -30,7 +27,6 @@ internal sealed class DeleteTournamentArtifactCommandHandler(
 
         appDbContext.TournamentArtifacts.Remove(artifact);
         await appDbContext.SaveChangesAsync(cancellationToken);
-        await cache.RemoveByTagAsync($"neba:tournaments:{command.TournamentId}", token: cancellationToken);
 
         backgroundJobScheduler.Enqueue(new DeleteStoredFilesJob
         {

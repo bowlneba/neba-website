@@ -12,16 +12,11 @@ internal interface ISoftwareStatsSource
 
 internal sealed record SoftwareMatchPlayRow(MatchPlayRow Row, bool IsRoundRobin);
 
-// A Software bowler or tournament with no website record has a placeholder id, one for each Software id.
-// UnmappedBowlers maps the bowler placeholders to their Software ids, so they are never saved.
+// A Software bowler with no website record has a placeholder id. UnmappedBowlers maps the placeholders to their
+// Software ids, so they are never saved.
 internal sealed record SoftwareStats(
-    IReadOnlyCollection<SeasonTournament> Tournaments,
     IReadOnlyCollection<QualifyingRow> Qualifying,
     IReadOnlyCollection<SoftwareMatchPlayRow> MatchPlay,
-    IReadOnlyDictionary<(BowlerId, TournamentId), int?> SideCuts,
-    IReadOnlyCollection<BowlerFacts> Bowlers,
     IReadOnlyCollection<CreditRow> Credits,
     IReadOnlyCollection<CupResultRow> CupResults,
-    IReadOnlyDictionary<BowlerId, int> UnmappedBowlers,
-    IReadOnlySet<BowlerId> LinkedBowlers,
-    int SideCutRows);
+    IReadOnlyDictionary<BowlerId, int> UnmappedBowlers);

@@ -1,16 +1,12 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
-using Neba.Api.Caching;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditTournamentArtifact;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Tournaments;
-
-using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Tests.Features.Tournaments.EditTournamentArtifact;
 
@@ -19,23 +15,8 @@ namespace Neba.Api.Tests.Features.Tournaments.EditTournamentArtifact;
 public sealed class EditTournamentArtifactCommandHandlerTests(AppDbContextFixture fixture)
     : TournamentArtifactDatabaseTestBase(fixture), IClassFixture<AppDbContextFixture>
 {
-    private readonly ServiceProvider _services = CreateServices();
-
-    private static ServiceProvider CreateServices()
-    {
-        var services = new ServiceCollection();
-        services.AddFusionCache();
-        return services.BuildServiceProvider();
-    }
-
-    public override async ValueTask DisposeAsync()
-    {
-        await _services.DisposeAsync();
-        await base.DisposeAsync();
-    }
-
     private Task<ErrorOr<Updated>> EditAsync(TournamentId tournamentId, TournamentArtifactId artifactId, SquadId? squadId)
-        => new EditTournamentArtifactCommandHandler(DbContext, _services.GetRequiredService<IFusionCache>()).HandleAsync(
+        => new EditTournamentArtifactCommandHandler(DbContext).HandleAsync(
             new EditTournamentArtifactCommand
             {
                 TournamentId = tournamentId,
@@ -106,32 +87,5 @@ public sealed class EditTournamentArtifactCommandHandlerTests(AppDbContextFixtur
         // Assert
         await using var check = NewContext();
         (await check.TournamentArtifacts.SingleAsync(ct)).SquadId.ShouldBeNull();
-    }
-
-    private async Task SeedListCacheAsync(TournamentId tournamentId)
-    {
-        var descriptor = CacheDescriptors.Tournaments.Artifacts(tournamentId);
-        await _services.GetRequiredService<IFusionCache>().SetAsync(
-            descriptor.Key, "cached", tags: descriptor.Tags, token: TestContext.Current.CancellationToken);
-    }
-
-    private async Task<bool> ListIsCachedAsync(TournamentId tournamentId)
-        => (await _services.GetRequiredService<IFusionCache>().TryGetAsync<string>(
-            CacheDescriptors.Tournaments.Artifacts(tournamentId).Key, token: TestContext.Current.CancellationToken)).HasValue;
-
-    [Fact(DisplayName = "HandleAsync should drop the tournament's cached list")]
-    public async Task HandleAsync_ShouldEvictTheList_WhenEdited()
-    {
-        // Arrange
-        var tournament = await SeedTournamentAsync();
-        var artifact = TournamentArtifactFactory.Create(tournament.Id);
-        await SaveAsync(artifact);
-        await SeedListCacheAsync(tournament.Id);
-
-        // Act
-        await EditAsync(tournament.Id, artifact.Id, null);
-
-        // Assert
-        (await ListIsCachedAsync(tournament.Id)).ShouldBeFalse();
     }
 }

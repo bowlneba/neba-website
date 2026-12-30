@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
@@ -64,13 +63,8 @@ public sealed class RegenerateOnFinishedScoresReplacedTests(AppDbContextFixture 
         return tournament;
     }
 
-    private Handler CreateHandler(bool flagOn)
+    private Handler CreateHandler()
     {
-        var features = new Mock<IFeatureManager>(MockBehavior.Strict);
-        features
-            .Setup(f => f.IsEnabledAsync(It.IsAny<string>()))
-            .ReturnsAsync((string name) => flagOn && name == "StatsFromWebsite_Qualifying");
-
         var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
         software
             .Setup(s => s.ReadAsync(It.IsAny<Season>(), It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
@@ -89,25 +83,23 @@ public sealed class RegenerateOnFinishedScoresReplacedTests(AppDbContextFixture 
         var regenerator = new SeasonStatsRegenerator(
             _dbContext,
             new SeasonStatsBuilder(_dbContext, software.Object),
-            features.Object,
             locks.Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher.Object,
             new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object,
             NullLogger<SeasonStatsRegenerator>.Instance);
 
-        return new Handler(_dbContext, features.Object, regenerator);
+        return new Handler(_dbContext, regenerator);
     }
 
-    [Theory(DisplayName = "HandleAsync should work the season out again only for a finished tournament with the flag on")]
-    [InlineData(true, true, 1, TestDisplayName = "Flag on, finished")]
-    [InlineData(true, false, 0, TestDisplayName = "Flag on, not finished")]
-    [InlineData(false, true, 0, TestDisplayName = "Flag off")]
-    public async Task HandleAsync_ShouldRegenerate_OnlyWhenFinishedAndFlagOn(bool flagOn, bool finished, int runs)
+    [Theory(DisplayName = "HandleAsync should work the season out again only for a finished tournament")]
+    [InlineData(true, 1, TestDisplayName = "Finished")]
+    [InlineData(false, 0, TestDisplayName = "Not finished")]
+    public async Task HandleAsync_ShouldRegenerate_OnlyWhenFinished(bool finished, int runs)
     {
         // Arrange
         var tournament = await AddTournamentAsync(finished);
-        var handler = CreateHandler(flagOn);
+        var handler = CreateHandler();
 
         // Act
         await handler.HandleAsync(

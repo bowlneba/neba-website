@@ -1112,7 +1112,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ### Match Competitor
 
-**Definition**: A [Tournament Finalist](#tournament-finalist)'s part in one [Match](#match): whether they advanced, whether they [forfeited](#forfeit), and their game scores.
+**Definition**: A [Tournament Finalist](#tournament-finalist)'s part in one [Match](#match): whether they advanced, whether they [forfeited](#forfeit), their game scores, and any [Tie Breaker Score](#tie-breaker-score).
 
 **In Code**:
 
@@ -1129,6 +1129,17 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 - Type: `MatchGameScore`
 - Table: `app.match_game_scores`
+
+---
+
+### Tie Breaker Score
+
+**Definition**: The pins a [Match Competitor](#match-competitor) bowled in the roll-off that settled a tied match, all roll-off rounds added. A tie is a total held by both someone who advanced and someone who did not. It is not part of the match score or any average.
+
+**In Code**:
+
+- Property: `MatchCompetitor.TieBreakerScore`
+- Column: `app.match_competitors.tie_breaker_score`
 
 ---
 

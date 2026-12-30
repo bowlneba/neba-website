@@ -16,6 +16,7 @@ internal sealed class MatchCompetitorConfiguration : IEntityTypeConfiguration<Ma
         {
             table.HasCheckConstraint("ck_match_competitors_reason_needs_forfeit", "forfeit_reason IS NULL OR forfeited");
             table.HasCheckConstraint("ck_match_competitors_not_won_and_forfeited", "NOT (won AND forfeited)");
+            table.HasCheckConstraint("ck_match_competitors_tie_breaker_score", "tie_breaker_score IS NULL OR tie_breaker_score >= 0");
         });
 
         builder.ConfigureShadowId();
@@ -40,6 +41,8 @@ internal sealed class MatchCompetitorConfiguration : IEntityTypeConfiguration<Ma
 
         builder.Property(competitor => competitor.ForfeitReason)
             .HasColumnName("forfeit_reason").HasMaxLength(MatchCompetitor.ForfeitReasonMaxLength);
+
+        builder.Property(competitor => competitor.TieBreakerScore).HasColumnName("tie_breaker_score");
 
         builder.HasIndex(MatchConfiguration.ForeignKeyName, nameof(MatchCompetitor.TournamentFinalistId)).IsUnique();
         builder.HasIndex(competitor => competitor.TournamentFinalistId);

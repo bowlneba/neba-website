@@ -30,7 +30,7 @@ public sealed class SeriesFeatureConfigurationTests
     }
 
     [Fact(DisplayName = "AddSeries should read the Placement Round through the flagged source")]
-    public void AddSeries_ShouldRegisterFlaggedPlacementPlaySource()
+    public void AddSeries_ShouldRegisterCheckedPlacementPlaySource()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -40,7 +40,7 @@ public sealed class SeriesFeatureConfigurationTests
 
         // Assert
         services.ShouldContain(sd =>
-            sd.ServiceType == typeof(IPlacementPlaySource) && sd.ImplementationType == typeof(FlaggedPlacementPlaySource));
+            sd.ServiceType == typeof(IPlacementPlaySource) && sd.ImplementationType == typeof(CheckedPlacementPlaySource));
         services.ShouldContain(sd => sd.ServiceType == typeof(WebsitePlacementPlaySource));
     }
 }

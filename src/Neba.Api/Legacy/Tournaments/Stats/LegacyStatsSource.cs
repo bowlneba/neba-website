@@ -14,8 +14,7 @@ namespace Neba.Api.Legacy.Tournaments.Stats;
 
 internal sealed class LegacyStatsSource(
     AppDbContext db,
-    IDbConnection legacyConnection,
-    ILogger<LegacyStatsSource> logger)
+    IDbConnection legacyConnection)
     : ISoftwareStatsSource
 {
     // The Software's code for a round robin match.
@@ -27,19 +26,16 @@ internal sealed class LegacyStatsSource(
         var seasonStart = season.StartDate.ToDateTime(TimeOnly.MinValue);
         var seasonEndExclusive = season.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
-        var seasonTournaments = await FetchSeasonTournamentsAsync(seasonStart, seasonEndExclusive);
-        var (qualifyingStats, matchPlayStats, sideCutRows) =
-            await FetchTournamentStatsAsync(seasonTournaments.ConvertAll(t => t.TournamentId));
-
         var tournamentIdByLegacyId = await db.Tournaments
-            .Where(tournament => tournament.LegacyId != null)
+            .Where(tournament => tournament.SeasonId == season.Id && tournament.LegacyId != null)
             .Select(tournament => new { LegacyId = tournament.LegacyId!.Value, tournament.Id })
             .ToDictionaryAsync(tournament => tournament.LegacyId, tournament => tournament.Id, ct);
+        var (qualifyingStats, matchPlayStats) = await FetchTournamentStatsAsync([.. tournamentIdByLegacyId.Keys]);
+
         var bowlerIdByLegacyId = await db.Bowlers
             .Where(bowler => bowler.LegacyId != null)
             .Select(bowler => new { LegacyId = bowler.LegacyId!.Value, bowler.Id })
             .ToDictionaryAsync(bowler => bowler.LegacyId, bowler => bowler.Id, ct);
-        var linkedBowlers = bowlerIdByLegacyId.Values.ToHashSet();
 
         var websiteBowlerIds = websiteBowlers.ToHashSet();
         var legacyBowlerIds = qualifyingStats.Select(q => q.BowlerId)
@@ -48,7 +44,7 @@ internal sealed class LegacyStatsSource(
             .Distinct()
             .ToList();
 
-        var (bowlerRows, creditRows, cupResultRows) =
+        var (creditRows, cupResultRows) =
             await FetchBowlerStatsAsync(legacyBowlerIds, seasonStart, seasonEndExclusive);
 
         var unmappedBowlers = new Dictionary<BowlerId, int>();
@@ -65,66 +61,16 @@ internal sealed class LegacyStatsSource(
             return id;
         }
 
-        TournamentId Tournament(int legacyId)
-        {
-            if (!tournamentIdByLegacyId.TryGetValue(legacyId, out var id))
-            {
-                id = TournamentId.New();
-                tournamentIdByLegacyId.Add(legacyId, id);
-            }
-
-            return id;
-        }
-
         return new SoftwareStats(
-            [.. seasonTournaments.Select(t => new SeasonTournament(
-                Tournament(t.TournamentId), DateOnly.FromDateTime(t.Start), DateOnly.FromDateTime(t.End),
-                t.YearlyStatEligible, ToTournamentType(t.SinglesTournamentType)))],
             [.. qualifyingStats.Select(q => new QualifyingRow(
-                Bowler(q.BowlerId), Tournament(q.TournamentId), q.Score, q.Games, q.HighGame))],
+                Bowler(q.BowlerId), tournamentIdByLegacyId[q.TournamentId], q.Score, q.Games, q.HighGame))],
             [.. matchPlayStats.Select(m => new SoftwareMatchPlayRow(
-                new MatchPlayRow(Bowler(m.BowlerId), Tournament(m.TournamentId), m.Score, m.Games, m.HighGame, m.Winner),
+                new MatchPlayRow(
+                    Bowler(m.BowlerId), tournamentIdByLegacyId[m.TournamentId], m.Score, m.Games, m.HighGame, m.Winner),
                 m.Round == RoundRobinRound))],
-            SideCuts(sideCutRows, Bowler, Tournament),
-            [.. bowlerRows.Select(b => new BowlerFacts(
-                Bowler(b.BowlerId), b.Gender == 1,
-                b.DateOfBirth is { } dateOfBirth ? DateOnly.FromDateTime(dateOfBirth) : null))],
             [.. creditRows.Select(c => new CreditRow(Bowler(c.BowlerId), c.Amount))],
             [.. cupResultRows.Select(c => new CupResultRow(Bowler(c.BowlerId), c.Payout, DateOnly.FromDateTime(c.CupEnd)))],
-            unmappedBowlers,
-            linkedBowlers,
-            sideCutRows.Count(r => r.SideCut is not null));
-    }
-
-    // SinglesTournamentTypes int values (BOM/NEBA.BOM/Tournaments/Singles/SinglesTournamentTypes.cs).
-    private static TournamentType? ToTournamentType(int? singlesTournamentType)
-        => singlesTournamentType switch
-        {
-            1 => TournamentType.NonChampions,
-            2 => TournamentType.Senior,
-            3 => TournamentType.Women,
-            4 => TournamentType.TournamentOfChampions,
-            7 => TournamentType.Youth,
-            8 => TournamentType.SeniorAndWomen,
-            _ => null,
-        };
-
-    // Stats_ResultsStats is only ever meant to hold one row per (BowlerId, TournamentId), but
-    // that's convention, not a schema constraint - same caveat SyncTournamentResultsJob already
-    // defends against for the Place/Payout/Points read. An anomalous duplicate here would crash
-    // an unguarded ToDictionary, so log and skip it instead of failing the whole season regenerate.
-    private Dictionary<(BowlerId, TournamentId), int?> SideCuts(
-        List<LegacySideCutRow> sideCutRows, Func<int, BowlerId> bowler, Func<int, TournamentId> tournament)
-    {
-        var rowsByKey = sideCutRows.GroupBy(r => (r.BowlerId, r.TournamentId)).ToList();
-        foreach (var anomalyKey in rowsByKey.Where(g => g.Count() > 1).Select(g => g.Key))
-        {
-            logger.LogLegacyBowlerHasMultipleSideCutRows(anomalyKey.BowlerId, anomalyKey.TournamentId);
-        }
-
-        return rowsByKey
-            .Where(g => g.Count() == 1)
-            .ToDictionary(g => (bowler(g.Key.BowlerId), tournament(g.Key.TournamentId)), g => g.Single().SideCut);
+            unmappedBowlers);
     }
 
     // Placeholders are numbered and bound individually (Id0, Id1, ...) rather than relying on
@@ -151,31 +97,14 @@ internal sealed class LegacyStatsSource(
 
     // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
-    private async Task<List<LegacySeasonTournamentRow>> FetchSeasonTournamentsAsync(DateTime seasonStart, DateTime seasonEndExclusive)
-        => [.. (await legacyConnection.QueryAsync<LegacySeasonTournamentRow>(
-            """
-            SELECT
-                t.Id AS TournamentId,
-                t.Start,
-                t.[End],
-                t.YearlyStatEligible,
-                st.TournamentType AS SinglesTournamentType
-            FROM
-                Tournaments t
-            LEFT JOIN Tournaments_SinglesTournament st ON st.Id = t.Id
-            WHERE
-                t.Start >= @SeasonStart AND t.[End] < @SeasonEndExclusive
-            """,
-            new { SeasonStart = seasonStart, SeasonEndExclusive = seasonEndExclusive }))];
-
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2077:Use a parameterized query instead of string formatting.",
         Justification = "The interpolated segments below are only generated placeholder names (@TournamentId0, ...) from BuildInClauseParameters, never a data value - every id value itself is bound as a real DynamicParameters entry, not concatenated into the SQL text.")]
-    private async Task<(List<LegacyQualifyingStatsRow> Qualifying, List<LegacyMatchPlayStatsRow> MatchPlay, List<LegacySideCutRow> SideCuts)>
+    private async Task<(List<LegacyQualifyingStatsRow> Qualifying, List<LegacyMatchPlayStatsRow> MatchPlay)>
         FetchTournamentStatsAsync(List<int> tournamentIds)
     {
         if (tournamentIds.Count == 0)
         {
-            return ([], [], []);
+            return ([], []);
         }
 
         var (parameters, placeholders) = BuildInClauseParameters("TournamentId", tournamentIds);
@@ -215,49 +144,22 @@ internal sealed class LegacyStatsSource(
             """,
             parameters)).ToList();
 
-        var sideCutRows = (await legacyConnection.QueryAsync<LegacySideCutRow>(
-            $"""
-            SELECT
-                s.BowlerId,
-                s.TournamentId,
-                r.SideCut
-            FROM
-                Stats s
-            INNER JOIN Stats_ResultsStats r ON s.Id = r.Id
-            WHERE
-                s.TournamentId IN ({placeholders})
-            """,
-            parameters)).ToList();
-
-        return (qualifyingStats, matchPlayStats, sideCutRows);
+        return (qualifyingStats, matchPlayStats);
     }
 #pragma warning restore DAP005
 
 #pragma warning disable DAP005
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2077:Use a parameterized query instead of string formatting.",
         Justification = "The interpolated segments below are only generated placeholder names (@BowlerId0, ...) from BuildInClauseParameters, never a data value - every id value itself is bound as a real DynamicParameters entry, not concatenated into the SQL text.")]
-    private async Task<(List<LegacyBowlerRow> Bowlers, List<LegacyCreditRow> Credits, List<LegacyCupResultRow> CupResults)>
+    private async Task<(List<LegacyCreditRow> Credits, List<LegacyCupResultRow> CupResults)>
         FetchBowlerStatsAsync(List<int> legacyBowlerIds, DateTime seasonStart, DateTime seasonEndExclusive)
     {
         if (legacyBowlerIds.Count == 0)
         {
-            return ([], [], []);
+            return ([], []);
         }
 
         var (parameters, placeholders) = BuildInClauseParameters("BowlerId", legacyBowlerIds);
-
-        var bowlerRows = (await legacyConnection.QueryAsync<LegacyBowlerRow>(
-            $"""
-            SELECT
-                Id AS BowlerId,
-                Gender,
-                DateOfBirth
-            FROM
-                Bowlers
-            WHERE
-                Id IN ({placeholders})
-            """,
-            parameters)).ToList();
 
         (DynamicParameters dynamicParameters, string s) = BuildInClauseParameters("BowlerId", legacyBowlerIds);
         dynamicParameters.Add("SeasonStart", seasonStart);
@@ -290,7 +192,7 @@ internal sealed class LegacyStatsSource(
             """,
             parameters)).ToList();
 
-        return (bowlerRows, creditRows, cupResultRows);
+        return (creditRows, cupResultRows);
     }
 #pragma warning restore DAP005
 }
