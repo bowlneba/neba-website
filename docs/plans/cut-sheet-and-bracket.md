@@ -747,7 +747,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **19. Add an endpoint that lists the finals reports**
   - `T/ListFinalsReports/`, `ITournamentReportsApi`, `TournamentReportResponse`, `ReportRoundResponse`, `SavedReportResponse` and their factories. Includes the privacy test on the response.
   - After commit 18, because the list says when each copy was saved.
-- [ ] **20. Save a finals report as a public artifact**
+- [x] **20. Save a finals report as a public artifact**
   - `T/FinalsReports/SavedReportWriter.cs`, `ApplicationConfiguration.cs`
   - One writer for staff and for the job, so two saves cannot leave two copies.
 - [ ] **21. Add an endpoint that saves a finals report**

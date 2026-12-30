@@ -45,6 +45,7 @@ public static class ApplicationConfiguration
             services.AddScoped<FinalsCutReader>();
             services.AddScoped<FinalsMatchPlayReader>();
             services.AddScoped<FinalsReportBuilder>();
+            services.AddScoped<SavedReportWriter>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }

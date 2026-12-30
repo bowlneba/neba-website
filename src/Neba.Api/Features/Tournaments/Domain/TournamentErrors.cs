@@ -297,6 +297,15 @@ internal static class TournamentErrors
     public static Error SquadsStillToScore
         => Error.Conflict("Tournament.SquadsStillToScore", "Every squad must be scored first.");
 
+    public static Error ReportNotCompleted
+        => Error.Conflict("Tournament.ReportNotCompleted", "The tournament must be completed first.");
+
+    public static Error MatchPlayNotComeOver
+        => Error.Conflict("Tournament.MatchPlayNotComeOver", "Match play has not come over.");
+
+    public static Error ReportBeingSaved
+        => Error.Conflict("Tournament.ReportBeingSaved", "This report is being saved. Try again.");
+
     public static Error FinalsRoundNotFound
         => Error.Conflict("Tournament.FinalsRoundNotFound", "That round is not in these finals.");
 
