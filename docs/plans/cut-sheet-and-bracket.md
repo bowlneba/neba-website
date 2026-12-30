@@ -698,7 +698,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **1. Add the plan for the cut sheet and match play bracket**
   - `docs/plans/cut-sheet-and-bracket.md`, `docs/plans/mockups/cut-sheet-and-bracket/`
   - So the work has its source in the branch.
-- [ ] **2. Store the finals ratio and format on a tournament**
+- [x] **2. Store the finals ratio and format on a tournament**
   - `T/Domain/FinalsFormat.cs`, `Tournament.cs`, `TournamentErrors.cs`, `TournamentConfiguration.cs`, the migration and its test, `TournamentFactory`, `TournamentTests`. `LegacySquadSettings.cs` passes null for both until commit 3.
   - The size of the field cannot be worked out without the ratio.
 - [ ] **3. Read the finals settings from the management software**

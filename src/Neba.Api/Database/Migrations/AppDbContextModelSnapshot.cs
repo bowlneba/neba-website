@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229223933_AddMatchTieBreaker";
+    public override string LastMigrationId => "20261230150349_AddTournamentFinalsSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3451,6 +3451,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(511)")
                     .HasColumnName("external_registration_url");
 
+                b.Property<int?>("FinalsFormat")
+                    .HasColumnType("integer")
+                    .HasColumnName("finals_format");
+
+                b.Property<decimal?>("FinalsRatio")
+                    .HasPrecision(3, 1)
+                    .HasColumnType("numeric(3,1)")
+                    .HasColumnName("finals_ratio");
+
                 b.Property<short?>("GamesPerSquad")
                     .HasColumnType("smallint")
                     .HasColumnName("games_per_squad");
@@ -3584,6 +3593,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("tournaments", "app", t =>
                     {
+                        t.HasCheckConstraint("ck_tournaments_finals_ratio", "finals_ratio IS NULL OR finals_ratio >= 1");
+
                         t.HasCheckConstraint("ck_tournaments_games_per_squad", "games_per_squad IS NULL OR games_per_squad >= 1");
 
                         t.HasCheckConstraint("ck_tournaments_squad_cut_ratio", "squad_cut_ratio IS NULL OR squad_cut_ratio >= 1");

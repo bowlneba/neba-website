@@ -26,7 +26,9 @@ internal static class LegacySquadSettings
             // Values the website cannot hold become null, so this cannot fail.
             _ = tournament.SetSquadSettings(
                 row.GamesPerSquad >= 1 ? (short)row.GamesPerSquad : null,
-                row.CutRatio is >= 1 and <= 99.9m ? row.CutRatio : null);
+                row.CutRatio is >= 1 and <= 99.9m ? row.CutRatio : null,
+                finalsRatio: null,
+                finalsFormat: null);
         }
     }
 }

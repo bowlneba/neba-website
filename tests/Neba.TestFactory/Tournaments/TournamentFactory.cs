@@ -43,7 +43,9 @@ public static class TournamentFactory
         DateTimeOffset? resultsRecordedAt = null,
         IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null,
         short? gamesPerSquad = null,
-        decimal? squadCutRatio = null)
+        decimal? squadCutRatio = null,
+        decimal? finalsRatio = null,
+        FinalsFormat? finalsFormat = null)
     {
         var result = Tournament.Create(
             name: name ?? ValidName,
@@ -71,7 +73,7 @@ public static class TournamentFactory
 
         var tournament = result.Value;
 
-        var settingsResult = tournament.SetSquadSettings(gamesPerSquad, squadCutRatio);
+        var settingsResult = tournament.SetSquadSettings(gamesPerSquad, squadCutRatio, finalsRatio, finalsFormat);
 
         if (settingsResult.IsError)
         {
