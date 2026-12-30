@@ -10,9 +10,9 @@ internal sealed record EliminatorRow(string Seed = "", string Name = "", string 
 /// <param name="Summary">How many bowl it and how many advance.</param>
 /// <param name="Rows">In score order once bowled, in seed order before.</param>
 /// <param name="CutAfter">The number of rows above the line; null until the round is bowled.</param>
-/// <param name="Byes">Who skips this round; only the first has any.</param>
+/// <param name="Byes">The names of those who skip this round, in seed order; only the first has any.</param>
 internal sealed record EliminatorSection(
-    string Name, string Summary, IReadOnlyList<EliminatorRow> Rows, int? CutAfter = null, string? Byes = null);
+    string Name, string Summary, IReadOnlyList<EliminatorRow> Rows, int? CutAfter = null, IReadOnlyList<string>? Byes = null);
 
 /// <summary>Every word on an eliminator report, apart from its heading.</summary>
 /// <param name="Sections">One for each round.</param>
@@ -30,7 +30,7 @@ internal sealed record EliminatorContent(IReadOnlyList<EliminatorSection> Sectio
         var sections = rounds.Rounds.Select((round, index) =>
         {
             var byes = index == 0 && rounds.Byes.Count > 0
-                ? "Bye to round 2: " + string.Join(", ", rounds.Byes.Select(Label))
+                ? rounds.Byes.Select(entrant => ReportText.EntrantName(entrant)).ToList()
                 : null;
             var summary = ReportText.Count(round.Bowlers, "bowler") + ", "
                 + (round.Advancing == 1 ? "1 wins" : ReportText.Number(round.Advancing) + " advance");
@@ -59,13 +59,6 @@ internal sealed record EliminatorContent(IReadOnlyList<EliminatorSection> Sectio
         IReadOnlyList<EliminatorSection> built = [.. sections];
 
         return new(built, footer);
-    }
-
-    private static string Label(FinalsEntrant entrant)
-    {
-        var name = ReportText.EntrantName(entrant);
-
-        return entrant.Seed is { } seed ? ReportText.Number(seed) + " " + name : name;
     }
 
     private static EliminatorRow Row(BracketPlace place, bool champion)

@@ -65,8 +65,37 @@ internal static class EliminatorDocument
 
             if (section.Byes is not null)
             {
-                column.Item().PaddingTop(3).Text(section.Byes).FontSize(9.4f);
+                column.Item().PaddingTop(3).Element(item => Byes(item, section.Byes));
             }
+        });
+
+    // Down the first column, then down the second.
+    private static void Byes(IContainer container, IReadOnlyList<string> names)
+        => container.Column(column =>
+        {
+            column.Item().Text("Bye to round 2").FontSize(9.5f).Bold();
+
+            column.Item().Row(row =>
+            {
+                row.Spacing(10);
+
+                foreach (var half in names.Chunk((names.Count + 1) / 2))
+                {
+                    row.RelativeItem().Column(list =>
+                    {
+                        foreach (var name in half)
+                        {
+                            list.Item().Text(name).FontSize(9.4f);
+                        }
+                    });
+                }
+
+                // A lone name still takes only the first column.
+                if (names.Count == 1)
+                {
+                    row.RelativeItem();
+                }
+            });
         });
 
     private static void Rows(TableDescriptor table, EliminatorSection section)

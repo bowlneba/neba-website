@@ -55,7 +55,7 @@ public sealed class EliminatorDocumentTests
             .ShouldBe(["8 bowlers, 4 advance", "8 bowlers, 4 advance", "4 bowlers, 2 advance", "2 bowlers, 1 wins"]);
         content.Sections[0].Rows.Select(r => r.Seed).ShouldBe(["5", "6", "7", "8", "9", "10", "11", "12"]);
         content.Sections[1].Rows.Select(r => r.Seed).ShouldBe(["1", "2", "3", "4", "", "", "", ""]);
-        content.Sections[0].Byes.ShouldStartWith("Bye to round 2: 1 ");
+        content.Sections[0].Byes.ShouldBe(["Malcolm Meadowcroft", "Joel Zellwood", "Benjamin Underhill", "Quentin Halloway"]);
         content.Sections.ShouldAllBe(s => s.CutAfter == null);
     }
 
