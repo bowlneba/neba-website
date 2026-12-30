@@ -785,7 +785,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **31. Tell webmasters to remake the bracket after a roll-off score**
   - `Legacy/Tournaments/NotifyTiedMatch.cs`, `NotifyTiedMatchTests`
   - The score is typed in by hand, so nothing marks the saved bracket out of date.
-- [ ] **32. Add help for the finals reports**
+- [x] **32. Add help for the finals reports**
   - `docs/help/finals-reports.md` and its screenshots, `docs/help/tournament-artifacts.md`, `tests/e2e/docs-screenshots/finals-reports.spec.ts`, `docs/policies/README.md`
 
 ### Last

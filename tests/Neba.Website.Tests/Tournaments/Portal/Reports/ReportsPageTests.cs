@@ -14,6 +14,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Clock;
+using Neba.Website.Server.Help;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Tournaments.Portal;
@@ -61,6 +62,7 @@ public sealed class ReportsPageTests : IDisposable
         _ctx.Services.AddSingleton(_api.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddScoped<PortalTournamentLoader>();
+        _ctx.Services.AddSingleton<HelpDocumentService>();
         _ctx.Services.AddSingleton(_toasts);
     }
 
@@ -154,7 +156,7 @@ public sealed class ReportsPageTests : IDisposable
 
         // Act
         failing = false;
-        cut.Find("button").Click();
+        cut.Find("button.neba-btn-secondary").Click();
 
         // Assert
         cut.FindAll("tbody tr").ShouldHaveSingleItem();
@@ -232,7 +234,7 @@ public sealed class ReportsPageTests : IDisposable
         var cut = Render();
 
         // Assert
-        var button = cut.Find("button");
+        var button = cut.Find("tbody button");
         button.TextContent.ShouldBe(text);
         button.GetAttribute("aria-label").ShouldBe(name);
         cut.Markup.Contains("Anyone can open the saved copy", StringComparison.Ordinal).ShouldBe(!hasCopy);
@@ -251,10 +253,10 @@ public sealed class ReportsPageTests : IDisposable
         var cut = Render();
 
         // Act
-        var click = cut.Find("button").ClickAsync();
+        var click = cut.Find("tbody button").ClickAsync();
 
         // Assert
-        var buttons = cut.FindAll("button");
+        var buttons = cut.FindAll("tbody button");
         buttons[0].TextContent.ShouldBe("Saving");
         buttons[0].HasAttribute("disabled").ShouldBeTrue();
         buttons[1].HasAttribute("disabled").ShouldBeFalse();
@@ -263,8 +265,8 @@ public sealed class ReportsPageTests : IDisposable
         await cut.InvokeAsync(() => save.SetResult(_responses.Ok(SavedReportResponseFactory.Create())));
         await click;
 
-        cut.Find("button").TextContent.ShouldBe("Remake");
-        cut.Find("button").HasAttribute("disabled").ShouldBeFalse();
+        cut.Find("tbody button").TextContent.ShouldBe("Remake");
+        cut.Find("tbody button").HasAttribute("disabled").ShouldBeFalse();
         _toasts.Current.ShouldNotBeNull().Message.ShouldBe("Cut Sheet saved.");
     }
 
@@ -280,11 +282,11 @@ public sealed class ReportsPageTests : IDisposable
         var cut = Render();
 
         // Act
-        await cut.Find("button").ClickAsync();
+        await cut.Find("tbody button").ClickAsync();
 
         // Assert
         cut.Find("[role='alert'] span:last-child").TextContent.ShouldBe(expected);
-        cut.Find("button").HasAttribute("disabled").ShouldBeFalse();
+        cut.Find("tbody button").HasAttribute("disabled").ShouldBeFalse();
     }
 
     [Fact(DisplayName = "The round list and the box should set what the print link asks for")]
