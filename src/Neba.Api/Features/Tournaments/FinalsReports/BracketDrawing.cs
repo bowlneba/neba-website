@@ -87,6 +87,8 @@ internal static class BracketDrawing
         return new Page(model, width, height).Draw();
     }
 
+    private readonly record struct SlotUnits(int Top, int Bottom, int Score);
+
     private sealed class Page
     {
         private readonly BracketModel _model;
@@ -97,6 +99,7 @@ internal static class BracketDrawing
         private readonly float _step;
         private readonly List<BracketLine> _lines = [];
         private readonly List<BracketText> _texts = [];
+        private readonly SlotUnits[][] _units;
 
         private float _size = LargestName;
         private float _noteSize;
@@ -109,6 +112,7 @@ internal static class BracketDrawing
             _half = model.Rounds[0].Count / 2;
             _columns = model.Rounds.Count - 1;
             _step = height / _half;
+            _units = [.. Enumerable.Range(0, _columns).Select(Measure)];
         }
 
         // Only the matches that are played: a bowler with a bye starts a column in.
@@ -149,31 +153,44 @@ internal static class BracketDrawing
             return cut < 0 ? (string.Empty, label) : (label[..cut], label[(cut + 1)..]);
         }
 
-        // Room for a score is kept even before one is bowled.
-        private static float ScoreWidth(BracketSlot slot, float size)
-            => Math.Max(LatoMetrics.Width("300", size, true), LatoMetrics.Width(slot.Score, size, true)) + 6;
+        // What a column has to fit, in units, so fitting the type size does not measure the text again.
+        private SlotUnits[] Measure(int round)
+        {
+            var oneLine = round == 0 && _columns > 1;
+
+            return
+            [
+                .. _model.Rounds[round]
+                    .Where((slot, place) => slot is { IsEmpty: false } && (!oneLine || IsPlayed(place)))
+                    .Select(slot =>
+                    {
+                        var (top, bottom) = oneLine ? (string.Empty, Label(slot!)) : TwoLines(slot!);
+
+                        // Room for a score is kept even before one is bowled.
+                        return new SlotUnits(
+                            LatoMetrics.Units(top, true),
+                            LatoMetrics.Units(bottom, true),
+                            Math.Max(LatoMetrics.Units("300", true), LatoMetrics.Units(slot!.Score, true)));
+                    })
+            ];
+        }
 
         private float ColumnWidth(int round, float size)
         {
+            var slots = _units[round];
+
             if (round == 0 && _columns > 1)
             {
-                return _model.Rounds[0]
-                    .Where((slot, place) => slot is { IsEmpty: false } && IsPlayed(place))
-                    .Select(slot => LatoMetrics.Width(Label(slot!), size, true) + ScoreWidth(slot!, size))
+                return slots
+                    .Select(slot => LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6)
                     .DefaultIfEmpty(size * 7)
                     .Max() + 4.5f;
             }
 
-            return Math.Max(size * 7, _model.Rounds[round]
-                .Where(slot => slot is { IsEmpty: false })
-                .Select(slot =>
-                {
-                    var (top, bottom) = TwoLines(slot!);
-
-                    return Math.Max(
-                        LatoMetrics.Width(top, size, true) + 3,
-                        LatoMetrics.Width(bottom, size, true) + ScoreWidth(slot!, size));
-                })
+            return Math.Max(size * 7, slots
+                .Select(slot => Math.Max(
+                    LatoMetrics.Scale(slot.Top, size) + 3,
+                    LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6))
                 .DefaultIfEmpty(0)
                 .Max()) + 4.5f;
         }

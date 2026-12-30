@@ -31,7 +31,13 @@ internal static class LatoMetrics
     ];
 
     /// <summary>Kerning only narrows text, so this is never short.</summary>
-    public static float Width(string text, float size, bool bold)
+    public static float Width(string text, float size, bool bold) => Scale(Units(text, bold), size);
+
+    /// <summary>The width in points at a size of something measured in units.</summary>
+    public static float Scale(int units, float size) => units * size / 1000f;
+
+    /// <summary>The width in thousandths of the size.</summary>
+    public static int Units(string text, bool bold)
     {
         var widths = bold ? Bold : Regular;
         var total = 0;
@@ -48,6 +54,6 @@ internal static class LatoMetrics
             total += index >= 0 && index < widths.Length ? widths[index] : Unknown;
         }
 
-        return total * size / 1000f;
+        return total;
     }
 }
