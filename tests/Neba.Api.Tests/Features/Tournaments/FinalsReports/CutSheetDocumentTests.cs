@@ -112,6 +112,39 @@ public sealed class CutSheetDocumentTests
         content.Others.Single(box => box.Title == "First five out").Rows.Count.ShouldBe(5);
     }
 
+    [Fact(DisplayName = "A re-entry should be marked while a squad is still to bowl")]
+    public void From_ShouldMarkReEntry_WhenProjected()
+    {
+        // Arrange
+        List<FinalsEntrySpec> unbowled =
+            [new(5), .. Enumerable.Range(100, 23).Select(bowler => new FinalsEntrySpec(bowler))];
+        var reading = FinalsCutReadingFactory.Create(
+            cut: FinalsCutFactory.Create(field: FinalsCutFieldFactory.Create([Squad(1, 24, 1200), unbowled])));
+
+        // Act
+        var content = Content(reading);
+
+        // Assert
+        content.AtLarge!.Rows.ShouldHaveSingleItem().Note.ShouldBe("Entered Sat 1 PM, Re-entry");
+        content.Key.ShouldContain("Re-entry: bowled more than one squad.");
+    }
+
+    [Fact(DisplayName = "A re-entry should not be marked once every squad is scored")]
+    public void From_ShouldNotMarkReEntry_WhenEverySquadScored()
+    {
+        // Arrange
+        List<FinalsEntrySpec> afternoon = [new(5, 700), .. Squad(100, 23, 1000)];
+        var reading = FinalsCutReadingFactory.Create(
+            cut: FinalsCutFactory.Create(field: FinalsCutFieldFactory.Create([Squad(1, 24, 1200), afternoon])));
+
+        // Act
+        var content = Content(reading);
+
+        // Assert
+        content.AtLarge!.Rows.ShouldHaveSingleItem().Note.ShouldBeNull();
+        content.Key.ShouldNotContain("Re-entry");
+    }
+
     // Field 5 from 25 entries: 4 from the squad and one at large, with bowlers 10 and 11 tied for it.
     private static FinalsCutReading Tie()
         => FinalsCutReadingFactory.Create(cut: FinalsCutFactory.Create(field: FinalsCutFieldFactory.Create(

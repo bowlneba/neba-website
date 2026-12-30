@@ -55,7 +55,7 @@ The top line counts entries, bowlers and finalists. Below it are a box for each 
 | Still to bowl, held | The squad's spots are kept until it is scored |
 | Squad | A side cut bowler who also made a squad cut |
 | At large | A side cut bowler who would have made it at large anyway |
-| Re-entry | The bowler has more than one entry |
+| Re-entry | The bowler has more than one entry. Shown only while a squad is still to bowl |
 | A roll-off box | Tied bowlers who must roll for fewer spots. The sheet names no winner |
 | Cash spots | Bowlers who cash but are not finalists |
 | First five out | The next best scores. Projected sheets only |

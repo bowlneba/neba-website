@@ -268,7 +268,9 @@ internal sealed record CutSheetContent(
             return Join(entered, ReEntryMark(bowler));
         }
 
-        private string? ReEntryMark(Ulid bowler) => _cut.ReEntries.Contains(bowler) ? ReEntry : null;
+        // Only while a squad is still to bowl: once every squad is scored it changes nothing.
+        private string? ReEntryMark(Ulid bowler)
+            => _cut.IsProjected && _cut.ReEntries.Contains(bowler) ? ReEntry : null;
 
         private string? Marks(Ulid bowler) => Join(ReEntryMark(bowler), Mark(bowler));
 

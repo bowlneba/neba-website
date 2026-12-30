@@ -227,7 +227,7 @@ The year is that of `Tournament.StartDate`.
 8. **Cashers.**
    - *2026:* spots = (E − 64 × R) ÷ R, rounded down, at least 0, **plus** one for each side cut bowler who missed the squad cut and scored below the line at large would have had with no side cuts (field − squad qualifiers − held spots). They go to the next best scores after the finalists. Everyone tied at the last one cashes. Those who lose a roll-off are the next best scores, so they take cash spots first: until it is settled, the roll-off's box adds "The others cash", and the cash list holds the spots left after them.
    - *2027:* seeds 65 and lower only.
-9. **Marks.** A side cut bowler is "Squad" when they made a squad cut, "At large" when they would have made at large without the side cut, and otherwise is in only through the side cut. A bowler with two or more entries is marked as a re-entry.
+9. **Marks.** A side cut bowler is "Squad" when they made a squad cut, "At large" when they would have made at large without the side cut, and otherwise is in only through the side cut. While a squad is still to bowl, a bowler with two or more entries is marked as a re-entry; once every squad is scored the mark is left off.
 10. **Outside looking in** (projected only): the first five best scores that are not in and do not cash.
 
 ### With no finals ratio
@@ -432,7 +432,7 @@ Once match play has come over, the bracket and recap sheet need no scores and no
 1. Header line: entries, bowlers, finalists, entries in each side cut. A projected sheet says "Projected" and gives the time it was made.
 2. Each squad: day and time with the cut score at the right of the heading, entries, spots, and its qualifiers with totals. A tie says "9 advance because of a tie". A bowler who advanced earlier gets "Advanced Sat 9 AM", as on the score sheet, plus the score that seeds them: "Advanced Sat 9 AM, seeded on 1455". A squad still to bowl shows paid entries and held spots.
 3. Each side cut with an entry: name, with the lowest score that filled a spot at the right of the heading, entries, spots, and who filled them, marked "Squad", "At large" or unmarked. A side cut with no spot says where its bowlers counted ("Counted in Senior"), and that side cut says how many it took in ("Includes 6 from Super Senior"). Side cuts that share a priority print as one, with their names joined: "Senior / Women".
-4. At large: the cut score at the right of the heading, spots ("5 spots, 1 by roll-off" when there is one), and bowlers with totals. Bowlers in a roll-off are listed only in its box. Re-entries are marked. On a projected sheet, a bowler entered in a squad still to bowl is marked with that squad.
+4. At large: the cut score at the right of the heading, spots ("5 spots, 1 by roll-off" when there is one), and bowlers with totals. Bowlers in a roll-off are listed only in its box. On a projected sheet, re-entries are marked, and a bowler entered in a squad still to bowl is marked with that squad.
 5. Roll-offs, each with the tied bowlers and "2 bowlers for 1 spot at large", with the side cut's minimum when there is one (step 6), and their marks once match play has come over.
 6. Cash spots, when there are any.
 7. First five out, projected only.
