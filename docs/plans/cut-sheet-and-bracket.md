@@ -731,8 +731,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - `T/FinalsReports/BracketDocument.cs`, `BracketContent.cs` (every word on it), `BracketTree.cs` and `FinalsEntrant.cs` (which bowler stands where, shared with the recap sheets), `ReportText.cs`
 - [x] **13. Draw the eliminator**
   - `T/FinalsReports/EliminatorDocument.cs`, `EliminatorContent.cs`, `EliminatorRounds.cs` (shared with the recap sheets)
-- [ ] **14. Draw the finals recap sheets**
-  - `T/FinalsReports/FinalsRecapSheetDocument.cs`
+- [x] **14. Draw the finals recap sheets**
+  - `T/FinalsReports/FinalsRecapSheetDocument.cs`, `FinalsRecapContent.cs` (which sheets each round has)
 - [ ] **15. Decide which finals reports can print**
   - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`
   - The page, the print address and the save job must agree on the version and the reason.

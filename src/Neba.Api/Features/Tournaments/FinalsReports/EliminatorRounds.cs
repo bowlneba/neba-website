@@ -20,7 +20,11 @@ internal sealed record EliminatorRound(
 /// <summary>An eliminator with whatever is known of it, shared by the eliminator report and the recap sheets.</summary>
 /// <param name="Rounds">In the order bowled.</param>
 /// <param name="Byes">Those who skip the first round.</param>
-internal sealed record EliminatorRounds(IReadOnlyList<EliminatorRound> Rounds, IReadOnlyList<FinalsEntrant> Byes)
+/// <param name="Order">Where each bowler stands in seed order.</param>
+internal sealed record EliminatorRounds(
+    IReadOnlyList<EliminatorRound> Rounds,
+    IReadOnlyList<FinalsEntrant> Byes,
+    IReadOnlyDictionary<Ulid, int> Order)
 {
     public static EliminatorRounds From(FinalsCutReading? reading, FinalsMatchPlay matchPlay)
     {
@@ -85,7 +89,7 @@ internal sealed record EliminatorRounds(IReadOnlyList<EliminatorRound> Rounds, I
             advanced = [.. places.Where(p => p.Result!.Won).Select(p => p.Entrant!)];
         }
 
-        return new(rounds, byes);
+        return new(rounds, byes, order);
     }
 
     private static int Position(FinalsEntrant entrant, Dictionary<Ulid, int> order)
