@@ -279,6 +279,16 @@ internal static class TournamentErrors
     public static Error FinalsRatioOutOfRange
         => Error.Validation("Tournament.FinalsRatioOutOfRange", "The finals ratio must be from 1 to 99.9.");
 
+    public static Error FinalsReportsStartIn2026
+        => Error.Conflict("Tournament.FinalsReportsStartIn2026", "Reports start with 2026 tournaments.");
+
+    public static Error NoFinalsCutRule
+        => Error.Conflict("Tournament.NoFinalsCutRule", "There is no cut rule for this type of tournament.");
+
+    public static Error ChampionsFinalsRuleNotSet
+        => Error.Conflict(
+            "Tournament.ChampionsFinalsRuleNotSet", "The 2027 rule for the Tournament of Champions is not set.");
+
     public static Error TournamentAlreadyFinalized
         => Error.Conflict(
             code: "Tournament.AlreadyFinalized",

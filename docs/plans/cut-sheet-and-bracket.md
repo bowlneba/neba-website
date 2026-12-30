@@ -704,7 +704,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **3. Read the finals settings from the management software**
   - `LegacySquadSettings.cs`, `NewTournamentTests`, `SyncSquadScoresTests`, `data-migration/v1.6.0- Squad Cut Settings.linq`
   - New tournaments get the values on their own, and the script fills in past ones.
-- [ ] **4. Add the cut rules for 2026 and 2027**
+- [x] **4. Add the cut rules for 2026 and 2027**
   - `T/Domain/FinalsCuts/FinalsCutRules.cs`
   - The rules differ by season and type, so one place chooses them, and refuses the rest.
 - [ ] **5. Work out who makes the finals**
