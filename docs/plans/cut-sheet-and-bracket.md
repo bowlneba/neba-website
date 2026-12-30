@@ -710,7 +710,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **5. Work out who makes the finals**
   - `FinalsCutField.cs`, `FinalsCutCalculator.cs`, `FinalsCut.cs`, their factories, every worked example as a test. Link `data-migration/qualifying-scores/2026-07-Singles.json` into `Neba.Api.Tests.csproj` as `None` with `CopyToOutputDirectory`, as it does for other sample files.
   - The cut decides who bowls for money, so it stands alone and a reviewer can check it against the rules.
-- [ ] **6. Move the qualifying data reads into their own reader**
+- [x] **6. Move the qualifying data reads into their own reader**
   - `T/QualifyingFieldReader.cs`, `T/SquadStandingsReader.cs`, `ApplicationConfiguration.cs`
   - The cut sheet needs the same data for tournaments the scores page does not show. The existing standings tests pass with no edits.
 - [ ] **7. Read a tournament's finals cut**
