@@ -227,13 +227,17 @@ The existing unsupported-round cases (101, -101, 999) stay.
 
 ### Docs: `docs/go-live/v1.6.0.md`
 
-Add under "Match play from the management software (#315)":
+Add at the end of "Match play from the management software (#315)", apart from its ordered steps:
 
 ```markdown
-- [ ] Any field size (#403): release the management software change that records sizes such as 33 only after the
-      website is deployed, and before the first 2027 final. The website refuses those sizes until it is.
-- [ ] Release the management software's 2027 Senior, Senior / Women and Women field fix before the first 2027
-      tournament of any of those types. It does not depend on the website.
+Any field size (#403) is two more management software changes, apart from the order above. Release each on its own.
+
+- [ ] Before the deploy: build and test both from "Prompt for the Software" in `docs/plans/match-play-field-size.md`,
+      but do not release the round list change yet.
+- [ ] Any time before the first 2027 Senior, Senior / Women or Women tournament: release the 2027 field fix for those
+      types. It does not depend on the website.
+- [ ] After the deploy and before the first 2027 final: release the round list change, which lets staff pick and view
+      a round such as 33. Do not paste match play for such a size before the deploy: the website refuses it.
 ```
 
 ## Phase 2: UI
