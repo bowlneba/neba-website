@@ -74,4 +74,10 @@ internal static class ReportText
 
     public static string RollOffKey(int score, int rollOff)
         => string.Create(Culture, $"{score}-{rollOff} means a score of {score} and {rollOff} in the roll-off");
+
+    /// <summary>The bowler's name, or everyone rolling off for the spot.</summary>
+    public static string EntrantName(FinalsEntrant entrant)
+        => entrant.Name is { } name
+            ? name.ToDisplayName()
+            : "Roll-off: " + string.Join(" / ", entrant.RollOff!.Select(tied => tied.ToDisplayName()));
 }

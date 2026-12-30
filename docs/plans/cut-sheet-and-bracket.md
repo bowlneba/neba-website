@@ -729,8 +729,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - Positions are plain numbers, so every size from 2 to 64 is tested without a PDF.
 - [x] **12. Draw the match play bracket**
   - `T/FinalsReports/BracketDocument.cs`, `BracketContent.cs` (every word on it), `BracketTree.cs` and `FinalsEntrant.cs` (which bowler stands where, shared with the recap sheets), `ReportText.cs`
-- [ ] **13. Draw the eliminator**
-  - `T/FinalsReports/EliminatorDocument.cs`
+- [x] **13. Draw the eliminator**
+  - `T/FinalsReports/EliminatorDocument.cs`, `EliminatorContent.cs`, `EliminatorRounds.cs` (shared with the recap sheets)
 - [ ] **14. Draw the finals recap sheets**
   - `T/FinalsReports/FinalsRecapSheetDocument.cs`
 - [ ] **15. Decide which finals reports can print**
