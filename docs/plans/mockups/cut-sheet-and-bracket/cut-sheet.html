@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cut sheet mockup</title>
+<link rel="stylesheet" href="paper.css">
+<style>
+@page{size:letter;margin:0}
+.totals{display:flex;border:1px solid #555;margin:0 0 12px}
+.totals div{flex:1 1 auto;padding:4px 10px;border-left:1px solid #bbb;font-size:12px}
+.totals div:first-child{border-left:0}.totals b{display:block;font-size:17px;line-height:1.15;font-variant-numeric:tabular-nums}
+.totals small{font-size:10.5px;display:block}
+.band{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start;margin-bottom:12px}
+.col{display:grid;gap:12px}
+.box{border:1px solid #555}
+.box h2{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;margin:0;background:#768892;color:#fff;font-size:13.5px;padding:4px 8px;font-weight:700}
+.box .facts{margin:0;padding:4px 8px;font-size:12px;border-bottom:1px solid #555}
+.box ol{list-style:none;margin:0;padding:0}
+.box li{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:2px 8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.box li:nth-child(even){background:#eef1f2}
+.box li b{font-weight:700}.box li small{grid-column:1/-1;font-size:10.5px;color:#333;margin-top:-1px}
+.box .facts:last-child{border-bottom:0}
+.open{padding:14px 8px;font-size:12.5px}
+.key{font-size:10.5px;color:#333;margin:0}
+</style></head><body>
+<div class="controls"><label>Show <select id="v"><option value="projected">Projected, before the last squad</option><option value="final" selected>Final, 2027 rules</option><option value="after">Final, after match play</option><option value="rules2026">Final, 2026 rules</option></select></label>
+<button id="logo" aria-pressed="false">No tournament logo</button></div>
+<div id="pages"></div>
+<script src="data.js"></script><script src="paper.js"></script>
+<script>
+const s=(n,w)=>`${n} ${w}${n===1?'':w==='entry'?'':'s'}`.replace(/^(\d+) entry$/,(m,n)=>+n===1?'1 entry':`${n} entries`);
+const row=r=>`<li><span>${r.n}</span><b>${r.t}</b>${r.note?`<small>${r.note}</small>`:''}</li>`;
+const box=(h,facts,rows,extra='',cut='')=>`<section class="box"><h2><span>${h}</span>${cut?`<span>${cut}</span>`:''}</h2>${facts?`<p class="facts">${facts}</p>`:''}${rows?.length?`<ol>${rows.map(row).join('')}</ol>`:''}${extra}</section>`;
+const squad=q=>q.held?box(q.name,`${s(q.entries,'paid entry').replace('paid entrys','paid entries')}, ${s(q.spots,'spot')} held`,null,'<div class="open">Still to bowl</div>')
+  :box(q.name,`${s(q.entries,'entry')}, ${s(q.spots,'spot')}${q.rows.length>q.spots?`<br>${q.rows.length} advance because of a tie`:''}`,q.rows,'',q.line);
+const side=c=>c.spots?box(c.name,`${s(c.entries,'entry')}, ${s(c.spots,'spot')}${c.frm?`<br>Includes ${c.frm} from Super Senior`:''}`,c.rows,'',Math.min(...c.rows.map(r=>r.t))):box(c.name,`${s(c.entries,'entry')}, no spot<br>Counted in ${c.to}`);
+controls(()=>{
+  const v=$('v').value,c=CUT[v],y26=v==='rules2026',proj=v==='projected';document.body.classList.toggle('none',on('logo'));
+  const totals=[[c.entries,'Entries'],[c.bowlers,'Bowlers'],[c.finalists,'Finalists',proj?`${c.heldSpots} held for Sun 9 AM`:''],...c.side.map(x=>[x.entries,x.name+' entries'])];
+  const roll=c.roll&&box('Roll-off',`${s(c.roll.rows.length,'bowler')} for ${s(c.roll.spots,'spot')} at large`,c.roll.rows);
+  const right=[roll,c.cash.length&&box('Cash spots',s(c.cash.length,'spot'),c.cash),c.out5.length&&box('First five out','The next best scores so far',c.out5)].filter(Boolean).join('');
+  const has=m=>[...c.squads,...c.side,c.large,c.roll,{rows:c.cash},{rows:c.out5}].some(x=>x?.rows?.some(r=>r.note.toLowerCase().includes(m)));
+  const marks=['The score in a heading is the lowest that got in.',c.side.some(x=>x.rows?.some(r=>r.note==='Squad'))&&'Squad: also made a squad cut.',c.side.some(x=>x.rows?.some(r=>r.note==='At large'))&&(y26?'At large: would have made at large without the side cut.':'At large: also made at large.'),has('re-entry')&&'Re-entry: bowled more than one squad.',has('in finals')&&'In finals: won the roll-off or took an open spot.',has('replacement')&&'Replacement: took the spot of someone who did not bowl the finals, and does not change the heading score.'].filter(Boolean).join(' ');
+  $('pages').innerHTML=sheet({title:'Summer Singles',sub:`Sample Lanes, July ${y26?'11-12, 2026':'10-11, 2027'}, Cut Sheet`,version:proj?'Projected':'',detail:proj?'from scores and paid entries on Jul 10, 2027 5:20 PM':'',
+    printed:proj?'Jul 10, 2027 5:20 PM':y26?'Jul 12, 2026 1:05 PM':v==='after'?'Jul 11, 2027 6:40 PM':'Jul 11, 2027 1:05 PM',
+    body:`<div class="totals">${totals.map(([n,l,x])=>`<div><b>${n}</b>${l}${x?`<small>${x}</small>`:''}</div>`).join('')}</div>
+    <div class="band">${c.squads.map(squad).join('')}</div>
+    <div class="band"><div class="col">${c.side.map(side).join('')}</div>${box('At large',s(c.large.spots,'spot')+(c.roll?`, ${c.roll.spots} by roll-off`:''),c.large.rows,'',c.large.line)}<div class="col">${right}</div></div>
+    <p class="key">${marks}</p>`});
+});
+</script></body></html>

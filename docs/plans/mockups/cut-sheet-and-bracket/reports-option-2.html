@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css"><link rel="stylesheet" href="../tournament-artifacts/mock.css"><link rel="stylesheet" href="reports.css"><title>Reports page (chosen)</title><style>
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.9rem 1.1rem;border-top:1px solid var(--neba-border);vertical-align:top}thead th{border-top:0;font-size:.85rem;padding-block:.6rem}
+tbody th{font-weight:400;width:34%}td{width:33%}td>*+*{margin-top:.5rem!important}.now{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}td .btn{display:inline-flex}
+@media(max-width:720px){thead{position:absolute;clip-path:inset(50%)}tr,tbody th,td{display:block;width:auto}tr{border-top:1px solid var(--neba-border);padding:1rem}tr:first-child{border-top:0}tbody th,td{border:0;padding:0}td{margin-top:.8rem}td[data-h]::before{content:attr(data-h);font-weight:600;font-size:.85rem;display:block;margin-bottom:.3rem}}
+</style><body><div class="shell" id="app"></div>
+<script>
+const drawRows=rows=>`<div class="sheet"><table><thead><tr><th scope="col">Report</th><th scope="col">Print now</th><th scope="col">Public copy</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row"><p class="name">${r.name}</p><p class="muted">${r.holds}</p></th>
+<td>${r.reason?`<p>${r.reason}</p>`:r.id==='slips'?slipPrint(r):`<div class="now">${printLink(r)}${badge(r)}</div>`}${r.warn?warnNote(r.warn):''}</td>
+<td ${r.saved||r.canSave||r.later||r.error?'data-h="Public copy"':''}>${r.saved?`<p>${savedLink(r)}</p>`:''}${r.stale?warnNote(CHANGED):''}${saveButton(r)}${r.canSave?`<p class="muted">${COPY}</p>`:''}${r.later?`<p class="muted">${r.later}</p>`:''}${r.error?errNote(r.error):''}</td></tr>`).join('')}</tbody></table></div>`;
+</script><script src="reports.js"></script></body></html>
