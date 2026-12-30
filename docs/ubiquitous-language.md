@@ -2062,13 +2062,13 @@ A Season is **Complete** once `CompleteSeason()` has been called; it may not be 
 | Related Concept | Relationship | Notes |
 | --- | --- | --- |
 | `Tournament` | references Season by `SeasonId` | Tournament owns the reference; Season has no knowledge of Tournaments |
-| `SeasonAward` | owned by Season | Awards are assigned as children of Season after it is marked Complete |
+| [Season Award](#seasonaward) | owned by Season | Awards are assigned as children of Season after it is marked Complete |
 
 **Domain Events**:
 
 | Event | Trigger |
 | --- | --- |
-| `SeasonCompleted` | Raised when a Season is marked Complete. Downstream consumers (e.g., Hall of Fame point calculations) react to this event. **Not yet raised in code** — `CompleteSeason()` currently only flips `Complete` and returns `ErrorOr<Success>`; no aggregate in the codebase raises domain events yet (`AggregateRoot.AddDomainEvent` exists but is unused everywhere). Add this event at the same time `CompleteSeason()` gains a real, website-driven caller (see the note under Definition above) |
+| `SeasonCompleted` | Raised when a Season is marked Complete. Downstream consumers (e.g., Hall of Fame point calculations) react to this event. **Not yet raised in code** — `CompleteSeason()` currently only flips `Complete` and returns `ErrorOr<Success>`; `Season` raises none. Add this event at the same time `CompleteSeason()` gains a real, website-driven caller (see the note under Definition above) |
 
 > **Out of Scope (Current)**: The formal definition of Tournament stat-eligibility is deferred to its modeling session. Hall of Fame point values are modeled (see `### Hall of Fame Points`). No concept of season templates or recurring schedule patterns is modeled at this time.
 
@@ -2084,7 +2084,7 @@ A Season is **Complete** once `CompleteSeason()` has been called; it may not be 
 
 ### SeasonAward
 
-**Definition**: A record recognizing a bowler for exceptional achievement within a Season. All season award records share a common identity structure — a system-generated `Id`, a reference to the owning `Season`, and a reference to the `Bowler` receiving the award.
+**Definition**: A record recognizing a bowler for exceptional achievement within a Season. `SeasonAward` names the concept; no type has that name. All season award records share a common identity structure — a system-generated `Id`, a reference to the owning `Season`, and a reference to the `Bowler` receiving the award.
 
 There is no unique constraint per award type per season — ties produce multiple winners, each represented as a distinct record.
 
