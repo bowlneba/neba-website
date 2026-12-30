@@ -568,6 +568,7 @@ The USBC API only returns open (active) bowling centers. NEBA has a 60-year hist
 | --- | --- |
 | `Open` | The center is active and available for tournament hosting and league play |
 | `Closed` | The center is no longer operating |
+| `Uncertified` | The center has no valid USBC certification. It may still be operating |
 
 > The enumeration is intentionally extensible — future values such as `TemporarilyClosed` or `PendingCertification` may be added without a schema change.
 
@@ -618,7 +619,7 @@ The USBC API only returns open (active) bowling centers. NEBA has a 60-year hist
 
 **Characteristics**:
 
-- **Replacement**: Replaced in its entirety when a physical change occurs at the center (see `ReconfigureLanes`). Never partially updated
+- **Replacement**: Replaced in its entirety when a physical change occurs at the center. Never partially updated
 - **USBC import default**: When seeded from USBC data, initialized as a single Lane Range spanning lane 1 to the total lane count reported by USBC (e.g., 56 lanes → `LaneRange(1, 56)`). This is an explicit import assumption — centers known to have gaps or non-standard configurations must be manually reconfigured after import
 - **Odd lane count**: If USBC reports an odd total lane count, the import fails and requires manual intervention before the center record is created
 
