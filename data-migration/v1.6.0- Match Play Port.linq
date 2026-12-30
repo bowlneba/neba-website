@@ -461,7 +461,9 @@ void PortHistory(List<Row> rows, Dictionary<int, int> tournaments, Dictionary<in
 async Task SyncAsync(List<int> softwareIds, List<int> emptied, Dictionary<int, int> tournaments)
 {
 	using var http = new HttpClient { BaseAddress = new Uri(BaseUrl) };
-	http.DefaultRequestHeaders.Add("X-Api-Key", Util.GetPassword("neba.legacy.apikey"));
+	// Local and production have different keys, saved under separate names.
+	var keyName = http.BaseAddress.IsLoopback ? "neba.legacy.apikey.local" : "neba.legacy.apikey";
+	http.DefaultRequestHeaders.Add("X-Api-Key", Util.GetPassword(keyName));
 
 	// Match ids change on every sync, so a new id shows that the queued job has finished.
 	var lastMatchId = Matches.Select(m => (int?)m.Id).Max() ?? 0;
