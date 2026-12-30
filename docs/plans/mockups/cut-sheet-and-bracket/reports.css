@@ -1,0 +1,21 @@
+.badge{display:inline-flex;align-items:center;border-radius:var(--neba-radius);padding:.05rem .5rem;font-size:.8rem;font-weight:600;white-space:nowrap;border:1px solid var(--neba-border);background:var(--neba-surface-high)}
+.badge.early{background:var(--neba-gold-light);color:var(--neba-on-gold);border-color:transparent}
+.note{display:flex;gap:.4rem;margin:.35rem 0 0;font-size:.9rem}.note .icon{flex:none;vertical-align:0}
+.warn .icon{color:var(--neba-gold-deep)}.dark .warn .icon{color:var(--neba-gold)}
+.err{color:var(--neba-accent-red)}.dark .err{color:#ff7b7c}
+.name{font:700 1.05rem var(--neba-font-display);margin:0}
+.muted{font-size:.875rem;margin:0}
+p{margin:0}
+a.btn{display:inline-flex;align-items:center;gap:.35rem;text-decoration:none}a.btn:not(.primary){color:var(--neba-text)}.dark a.btn{color:var(--neba-text)}
+.dark a.btn.primary,a.btn.primary{color:#fff}
+.btn .icon{font-size:18px}
+.state{padding:1.25rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sk{height:1rem;border-radius:4px;background:var(--neba-surface-highest);margin:.6rem 0}
+.mockbar{display:flex;gap:.5rem 1rem;flex-wrap:wrap;align-items:center;background:#111827;color:#fff;padding:.5rem 1rem;font-size:.875rem}
+.mockbar select,.mockbar button{font:inherit;background:#111827;color:#fff;border:1px solid #6b7280;border-radius:4px;padding:.2rem .5rem}
+.mockbar select{max-width:100%}
+.toast{position:fixed;right:1rem;bottom:1rem;background:var(--neba-bg-panel);border:1px solid var(--neba-border);border-left:4px solid var(--neba-success);border-radius:var(--neba-radius);padding:.7rem 1rem;box-shadow:var(--neba-shadow-ambient)}
+.slips{display:grid;gap:.5rem;justify-items:start}.slips label[for]{font-weight:600;font-size:.875rem;margin-bottom:-.3rem}
+.slips select{font:inherit;padding:.4rem .6rem;border:1px solid var(--neba-border);border-radius:var(--neba-radius);background:var(--neba-bg);color:var(--neba-text);min-width:11rem}
+.tick{display:flex;gap:.5rem;align-items:center}.tick input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--neba-blue-700)}

@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css"><link rel="stylesheet" href="../tournament-artifacts/mock.css"><link rel="stylesheet" href="reports.css"><title>Reports, option 1: list</title><style>
+.rows{list-style:none;margin:0;padding:0}.rows li{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.5rem;padding:1rem 1.25rem;border-top:1px solid var(--neba-border);align-items:start}.rows li:first-child{border-top:0}
+.title{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.15rem}
+.copy{display:flex;gap:.4rem .8rem;align-items:center;flex-wrap:wrap;margin-top:.6rem;font-size:.9rem}
+@media(max-width:720px){.rows li{grid-template-columns:1fr;padding:1rem}.rows li>.btn{justify-content:center;padding:.65rem;margin-top:.5rem}}
+</style><body><div class="shell" id="app"></div>
+<script>
+const drawRows=rows=>`<ul class="sheet rows">${rows.map(r=>`<li><div><div class="title"><h2 class="name">${r.name}</h2>${badge(r)}</div><p class="muted">${r.holds}</p>
+${r.reason?`<p class="note">${icon('block')}<span>${r.reason}</span></p>`:''}${r.warn?warnNote(r.warn):''}
+${r.saved||r.canSave?`<div class="copy">${savedLink(r)}${saveButton(r)}${r.canSave?`<span class="muted">${COPY}</span>`:''}</div>`:r.later?`<p class="muted" style="margin-top:.6rem">${r.later}</p>`:''}
+${r.stale?warnNote(CHANGED):''}${r.error?errNote(r.error):''}</div>${printLink(r)}</li>`).join('')}</ul>`;
+</script><script src="reports.js"></script></body></html>

@@ -124,6 +124,12 @@ public sealed partial class Tournament
     /// <summary>One squad cut spot for this many entries; null when the tournament has none recorded.</summary>
     public decimal? SquadCutRatio { get; private set; }
 
+    /// <summary>One finals place for this many entries; null when there is no at-large cut.</summary>
+    public decimal? FinalsRatio { get; private set; }
+
+    /// <summary>How the finals are bowled; null when unknown, which is read as a bracket.</summary>
+    public FinalsFormat? FinalsFormat { get; private set; }
+
     /// <summary>
     /// Gets the URL where teams can register for the tournament, or <see langword="null"/> if registration
     /// </summary>
@@ -163,7 +169,8 @@ public sealed partial class Tournament
     public bool IsFinished => Status != TournamentStatus.Scheduled;
 
     /// <summary>Records what the organization management software says. Allowed on a finished tournament.</summary>
-    public ErrorOr<Updated> SetSquadSettings(short? gamesPerSquad, decimal? squadCutRatio)
+    public ErrorOr<Updated> SetSquadSettings(
+        short? gamesPerSquad, decimal? squadCutRatio, decimal? finalsRatio, FinalsFormat? finalsFormat)
     {
         if (gamesPerSquad < 1)
         {
@@ -175,7 +182,13 @@ public sealed partial class Tournament
             return TournamentErrors.SquadCutRatioOutOfRange;
         }
 
-        (GamesPerSquad, SquadCutRatio) = (gamesPerSquad, squadCutRatio);
+        if (finalsRatio is < 1 or > 99.9m)
+        {
+            return TournamentErrors.FinalsRatioOutOfRange;
+        }
+
+        (GamesPerSquad, SquadCutRatio, FinalsRatio, FinalsFormat) =
+            (gamesPerSquad, squadCutRatio, finalsRatio, finalsFormat);
         return Result.Updated;
     }
 

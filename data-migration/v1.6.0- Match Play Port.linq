@@ -361,8 +361,10 @@ async Task Main()
 
 	await ReportRulesAsync(rows);
 
+	// The sync saves nothing for a tournament with any round robin row, so it would never show as finished.
+	var roundRobin = rows.Where(r => r.Round == RoundRobin).Select(r => r.TournamentId).ToHashSet();
 	var toSync = rows.Where(r => r.EndYear >= 2026 && !r.IsTeam && r.Type != Invitational
-			&& tournaments.ContainsKey(r.TournamentId))
+			&& !roundRobin.Contains(r.TournamentId) && tournaments.ContainsKey(r.TournamentId))
 		.Select(r => r.TournamentId).Distinct().Order().ToList();
 	toSync.Dump("Tournaments to sync (Software ids)");
 

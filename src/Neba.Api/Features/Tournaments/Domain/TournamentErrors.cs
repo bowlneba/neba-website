@@ -276,6 +276,9 @@ internal static class TournamentErrors
     public static Error SquadCutRatioOutOfRange
         => Error.Validation("Tournament.SquadCutRatioOutOfRange", "The squad cut ratio must be from 1 to 99.9.");
 
+    public static Error FinalsRatioOutOfRange
+        => Error.Validation("Tournament.FinalsRatioOutOfRange", "The finals ratio must be from 1 to 99.9.");
+
     public static Error TournamentAlreadyFinalized
         => Error.Conflict(
             code: "Tournament.AlreadyFinalized",

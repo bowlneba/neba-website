@@ -1550,27 +1550,32 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
 
         // Act
-        var result = tournament.SetSquadSettings(5, 7.5m);
+        var result = tournament.SetSquadSettings(5, 7.5m, 5m, FinalsFormat.Eliminator);
 
         // Assert
         result.IsError.ShouldBeFalse();
         tournament.GamesPerSquad.ShouldBe((short)5);
         tournament.SquadCutRatio.ShouldBe(7.5m);
+        tournament.FinalsRatio.ShouldBe(5m);
+        tournament.FinalsFormat.ShouldBe(FinalsFormat.Eliminator);
     }
 
     [Fact(DisplayName = "SetSquadSettings clears both values when given nulls")]
     public void SetSquadSettings_ShouldClearValues_WhenNull()
     {
         // Arrange
-        var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
+        var tournament = TournamentFactory.Create(
+            gamesPerSquad: 5, squadCutRatio: 7m, finalsRatio: 5m, finalsFormat: FinalsFormat.Bracket);
 
         // Act
-        var result = tournament.SetSquadSettings(null, null);
+        var result = tournament.SetSquadSettings(null, null, null, null);
 
         // Assert
         result.IsError.ShouldBeFalse();
         tournament.GamesPerSquad.ShouldBeNull();
         tournament.SquadCutRatio.ShouldBeNull();
+        tournament.FinalsRatio.ShouldBeNull();
+        tournament.FinalsFormat.ShouldBeNull();
     }
 
     [Fact(DisplayName = "SetSquadSettings refuses a ratio the column cannot hold")]
@@ -1580,7 +1585,7 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create();
 
         // Act
-        var result = tournament.SetSquadSettings(5, 100m);
+        var result = tournament.SetSquadSettings(5, 100m, null, null);
 
         // Assert
         result.FirstError.ShouldBe(TournamentErrors.SquadCutRatioOutOfRange);
@@ -1593,7 +1598,7 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
 
         // Act
-        var result = tournament.SetSquadSettings(0, 7m);
+        var result = tournament.SetSquadSettings(0, 7m, null, null);
 
         // Assert
         result.FirstError.ShouldBe(TournamentErrors.GamesPerSquadOutOfRange);
@@ -1607,10 +1612,26 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
 
         // Act
-        var result = tournament.SetSquadSettings(5, 0.9m);
+        var result = tournament.SetSquadSettings(5, 0.9m, null, null);
 
         // Assert
         result.FirstError.ShouldBe(TournamentErrors.SquadCutRatioOutOfRange);
         tournament.SquadCutRatio.ShouldBe(7m);
+    }
+
+    [Theory(DisplayName = "SetSquadSettings refuses a finals ratio outside 1 to 99.9")]
+    [InlineData(0.9, TestDisplayName = "below one")]
+    [InlineData(100, TestDisplayName = "too large")]
+    public void SetSquadSettings_ShouldReturnError_WhenFinalsRatioIsOutOfRange(double ratio)
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m, finalsRatio: 5m);
+
+        // Act
+        var result = tournament.SetSquadSettings(5, 7m, (decimal)ratio, null);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.FinalsRatioOutOfRange);
+        tournament.FinalsRatio.ShouldBe(5m);
     }
 }

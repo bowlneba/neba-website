@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eliminator mockup</title>
+<link rel="stylesheet" href="paper.css"><style>
+@page{size:letter;margin:0}
+.rounds{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-top:10px;align-items:start}section.round{margin:0}h2{margin:0 0 3px;font-size:14.5px}h2 span{font-weight:400;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+th{background:#768892;color:#fff;font-size:12px;padding:3px 8px;border:1px solid #555;text-align:left}td{border:1px solid #555;height:21px;padding:0 8px;font-size:13px}
+.c{text-align:center;width:48px}.w{width:72px}tr:nth-child(even) td{background:#eef1f2}
+tr.cut td{border-top:4px solid #000}.adv{font-weight:700}.bye{margin:4px 0 0;font-size:12.5px}.big td{height:27px}
+</style></head><body>
+<div class="controls"><label>Show <select id="v"><option value="done">After match play</option><option value="before">Before roll call</option></select></label><button id="logo" aria-pressed="false">No tournament logo</button></div>
+<div id="pages"></div>
+<script src="data.js"></script><script src="paper.js"></script>
+<script>
+const N=EVERYONE.slice(0,12).map((n,i)=>({s:i+1,n}));
+const R=[['Round 1',{5:219,6:198,7:241,8:179,9:226,10:214,11:214,12:187},4,{10:[40],11:[32]}],
+['Round 2',{1:235,2:209,3:222,4:187,5:190,7:248,9:211,10:195},4,{}],['Round 3',{1:228,7:216,3:241,9:199},2,{}],['Final',{3:213,1:236},1,{}]];
+const head='<thead><tr><th class="c">Seed</th><th>Name</th><th class="w">Score</th></tr></thead>';
+const title=(name,n,adv)=>`<h2>${name} <span>${n} bowlers, ${adv===1?'1 wins':adv+' advance'}</span></h2>`;
+const blank=(name,n,adv,known)=>`<section class="round">${title(name,n,adv)}<table class="big">${head}<tbody>${Array.from({length:n},(_,i)=>known[i]).map(x=>`<tr><td class="c">${x?.s??''}</td><td>${x?x.n:''}</td><td></td></tr>`).join('')}</tbody></table></section>`;
+controls(()=>{const before=$('v').value==='before';document.body.classList.toggle('none',on('logo'));
+ const byes=N.slice(0,4).map(x=>`${x.s} ${x.n}`).join(', ');
+ const bye=`<p class="bye">Bye to round 2: ${byes}</p>`;
+ const body=`<div class="rounds">${before?blank('Round 1',8,4,N.slice(4)).replace('</section>',bye+'</section>')+blank('Round 2',8,4,N.slice(0,4))+blank('Round 3',4,2,[])+blank('Final',2,1,[])
+ :R.map(([name,sc,adv,ro],k)=>{const rows=Object.entries(sc).map(([s,v])=>({...N[s-1],v,ro:ro[s]?.[0]})).sort((a,b)=>b.v-a.v||(b.ro??0)-(a.ro??0));
+  return `<section class="round">${title(name,rows.length,adv)}<table>${head}<tbody>${rows.map((x,i)=>`<tr class="${i===adv?'cut':''} ${i<adv?'adv':''}"><td class="c">${x.s}</td><td>${x.n}${k===3&&!i?', champion':''}</td><td>${x.v}${x.ro?`-${x.ro}`:''}</td></tr>`).join('')}</tbody></table>${k?'':bye}</section>`}).join('')}</div>`;
+ $('pages').innerHTML=sheet({title:'Sample Eliminator',sub:'Sample Lanes, July 10-11, 2027, Match Play',version:before?'Before roll call':'',detail:before?'seeds from qualifying':'',printed:before?'Jul 11, 2027 1:06 PM':'Jul 11, 2027 6:40 PM',note:before?'':'214-40 means a score of 214 and 40 in the roll-off',body});
+});
+</script></body></html>

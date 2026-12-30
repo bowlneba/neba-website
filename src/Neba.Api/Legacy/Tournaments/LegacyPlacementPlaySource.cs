@@ -24,9 +24,6 @@ internal sealed class LegacyPlacementPlaySource(
     ILogger<LegacyPlacementPlaySource> logger)
     : IPlacementPlaySource
 {
-    // The Software's round codes where the code is the number of bowlers left. Masters (double elimination) and
-    // Invitational (round robin) use other codes, which say nothing about how far a bowler got.
-    private static readonly HashSet<int> EliminationRounds = [64, 56, 48, 40, 32, 24, 16, 12, 8, 6, 4, 2];
 #pragma warning restore S1135
 
     // The read runs under the Series' lock, so it gives up before a waiting admin write does (10 seconds).
@@ -65,7 +62,9 @@ internal sealed class LegacyPlacementPlaySource(
             return Unavailable(tournamentId, "The tournament was not found in the Software.");
         }
 
-        var unsupported = rows.Matches.Select(match => match.Round).Where(round => !EliminationRounds.Contains(round))
+        // The Software's round code is the number of bowlers left. Masters (double elimination) and Invitational
+        // (round robin) use other codes, which say nothing about how far a bowler got.
+        var unsupported = rows.Matches.Select(match => match.Round).Where(round => !BracketLayout.IsSupportedFieldSize(round))
             .Distinct().Order().ToList();
         if (unsupported.Count > 0)
         {

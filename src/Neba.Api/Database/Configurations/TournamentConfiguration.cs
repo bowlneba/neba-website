@@ -16,6 +16,7 @@ internal sealed class TournamentConfiguration
         {
             table.HasCheckConstraint("ck_tournaments_games_per_squad", "games_per_squad IS NULL OR games_per_squad >= 1");
             table.HasCheckConstraint("ck_tournaments_squad_cut_ratio", "squad_cut_ratio IS NULL OR squad_cut_ratio >= 1");
+            table.HasCheckConstraint("ck_tournaments_finals_ratio", "finals_ratio IS NULL OR finals_ratio >= 1");
         });
 
         builder.ConfigureShadowId();
@@ -62,6 +63,13 @@ internal sealed class TournamentConfiguration
         builder.Property(tournament => tournament.SquadCutRatio)
             .HasColumnName("squad_cut_ratio")
             .HasPrecision(3, 1);
+
+        builder.Property(tournament => tournament.FinalsRatio)
+            .HasColumnName("finals_ratio")
+            .HasPrecision(3, 1);
+
+        builder.Property(tournament => tournament.FinalsFormat)
+            .HasColumnName("finals_format");
 
         builder.Property(tournament => tournament.PatternLengthCategory);
 

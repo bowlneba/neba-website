@@ -123,6 +123,22 @@ public sealed class WebsitePlacementPlaySourceTests(AppDbContextFixture fixture)
         play.Problem.ShouldNotBeNull().ShouldContain("has not reached");
     }
 
+    [Fact(DisplayName = "ReadAsync should read a field with a play-in of any size")]
+    public async Task ReadAsync_ShouldReturnFinishes_WhenThePlayInRoundIsAnOddSize()
+    {
+        // Arrange - a field of 3: seeds 2 and 3 bowl the play-in.
+        var bowlers = await AddBowlersAsync(3);
+        var tournament = await AddTournamentAsync(bowlers, [(3, 1, 2), (2, 0, 1)]);
+
+        // Act
+        var play = await ReadAsync(tournament);
+
+        // Assert
+        play.Problem.ShouldBeNull();
+        play.MatchPlay[bowlers[1]].Round.ShouldBe(2);
+        play.MatchPlay[bowlers[2]].Round.ShouldBe(3);
+    }
+
     [Theory(DisplayName = "ReadAsync should report a problem for a finals format it cannot read")]
     [InlineData(1, false, TestDisplayName = "A round that is not a count of bowlers")]
     [InlineData(2, true, TestDisplayName = "Double elimination")]

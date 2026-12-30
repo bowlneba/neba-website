@@ -10,9 +10,6 @@ namespace Neba.Api.Features.Series;
 /// <summary>Reads the Placement Round's match play and qualifying blocks from the website's own records.</summary>
 internal sealed class WebsitePlacementPlaySource(AppDbContext appDbContext) : IPlacementPlaySource
 {
-    // Rounds whose number is the count of bowlers left. Other formats say nothing about how far a bowler got.
-    private static readonly HashSet<int> EliminationRounds = [64, 56, 48, 40, 32, 24, 16, 12, 8, 6, 4, 2];
-
     public async Task<PlacementPlay> ReadAsync(
         TournamentId tournamentId, IReadOnlyCollection<BowlerId> field, CancellationToken cancellationToken)
     {
@@ -28,7 +25,8 @@ internal sealed class WebsitePlacementPlaySource(AppDbContext appDbContext) : IP
             return PlacementPlay.Unavailable("Match play has not reached the website.");
         }
 
-        if (tournament.Matches.Any(m => m.BracketSide is not null || !EliminationRounds.Contains(m.Round)))
+        // Rounds whose number is the count of bowlers left. Other formats say nothing about how far a bowler got.
+        if (tournament.Matches.Any(m => m.BracketSide is not null || !BracketLayout.IsSupportedFieldSize(m.Round)))
         {
             return PlacementPlay.Unavailable("Its finals format is not supported.");
         }

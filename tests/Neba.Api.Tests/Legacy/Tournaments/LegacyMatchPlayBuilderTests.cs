@@ -36,6 +36,10 @@ public sealed class LegacyMatchPlayBuilderTests
     [InlineData(24, TestDisplayName = "24")]
     [InlineData(40, TestDisplayName = "40")]
     [InlineData(56, TestDisplayName = "56")]
+    [InlineData(3, TestDisplayName = "3")]
+    [InlineData(33, TestDisplayName = "33")]
+    [InlineData(35, TestDisplayName = "35")]
+    [InlineData(63, TestDisplayName = "63")]
     public void Build_ShouldPlaceByesAndPlayInWinners_ForFieldSize(int field)
     {
         // Arrange
@@ -163,12 +167,26 @@ public sealed class LegacyMatchPlayBuilderTests
     public void Build_ShouldFail_WhenRoundCodeIsUnknown(int kind)
     {
         // Arrange
-        List<LegacyMatchPlayRow> rows = [Row(1, 1, 10, 200, true), Row(2, 2, 10, 190, false)];
+        List<LegacyMatchPlayRow> rows = [Row(1, 1, 65, 200, true), Row(2, 2, 65, 190, false)];
         var finalsFormat = kind == Eliminator ? Eliminator : 0;
         var type = kind == Masters ? Masters : 0;
 
         // Act
         var result = TryBuild(rows, finalsFormat, type);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.UnknownRound");
+    }
+
+    [Fact(DisplayName = "A round that is not part of the field fails")]
+    public void Build_ShouldFail_WhenARoundDoesNotBelongToTheField()
+    {
+        // Arrange
+        var rows = Bracket(33);
+        rows.Add(Row(99_999, 999, 10, 150, false));
+
+        // Act
+        var result = TryBuild(rows);
 
         // Assert
         result.FirstError.Code.ShouldBe("MatchPlaySync.UnknownRound");
@@ -190,6 +208,7 @@ public sealed class LegacyMatchPlayBuilderTests
     [Theory(DisplayName = "An eliminator round is one match and half advance")]
     [InlineData(8, new[] { 4, 2, 1 }, TestDisplayName = "8")]
     [InlineData(12, new[] { 4, 4, 2, 1 }, TestDisplayName = "12, with byes")]
+    [InlineData(35, new[] { 3, 16, 8, 4, 2, 1 }, TestDisplayName = "35, with byes")]
     public void Build_ShouldHalveEachRound_ForEliminator(int field, int[] advancing)
     {
         // Arrange
