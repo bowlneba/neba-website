@@ -408,6 +408,8 @@
   app | Neba.Api.Features.Tournaments.Domain.Tournament | end_date | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | entry_fee | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | external_registration_url | Public,
+  app | Neba.Api.Features.Tournaments.Domain.Tournament | finals_format | Public,
+  app | Neba.Api.Features.Tournaments.Domain.Tournament | finals_ratio | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | games_per_squad | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | id | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | legacy_id | Public,
