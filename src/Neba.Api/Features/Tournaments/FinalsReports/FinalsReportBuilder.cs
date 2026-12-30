@@ -161,6 +161,7 @@ internal sealed class FinalsReportBuilder(
         return new FinalsReportFile(
             FinalsRecapSheetDocument.Generate(
                 heading.TournamentName,
+                heading.Logo,
                 sheets,
                 subject.Tournament.TournamentType == TournamentType.TournamentOfChampions),
             $"{report.Segment}-{Slug(chosen.Name)}-{startDate}.pdf");

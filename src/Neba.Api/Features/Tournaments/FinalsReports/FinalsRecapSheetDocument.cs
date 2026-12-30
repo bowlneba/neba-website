@@ -1,13 +1,17 @@
+using Neba.Api.Reports;
+
 using QuestPDF;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
+using PdfImage = QuestPDF.Infrastructure.Image;
+
 namespace Neba.Api.Features.Tournaments.FinalsReports;
 
 /// <summary>
-/// The sheets two bowlers record a match on: portrait, four to a page, each with a line to cut on. They carry no report
-/// heading, since each is handed out on its own.
+/// The sheets two bowlers record a match on: portrait, four to a page, each with a line to cut on. There is no page heading:
+/// each sheet is handed out on its own, so each carries the logos.
 /// </summary>
 internal static class FinalsRecapSheetDocument
 {
@@ -17,6 +21,7 @@ internal static class FinalsRecapSheetDocument
     private const float EdgeMargin = 18;
     private const float SideMargin = 36;
     private const float SheetHeight = 189;
+    private const float LogoSize = 30;
 
     private const string HeadingFill = "#768892";
     private const string Ink = "#000000";
@@ -26,15 +31,25 @@ internal static class FinalsRecapSheetDocument
 
     static FinalsRecapSheetDocument() => Settings.License = LicenseType.Community;
 
-    public static byte[] Generate(string tournamentName, IReadOnlyList<RecapSheet> sheets, bool twoGames)
-        => Build(tournamentName, sheets, twoGames).GeneratePdf();
+    public static byte[] Generate(
+        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, bool twoGames)
+        => Build(tournamentName, tournamentLogo, sheets, twoGames).GeneratePdf();
 
     /// <summary>Lays the sheets out, four to a page.</summary>
     /// <param name="tournamentName">Printed at the top of each sheet.</param>
+    /// <param name="tournamentLogo">The tournament's logo; null when it has none.</param>
     /// <param name="sheets">One round's sheets.</param>
     /// <param name="twoGames">The Tournament of Champions bowls two games and totals them.</param>
-    internal static IDocument Build(string tournamentName, IReadOnlyList<RecapSheet> sheets, bool twoGames)
-        => Document.Create(document => document.Page(page =>
+    internal static IDocument Build(
+        string tournamentName, byte[]? tournamentLogo, IReadOnlyList<RecapSheet> sheets, bool twoGames)
+    {
+        // Loaded once, so the file holds one copy of each logo however many sheets there are.
+        // The tournament logo goes on the left and NEBA on the right; NEBA alone goes on the left.
+        var neba = PdfImage.FromBinaryData(ReportDocument.NebaLogo);
+        var left = tournamentLogo is null ? neba : PdfImage.FromBinaryData(tournamentLogo);
+        var right = tournamentLogo is null ? null : neba;
+
+        return Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.Letter);
             page.MarginVertical(EdgeMargin);
@@ -50,7 +65,7 @@ internal static class FinalsRecapSheetDocument
                     column.Item().ShowEntire().Height(SheetHeight).Layers(layers =>
                     {
                         layers.PrimaryLayer().AlignMiddle()
-                            .Element(item => Sheet(item, tournamentName, sheet, twoGames));
+                            .Element(item => Sheet(item, tournamentName, (left, right), sheet, twoGames));
 
                         if (!first)
                         {
@@ -60,8 +75,14 @@ internal static class FinalsRecapSheetDocument
                 }
             });
         }));
+    }
 
-    private static void Sheet(IContainer container, string tournamentName, RecapSheet sheet, bool twoGames)
+    private static void Sheet(
+        IContainer container,
+        string tournamentName,
+        (PdfImage Left, PdfImage? Right) logos,
+        RecapSheet sheet,
+        bool twoGames)
     {
         IReadOnlyList<string> scores = twoGames ? ["Game 1", "Game 2", "Total"] : ["Score"];
 
@@ -69,8 +90,15 @@ internal static class FinalsRecapSheetDocument
         {
             column.Item().PaddingBottom(5).Row(row =>
             {
-                row.RelativeItem().Text(tournamentName).FontSize(13.5f).Bold();
-                row.AutoItem().Text(sheet.Label).FontSize(12).Bold();
+                row.ConstantItem(LogoSize).Height(LogoSize).AlignMiddle().AlignCenter().Image(logos.Left).FitArea();
+                row.RelativeItem().PaddingLeft(8).AlignMiddle().Text(tournamentName).FontSize(13.5f).Bold();
+                row.AutoItem().AlignMiddle().Text(sheet.Label).FontSize(12).Bold();
+
+                if (logos.Right is not null)
+                {
+                    row.ConstantItem(LogoSize + 8).PaddingLeft(8).Height(LogoSize)
+                        .AlignMiddle().AlignCenter().Image(logos.Right).FitArea();
+                }
             });
 
             column.Item().Table(table =>

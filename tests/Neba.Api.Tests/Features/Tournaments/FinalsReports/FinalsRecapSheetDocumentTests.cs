@@ -1,6 +1,7 @@
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Features.Tournaments.FinalsReports;
+using Neba.Api.Reports;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 
@@ -129,11 +130,13 @@ public sealed class FinalsRecapSheetDocumentTests
     }
 
     [Theory(DisplayName = "Sheets should print four to a page")]
-    [InlineData(false, 3, 1)]
-    [InlineData(true, 16, 4)]
-    public void Build_ShouldPutFourOnAPage(bool twoGames, int count, int expected)
+    [InlineData(false, 3, 1, false)]
+    [InlineData(true, 16, 4, false)]
+    [InlineData(true, 16, 4, true)]
+    public void Build_ShouldPutFourOnAPage(bool twoGames, int count, int expected, bool hasLogo)
     {
         // Arrange
+        var logo = hasLogo ? ReportDocument.NebaLogo : null;
         var sheet = new RecapSheet(
             "Round of 32, match 16",
             new("32", "Christopher Vandermeulen-Maplethorpe Jr"),
@@ -142,7 +145,7 @@ public sealed class FinalsRecapSheetDocumentTests
 
         // Act
         var pages = FinalsRecapSheetDocument
-            .Build("Sample Tournament of Champions", [.. Enumerable.Repeat(sheet, count)], twoGames)
+            .Build("Sample Tournament of Champions", logo, [.. Enumerable.Repeat(sheet, count)], twoGames)
             .GenerateImages(new ImageGenerationSettings { RasterDpi = 36 })
             .Count();
 

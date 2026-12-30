@@ -14,7 +14,7 @@ internal static class ReportDocument
 
     public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-US");
 
-    private static readonly byte[] NebaLogo = LoadNebaLogo();
+    public static readonly byte[] NebaLogo = LoadNebaLogo();
 
     // Once per process, however the first report is made.
     static ReportDocument() => QuestPDF.Settings.License = LicenseType.Community;

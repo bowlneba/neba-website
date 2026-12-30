@@ -464,6 +464,7 @@ A squad still to bowl and a side cut with no spot have no score in the heading. 
 **Finals recap sheet content**
 
 - Tournament and round. For each bowler: seed, lane (blank), name, score (blank), two rerack boxes, initials.
+- Each sheet carries the logos, since it is cut off and handed out: the tournament logo at the upper left and NEBA at the upper right, or NEBA alone at the upper left when the tournament has no logo, as on the other reports (added 2026-12-30).
 - **Bracket:** one sheet for each match, with its match number and both bowlers, four to a page. Under them, "Winner to Lanes ____ and Loser turns in sheet", except on the final's.
 - **Tournament of Champions:** Game 1, Game 2 and Total in place of Score.
 - **Eliminator:** two bowlers to a sheet, four sheets to a page, without that line or a match number. Take each round's bowlers in seed order, two at a time (5 and 6, then 7 and 8); bowlers not yet determined come last. Every eliminator round has an even number of bowlers. #399 can pair them by lane once lanes exist.
