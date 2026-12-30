@@ -127,7 +127,7 @@ internal static class CutSheetDocument
                         {
                             bowler.Item().Row(row =>
                             {
-                                row.RelativeItem().Text(line.Name).FontSize(9.4f).ClampLines(1);
+                                row.RelativeItem().Text(line.Name).FontSize(9.4f);
                                 row.AutoItem().PaddingLeft(6).Text(line.Total).FontSize(9.4f).Bold();
                             });
 

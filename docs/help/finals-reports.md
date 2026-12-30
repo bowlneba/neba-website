@@ -8,7 +8,7 @@ Shows who made the finals, and prints the match play paperwork, from the Tournam
 | Match Play Bracket | Seeds, scores and winners on one page. An eliminator prints as a list for each round | Yes |
 | Finals Recap Sheet | One sheet for each match, with seeds and names filled in. An eliminator has one for each bowler in each round | No |
 
-Reports start with 2026 singles tournaments. Youth, doubles, trios, Masters and Invitational tournaments have none yet. Neither does the Tournament of Champions from 2027, except a bracket once match play has come over.
+Reports start with 2026 singles tournaments. Youth, doubles, trios, Masters and Invitational tournaments have none yet. Neither does the Tournament of Champions from 2027, except the bracket and recap sheets once match play has come over.
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ The top line counts entries, bowlers and finalists. Below it are a box for each 
 | Cash spots | Bowlers who cash but are not finalists |
 | First five out | The next best scores. Projected sheets only |
 | Advanced | Won a place through a roll-off |
-| In finals | In match play, but the roll-off cannot say who won the place |
+| In finals | Bowled match play. They either won the roll-off or took an open spot; the data cannot tell which |
 | Replacement | Bowled the finals in place of a finalist |
 | Did not bowl finals | Made the cut but did not bowl match play |
 
@@ -62,18 +62,19 @@ A tournament with no finals ratio on file has no at large cut. The tournament's 
 
 ## The public copies
 
-When a tournament is completed, the website saves the cut sheet and the bracket as public files. Anyone can open them from the tournament's page, under **Files**. A new import of scores or match play remakes them. Nothing is saved for a tournament that was cut short, but you can save one by hand.
+When a tournament is completed, the website saves the cut sheet and the bracket as public files. Anyone can open them from the tournament's page, under **Files**. The bracket is saved once match play has come over. A new import of scores or match play, or completing the tournament again, remakes them. Nothing is saved for a tournament that was cut short, but you can save one by hand.
 
 The **Public copy** column shows when each copy was saved. Click the date to open it.
 
-- **Save public copy** appears when a report is final and has no copy. Anyone can open what you save, so read it first.
+- **Save public copy** appears on the cut sheet or bracket of a completed or cut-short tournament, when it is Final and has no copy. Anyone can open what you save, so read it first.
 - **Remake** makes the copy again from the data as it is now.
 - "A new copy is being made" means scores or match play changed after the copy was saved. Reload the page in a minute. If the message stays, choose **Remake**.
 
-Choose **Remake** yourself after these, because they do not remake a copy:
+Nothing else remakes a copy. Choose **Remake** yourself after these:
 
 - You typed tie breaker scores into the database for a tied match. Remake the bracket.
-- You changed the side cuts. Remake the cut sheet.
+- You fixed a bowler's birth date or gender, or an entry or payment. Remake the cut sheet.
+- Anything changed on a tournament that was cut short. Its copies are never remade by themselves.
 
 The copies also show on the **Artifacts** page. There you can rename one, make it staff only or delete it. A remake keeps the name and who can see it. A deleted copy comes back at the next import of scores or match play. To keep one off the tournament's page, make it **Staff only** instead. See [Tournament Artifacts](tournament-artifacts.md).
 
@@ -82,17 +83,18 @@ The copies also show on the **Artifacts** page. There you can rename one, make i
 | What you see | What it means |
 | --- | --- |
 | "Every squad must be scored first." | Import the missing squad's scores. The cut sheet still prints as Projected |
+| "No one has entered yet." | Nothing is wrong. Import the entries or scores first |
 | "This tournament has no squad cut ratio on file." | Nothing prints without it. The website cannot set it yet, so ask a developer |
 | "Reports start with 2026 tournaments." | Older tournaments keep the sheets staff uploaded |
 | "There is no cut rule for this type of tournament." | The type has no reports yet |
-| "The 2027 rule for the Tournament of Champions is not set." | The rule is not decided. A bracket prints once match play has come over |
+| "The 2027 rule for the Tournament of Champions is not set." | The rule is not decided. The bracket and recap sheets print once match play has come over |
 | "This report is being saved. Try again." | Someone else, or the website, is saving it. Wait a moment |
 | "No sheet in this round is determined yet." | Tick **Include sheets not yet determined**, or wait for the earlier round |
 | "This tournament was cancelled, so it has no reports." | Nothing to print |
 | "Reports for team tournaments are not available yet." | Only singles tournaments have reports |
 | "The copy could not be saved. Try again." | Click the button again. If it keeps failing, print the report and upload it on the **Artifacts** page |
 
-A Discord alert says when the website could not save a copy by itself. Open **Reports** and choose **Save public copy** or **Remake**.
+A Discord alert says when the website could not save a copy by itself, and why. If it says "Match play has not come over." or "Every squad must be scored first.", import what is missing; the import saves the copy. Otherwise open **Reports** and choose **Save public copy** or **Remake**.
 
 ## Related
 

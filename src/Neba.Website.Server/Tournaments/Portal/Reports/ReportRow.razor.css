@@ -20,6 +20,7 @@ td > * + * { margin-top: 0.5rem; }
 .report-warning .material-symbols-outlined { color: var(--neba-gold-deep); }
 .report-error { color: var(--neba-accent-red); }
 .dark .report-error { color: #ff7b7c; }
+.dark a.neba-link { color: var(--neba-blue-300); }
 .dark .report-warning .material-symbols-outlined { color: var(--neba-gold); }
 
 @media (max-width: 720px) {

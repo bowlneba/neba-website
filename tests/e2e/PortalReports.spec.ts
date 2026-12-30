@@ -25,7 +25,7 @@ test('opens from the sidebar', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
   await expect(page).toHaveTitle('Reports - BowlNEBA');
-  await expect(row(page, 'Cut Sheet')).toContainText('Saved Oct 12, 2025 5:12 PM');
+  await expect(row(page, 'Cut Sheet')).toContainText('Saved Oct 12, 2026 5:12 PM');
   await expect(row(page, 'Match Play Bracket')).toContainText('Before roll call');
   await expect(row(page, 'Match Play Bracket')).toContainText('Saved once match play comes over.');
 });
@@ -65,7 +65,7 @@ test('saves a public copy', async ({ page }) => {
   await page.getByRole('button', { name: 'Save public copy of Match Play Bracket' }).click();
 
   await expect(page.getByText('Match Play Bracket saved.')).toBeVisible();
-  await expect(row(page, 'Match Play Bracket')).toContainText('Saved Oct 13, 2025 10:30 AM');
+  await expect(row(page, 'Match Play Bracket')).toContainText('Saved Oct 13, 2026 10:30 AM');
   await expect(page.getByRole('button', { name: 'Remake Match Play Bracket' })).toBeFocused();
 });
 

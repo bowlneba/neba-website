@@ -71,7 +71,7 @@ internal sealed class NotifyTiedMatchJob(
                 sql,
                 "```",
                 // The score is typed into the database by hand, so nothing marks the saved bracket out of date.
-                "If the tournament is completed, then open Reports in its portal and choose Remake for the bracket."),
+                "After you run it, if the tournament is completed, open Reports in its portal and choose Remake for the bracket."),
             new Dictionary<string, string>
             {
                 ["Tournament"] = string.Create(CultureInfo.InvariantCulture, $"{tournament.Name}, {tournament.EndDate:MMMM d, yyyy}"),

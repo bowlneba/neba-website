@@ -40,7 +40,7 @@ Click **Delete** and confirm. The file is gone for good.
 
 ## Files the website makes
 
-When a tournament is completed, the website adds its cut sheet and match play bracket here, as public files "Added ... by BowlNEBA". You can rename them, make them staff only or delete them like any other file. A new import of scores or match play remakes them and keeps your name and choice of who sees them. A deleted one comes back at the next import. See [Finals reports](finals-reports.md).
+When a tournament is completed, the website adds its cut sheet and, once match play has come over, its match play bracket here, as public files "Added ... by BowlNEBA". You can rename them, make them staff only or delete them like any other file. A new import of scores or match play, or completing the tournament again, remakes them and keeps your name and choice of who sees them. A deleted one comes back at the next import. See [Finals reports](finals-reports.md).
 
 ## What bowlers see
 

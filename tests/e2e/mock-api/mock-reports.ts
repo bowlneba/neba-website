@@ -16,18 +16,20 @@ export function mockSavingReportsTournament(projectName: string): string {
 // The reports saved since the last reset, by tournament.
 const saved = new Map<string, Set<string>>();
 
-const savedCopy = { artifactId: '01JX0000000000000000070012', savedAtUtc: '2025-10-13T14:30:00Z', outdatedAtUtc: null };
+const savedCopy = { artifactId: '01JX0000000000000000070012', savedAtUtc: '2026-10-13T14:30:00Z', outdatedAtUtc: null };
 
 const listFor = (tournamentId: string) => {
   if (tournamentId === MOCK_REPORTS_TOURNAMENT_ID) return reports();
   if (!SAVING_IDS.includes(tournamentId)) return [];
 
   const done = saved.get(tournamentId);
-  return reports().map((item) =>
-    item.report === 'bracket'
-      ? { ...item, version: 'Final', canSave: true, saveNote: undefined, savedCopy: done?.has('bracket') ? savedCopy : undefined }
-      : item,
-  );
+  // Match play has come over, so the bracket and the recap sheets are both final.
+  return reports().map((item) => {
+    if (item.report === 'bracket') {
+      return { ...item, version: 'Final', canSave: true, saveNote: undefined, savedCopy: done?.has('bracket') ? savedCopy : undefined };
+    }
+    return item.report === 'finals-recap-sheet' ? { ...item, version: 'Final' } : item;
+  });
 };
 
 interface ReportHelpers {
@@ -42,8 +44,8 @@ const reports = () => [
     description: 'Who made the finals from each squad, the side cuts and at large.',
     version: 'Final',
     warnings: ['2 bowlers have no birth date or gender on file, so they are in no side cut.'],
-    canSave: false,
-    savedCopy: { artifactId: '01JX0000000000000000070011', savedAtUtc: '2025-10-12T21:12:00Z', outdatedAtUtc: null },
+    canSave: true,
+    savedCopy: { artifactId: '01JX0000000000000000070011', savedAtUtc: '2026-10-12T21:12:00Z', outdatedAtUtc: null },
     rounds: [],
   },
   {
@@ -73,7 +75,7 @@ const reports = () => [
 /** The tournament page's facts for the reports tournament, or null. */
 export function mockReportTournament(id: string) {
   return id === MOCK_REPORTS_TOURNAMENT_ID || SAVING_IDS.includes(id)
-    ? { id, name: 'Mock Reports Singles', startDate: '2025-10-11', endDate: '2025-10-11', status: 'Completed' }
+    ? { id, name: 'Mock Reports Singles', startDate: '2026-10-10', endDate: '2026-10-10', status: 'Completed' }
     : null;
 }
 
