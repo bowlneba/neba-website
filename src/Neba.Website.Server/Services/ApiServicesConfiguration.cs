@@ -27,6 +27,7 @@ using Neba.Api.Contracts.Stats;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
+using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.Website.Server.Account.Session;
 
 using Refit;
@@ -181,6 +182,16 @@ internal static class ApiServicesConfiguration
                 // Circuit breaker sampling duration must be at least double the attempt timeout.
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(200);
                 // A resent add could save the same uploaded file twice.
+                DisableUnsafeRetries(options);
+            });
+            services.RegisterApiEndpoint<ITournamentReportsApi>(resilience: options =>
+            {
+                // Saving a copy makes a PDF and uploads it before it answers, and may wait on another save.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(70);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
+                // A save that timed out may still be running.
                 DisableUnsafeRetries(options);
             });
             services.RegisterApiEndpoint<IBowlersApi>(resilience: DisableUnsafeRetries);

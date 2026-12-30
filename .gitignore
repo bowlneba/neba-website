@@ -445,6 +445,8 @@ test-results/
 reports/
 # Printed report code, which the rule above would catch on a case-insensitive disk
 !src/Neba.Api/Reports/
+!src/Neba.Website.Server/Tournaments/Portal/Reports/
+!tests/Neba.Website.Tests/Tournaments/Portal/Reports/
 # Written by the pull-request-prep and write-pr skills
 pr-review.md
 pr-description.md

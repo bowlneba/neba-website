@@ -773,7 +773,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **26a. Warn on the Portal Overview when there is no finals ratio**
   - A flag on the tournament detail response (`MissingFinalsRatio`, false when left out, so the e2e mock is unchanged), `OverviewChecklist` and their tests. Shown when the tournament has a cut rule, is not cancelled and has no finals ratio.
   - Staff should know before the day that there will be no at-large cut.
-- [ ] **27. Open a finals report from the website**
+- [x] **27. Open a finals report from the website**
   - `P/Reports/FinalsReportEndpoint.cs`, `Program.cs`, `Services/ApiServicesConfiguration.cs`, `FinalsReportEndpointTests`, and the policy constant in `P/TournamentAreas.cs`
   - The address exists before a page links to it.
 - [ ] **28. Replace the sample Finals and Reports pages with the Reports page**
