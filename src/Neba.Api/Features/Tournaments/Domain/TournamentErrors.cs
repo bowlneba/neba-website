@@ -294,6 +294,15 @@ internal static class TournamentErrors
     public static Error NoFinalsCutRule
         => Error.Conflict("Tournament.NoFinalsCutRule", "There is no cut rule for this type of tournament.");
 
+    public static Error SquadsStillToScore
+        => Error.Conflict("Tournament.SquadsStillToScore", "Every squad must be scored first.");
+
+    public static Error FinalsRoundNotFound
+        => Error.Conflict("Tournament.FinalsRoundNotFound", "That round is not in these finals.");
+
+    public static Error NoRecapSheetDetermined
+        => Error.Conflict("Tournament.NoRecapSheetDetermined", "No sheet in this round is determined yet.");
+
     public static Error ChampionsFinalsRuleNotSet
         => Error.Conflict(
             "Tournament.ChampionsFinalsRuleNotSet", "The 2027 rule for the Tournament of Champions is not set.");

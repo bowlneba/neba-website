@@ -733,8 +733,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - `T/FinalsReports/EliminatorDocument.cs`, `EliminatorContent.cs`, `EliminatorRounds.cs` (shared with the recap sheets)
 - [x] **14. Draw the finals recap sheets**
   - `T/FinalsReports/FinalsRecapSheetDocument.cs`, `FinalsRecapContent.cs` (which sheets each round has)
-- [ ] **15. Decide which finals reports can print**
-  - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`
+- [x] **15. Decide which finals reports can print**
+  - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`, `TournamentErrors.cs`, `QualifyingFieldReader.cs` (reads the finals format)
   - The page, the print address and the save job must agree on the version and the reason.
 - [ ] **16. Add the Print Finals Reports permission**
   - `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`, `PermissionsTests`, `SecurityRoleSeederTests`

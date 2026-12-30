@@ -18,7 +18,8 @@ internal sealed record QualifyingTournament(
     short? GamesPerSquad,
     decimal? SquadCutRatio,
     decimal? FinalsRatio,
-    IReadOnlyList<QualifyingSquad> Squads);
+    IReadOnlyList<QualifyingSquad> Squads,
+    FinalsFormat? FinalsFormat = null);
 
 internal sealed record QualifyingSquad(SquadId Id, DateTimeOffset BowlingDateTimeUtc);
 
@@ -50,6 +51,7 @@ internal sealed class QualifyingFieldReader(AppDbContext appDbContext)
                 t.GamesPerSquad,
                 t.SquadCutRatio,
                 t.FinalsRatio,
+                t.FinalsFormat,
                 Squads = t.Squads.Select(s => new { s.Id, s.BowlingDateTimeUtc }).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -68,7 +70,8 @@ internal sealed class QualifyingFieldReader(AppDbContext appDbContext)
                     .. tournament.Squads
                         .OrderBy(s => s.BowlingDateTimeUtc)
                         .Select(s => new QualifyingSquad(s.Id, s.BowlingDateTimeUtc))
-                ]);
+                ],
+                tournament.FinalsFormat);
     }
 
     public async Task<QualifyingField> ReadFieldAsync(

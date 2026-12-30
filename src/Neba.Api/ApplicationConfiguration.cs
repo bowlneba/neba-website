@@ -3,6 +3,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.HallOfFame;
 using Neba.Api.Features.Stats.GetSeasonStats;
 using Neba.Api.Features.Tournaments;
+using Neba.Api.Features.Tournaments.FinalsReports;
 using Neba.Api.Messaging;
 using Neba.Api.Security.Password;
 
@@ -43,6 +44,7 @@ public static class ApplicationConfiguration
             services.AddScoped<ReportHeadingReader>();
             services.AddScoped<FinalsCutReader>();
             services.AddScoped<FinalsMatchPlayReader>();
+            services.AddScoped<FinalsReportBuilder>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }
