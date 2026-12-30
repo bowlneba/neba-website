@@ -5,6 +5,14 @@ namespace Neba.Api.Contracts.Tournaments.TournamentReports;
 /// <summary>A tournament's finals reports. All for staff.</summary>
 public interface ITournamentReportsApi
 {
+    /// <summary>Gets each finals report's state and saved copy.</summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/reports")]
+    Task<IApiResponse<CollectionResponse<TournamentReportResponse>>> ListFinalsReportsAsync(
+        string tournamentId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Gets one finals report as a PDF.</summary>
     /// <param name="tournamentId">The tournament's ID.</param>
     /// <param name="report">The report: cut-sheet, bracket or finals-recap-sheet.</param>

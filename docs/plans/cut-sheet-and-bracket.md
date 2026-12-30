@@ -743,7 +743,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **18. Record which artifact is a saved report**
   - `T/Domain/TournamentArtifact.cs`, `TournamentArtifactConfiguration.cs`, the migration and its test, `TournamentArtifactFactory`
   - A remade copy must replace the old one, and the database allows only one of each.
-- [ ] **19. Add an endpoint that lists the finals reports**
+- [x] **19. Add an endpoint that lists the finals reports**
   - `T/ListFinalsReports/`, `ITournamentReportsApi`, `TournamentReportResponse`, `ReportRoundResponse`, `SavedReportResponse` and their factories. Includes the privacy test on the response.
   - After commit 18, because the list says when each copy was saved.
 - [ ] **20. Save a finals report as a public artifact**

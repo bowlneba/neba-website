@@ -1,0 +1,31 @@
+﻿{
+  Items: [
+    {
+      Report: cut-sheet,
+      Name: Cut Sheet,
+      Description: Who made the finals from each squad, the side cuts and at large.,
+      Version: Final,
+      CanSave: false,
+      SavedCopy: {
+        ArtifactId: 01K0PR9YK62AM3N4B5YYJ4K9HN,
+        SavedAtUtc: DateTimeOffset_1
+      }
+    },
+    {
+      Report: finals-recap-sheet,
+      Name: Finals Recap Sheet,
+      Description: Who made the finals from each squad, the side cuts and at large.,
+      Version: Final,
+      CanSave: false,
+      Rounds: [
+        {
+          Size: 32,
+          Name: Round of 32,
+          SheetCount: 16,
+          UndeterminedCount: 3
+        }
+      ]
+    }
+  ],
+  TotalItems: 2
+}
