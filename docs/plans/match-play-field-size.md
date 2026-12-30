@@ -336,7 +336,7 @@ In this order. Each commit builds, passes its own tests and holds the tests for 
 - [x] **1. Add the plan for any match play field size**
   - `docs/plans/match-play-field-size.md`
   - So the work has its source in the branch.
-- [ ] **2. Accept any match play field from 2 to 64**
+- [x] **2. Accept any match play field from 2 to 64**
   - `BracketLayout.cs`, `BracketLayoutTests.cs`, `LegacyMatchPlayBuilderTests.cs`
   - The sync refused a 33-bowler final.
 - [ ] **3. Count any play-in round in Series placement**

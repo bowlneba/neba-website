@@ -25,6 +25,8 @@ public sealed class BracketLayoutTests
     [InlineData(6, new[] { 4, 5, 3, 6 }, TestDisplayName = "Field of 6")]
     [InlineData(8, new[] { 1, 8, 4, 5, 2, 7, 3, 6 }, TestDisplayName = "Field of 8")]
     [InlineData(12, new[] { 8, 9, 5, 12, 7, 10, 6, 11 }, TestDisplayName = "Field of 12")]
+    [InlineData(33, new[] { 32, 33 }, TestDisplayName = "Field of 33")]
+    [InlineData(35, new[] { 32, 33, 31, 34, 30, 35 }, TestDisplayName = "Field of 35")]
     public void OpeningPairs_ShouldSkipByes_ForFieldSize(int fieldSize, int[] expected)
     {
         // Arrange & Act
@@ -39,6 +41,8 @@ public sealed class BracketLayoutTests
     [InlineData(6, new[] { 6, 4, 2 }, TestDisplayName = "Field of 6")]
     [InlineData(16, new[] { 16, 8, 4, 2 }, TestDisplayName = "Field of 16")]
     [InlineData(40, new[] { 40, 32, 16, 8, 4, 2 }, TestDisplayName = "Field of 40")]
+    [InlineData(33, new[] { 33, 32, 16, 8, 4, 2 }, TestDisplayName = "Field of 33")]
+    [InlineData(63, new[] { 63, 32, 16, 8, 4, 2 }, TestDisplayName = "Field of 63")]
     public void Rounds_ShouldFollowPlayInsWithFullRounds(int fieldSize, int[] expected)
     {
         // Arrange & Act
@@ -53,6 +57,9 @@ public sealed class BracketLayoutTests
     [InlineData(8, 12, 8, TestDisplayName = "First full round of 12")]
     [InlineData(56, 56, 48, TestDisplayName = "Play-ins of 56")]
     [InlineData(16, 16, 16, TestDisplayName = "Opening round of 16")]
+    [InlineData(33, 33, 2, TestDisplayName = "Play-ins of 33")]
+    [InlineData(35, 35, 6, TestDisplayName = "Play-ins of 35")]
+    [InlineData(63, 63, 62, TestDisplayName = "Play-ins of 63")]
     public void BowlersInRound_ShouldCountOnlyPlayIns_ForOpeningRound(int round, int fieldSize, int expected)
     {
         // Arrange & Act
@@ -70,6 +77,9 @@ public sealed class BracketLayoutTests
     [InlineData(48, 16, TestDisplayName = "48")]
     [InlineData(56, 8, TestDisplayName = "56")]
     [InlineData(64, 0, TestDisplayName = "64")]
+    [InlineData(33, 31, TestDisplayName = "33")]
+    [InlineData(35, 29, TestDisplayName = "35")]
+    [InlineData(63, 1, TestDisplayName = "63")]
     public void ByeCount_ShouldMatchSoftwareRules(int fieldSize, int expected)
     {
         // Arrange & Act
@@ -79,12 +89,16 @@ public sealed class BracketLayoutTests
         byes.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "IsSupportedFieldSize accepts only the Software's field sizes")]
+    [Theory(DisplayName = "IsSupportedFieldSize accepts any field from 2 to 64")]
+    [InlineData(-101, false, TestDisplayName = "Masters losers code")]
+    [InlineData(1, false, TestDisplayName = "1")]
     [InlineData(2, true, TestDisplayName = "2")]
-    [InlineData(10, false, TestDisplayName = "10")]
+    [InlineData(3, true, TestDisplayName = "3")]
+    [InlineData(35, true, TestDisplayName = "35")]
     [InlineData(64, true, TestDisplayName = "64")]
-    [InlineData(128, false, TestDisplayName = "128")]
-    public void IsSupportedFieldSize_ShouldMatchKnownSizes(int fieldSize, bool expected)
+    [InlineData(65, false, TestDisplayName = "65")]
+    [InlineData(101, false, TestDisplayName = "Masters winners code")]
+    public void IsSupportedFieldSize_ShouldAcceptTwoToSixtyFour(int fieldSize, bool expected)
     {
         // Arrange & Act
         var supported = BracketLayout.IsSupportedFieldSize(fieldSize);

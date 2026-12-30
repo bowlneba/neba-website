@@ -4,9 +4,11 @@ namespace Neba.Api.Features.Tournaments.Domain;
 /// <summary>The shape of a single elimination field.</summary>
 internal static class BracketLayout
 {
-    private static readonly int[] FieldSizes = [2, 4, 6, 8, 12, 16, 24, 32, 40, 48, 56, 64];
+    private const int SmallestField = 2;
+    private const int LargestField = 64;
 
-    public static bool IsSupportedFieldSize(int fieldSize) => FieldSizes.Contains(fieldSize);
+    /// <summary>Also tells a round code that counts the bowlers left from the Masters and round robin codes.</summary>
+    public static bool IsSupportedFieldSize(int fieldSize) => fieldSize is >= SmallestField and <= LargestField;
 
     public static bool HasPlayIns(int fieldSize) => !BitOperations.IsPow2(fieldSize);
 
