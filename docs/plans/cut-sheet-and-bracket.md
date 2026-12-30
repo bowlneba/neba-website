@@ -724,8 +724,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - The new reports use the header the squad score sheet has. That sheet prints as before.
 - [x] **10. Draw the cut sheet**
   - `T/FinalsReports/CutSheetDocument.cs`, `CutSheetContent.cs` (every word on the sheet, so tests can read it), `ReportText.cs`
-- [ ] **11. Place a bracket of any size on one page**
-  - `T/FinalsReports/BracketDrawing.cs`
+- [x] **11. Place a bracket of any size on one page**
+  - `T/FinalsReports/BracketDrawing.cs`, `LatoMetrics.cs` (text widths, since QuestPDF cannot be asked)
   - Positions are plain numbers, so every size from 2 to 64 is tested without a PDF.
 - [ ] **12. Draw the match play bracket**
   - `T/FinalsReports/BracketDocument.cs`
