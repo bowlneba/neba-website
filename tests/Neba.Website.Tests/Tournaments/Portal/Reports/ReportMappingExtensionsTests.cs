@@ -70,4 +70,22 @@ public sealed class ReportMappingExtensionsTests
         copy.OutdatedText.ShouldBe(
             "Scores or match play changed Jul 11, 7:02 PM. A new copy is being made. If this message stays, choose Remake.");
     }
+
+    [Theory(DisplayName = "A round should count its sheets and those still waiting on a name")]
+    [InlineData(1, 0, "1 sheet", false, false, TestDisplayName = "One sheet, all named")]
+    [InlineData(16, 3, "16 sheets, 3 not yet determined", true, false, TestDisplayName = "Some waiting")]
+    [InlineData(2, 2, "2 sheets, 2 not yet determined", true, true, TestDisplayName = "All waiting")]
+    public void ToViewModel_ShouldCountTheSheets(int sheets, int undetermined, string text, bool has, bool all)
+    {
+        // Arrange
+        var response = ReportRoundResponseFactory.Create(sheetCount: sheets, undeterminedCount: undetermined);
+
+        // Act
+        var round = response.ToViewModel();
+
+        // Assert
+        round.CountText.ShouldBe(text);
+        round.HasUndetermined.ShouldBe(has);
+        round.IsAllUndetermined.ShouldBe(all);
+    }
 }

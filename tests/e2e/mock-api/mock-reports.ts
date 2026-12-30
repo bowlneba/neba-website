@@ -63,7 +63,10 @@ const reports = () => [
     version: 'BeforeRollCall',
     warnings: [],
     canSave: false,
-    rounds: [{ size: 16, name: 'Round of 16', sheetCount: 8, undeterminedCount: 0 }],
+    rounds: [
+      { size: 16, name: 'Round of 16', sheetCount: 8, undeterminedCount: 0 },
+      { size: 8, name: 'Round of 8', sheetCount: 4, undeterminedCount: 4 },
+    ],
   },
 ];
 

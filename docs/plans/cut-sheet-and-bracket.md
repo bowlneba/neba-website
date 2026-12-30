@@ -780,7 +780,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - Lists, prints, and shows saved copies. No save button or round list yet: the recap sheet prints its first round.
 - [x] **29. Save and remake a public copy from the Reports page**
   - `ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `mock-reports.ts`, `PortalReports.spec.ts`
-- [ ] **30. Choose the round of finals recap sheets to print**
+- [x] **30. Choose the round of finals recap sheets to print**
   - The same files as commit 29
 - [ ] **31. Tell webmasters to remake the bracket after a roll-off score**
   - `Legacy/Tournaments/NotifyTiedMatch.cs`, `NotifyTiedMatchTests`

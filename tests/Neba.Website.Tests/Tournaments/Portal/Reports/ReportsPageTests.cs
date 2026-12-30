@@ -287,6 +287,40 @@ public sealed class ReportsPageTests : IDisposable
         cut.Find("button").HasAttribute("disabled").ShouldBeFalse();
     }
 
+    [Fact(DisplayName = "The round list and the box should set what the print link asks for")]
+    public void Recap_ShouldFollowTheRoundAndTheBox()
+    {
+        // Arrange
+        _answer = () => Reports(TournamentReportResponseFactory.Create("finals-recap-sheet", "Finals Recap Sheet", rounds:
+        [
+            ReportRoundResponseFactory.Create(16, "Round of 16", sheetCount: 8, undeterminedCount: 0),
+            ReportRoundResponseFactory.Create(8, "Round of 8", sheetCount: 4, undeterminedCount: 1),
+            ReportRoundResponseFactory.Create(4, "Round of 4", sheetCount: 2, undeterminedCount: 2)
+        ]));
+        const string print = $"/tournaments/{Id}/portal/reports/finals-recap-sheet/print";
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find("a[target='_blank']").GetAttribute("href").ShouldBe(print + "?round=16");
+        cut.Find("[role='status']").TextContent.ShouldBe("8 sheets");
+        cut.FindAll("input[type='checkbox']").ShouldBeEmpty();
+
+        cut.Find("select").Change("8");
+        cut.Find("[role='status']").TextContent.ShouldBe("4 sheets, 1 not yet determined");
+        cut.Find("input[type='checkbox']").HasAttribute("checked").ShouldBeTrue();
+        cut.Find("input[type='checkbox']").Change(false);
+        cut.Find("a[target='_blank']").GetAttribute("href").ShouldBe(print + "?round=8&includeUndetermined=false");
+        cut.Find("a[target='_blank']").TextContent.ShouldContain("Finals Recap Sheet, Round of 8, opens in a new tab");
+
+        cut.Find("select").Change("4");
+        cut.Find("input[type='checkbox']").HasAttribute("checked").ShouldBeTrue();
+        cut.Find("input[type='checkbox']").Change(false);
+        cut.FindAll("a[target='_blank']").ShouldBeEmpty();
+        cut.Markup.ShouldContain("No sheet in this round is determined yet.");
+    }
+
     private IApiResponse<CollectionResponse<TournamentReportResponse>> Reports(params TournamentReportResponse[] reports)
         => _responses.Ok(new CollectionResponse<TournamentReportResponse> { Items = reports });
 

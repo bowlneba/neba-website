@@ -29,6 +29,28 @@ public sealed record ReportViewModel
 
     /// <summary>The saved public copy, or null when there is none.</summary>
     public SavedCopyViewModel? SavedCopy { get; init; }
+
+    /// <summary>The rounds that can be printed one at a time; empty for a report that prints whole.</summary>
+    public required IReadOnlyList<ReportRoundViewModel> Rounds { get; init; }
+}
+
+/// <summary>One round of recap sheets.</summary>
+public sealed record ReportRoundViewModel
+{
+    /// <summary>The number that asks for this round.</summary>
+    public required int Size { get; init; }
+
+    /// <summary>For example "Round of 16".</summary>
+    public required string Name { get; init; }
+
+    /// <summary>For example "16 sheets, 3 not yet determined".</summary>
+    public required string CountText { get; init; }
+
+    /// <summary>Whether any sheet still waits on a name.</summary>
+    public required bool HasUndetermined { get; init; }
+
+    /// <summary>Whether every sheet still waits on a name.</summary>
+    public required bool IsAllUndetermined { get; init; }
 }
 
 /// <summary>A saved public copy, as the page words it.</summary>

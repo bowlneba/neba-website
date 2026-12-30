@@ -42,6 +42,20 @@ test('prints a report in a new tab', async ({ page }) => {
   expect(answer.headers()['content-type']).toContain('application/pdf');
 });
 
+test('chooses the round of recap sheets to print', async ({ page }) => {
+  await signIn(page, PERMISSION);
+  await gotoInteractive(page, PAGE);
+  const recap = row(page, 'Finals Recap Sheet');
+
+  await recap.getByRole('combobox', { name: 'Round' }).selectOption({ label: 'Round of 8' });
+  await expect(recap.getByRole('status')).toHaveText('4 sheets, 4 not yet determined');
+  await expect(recap.getByRole('link', { name: /Round of 8/ })).toHaveAttribute('href', /round=8$/);
+
+  await recap.getByRole('checkbox', { name: 'Include sheets not yet determined' }).uncheck();
+  await expect(recap.getByRole('link')).toHaveCount(0);
+  await expect(recap).toContainText('No sheet in this round is determined yet.');
+});
+
 test('saves a public copy', async ({ page }) => {
   const id = mockSavingReportsTournament(test.info().project.name);
   await page.request.post(`http://localhost:5151/__mock/reports/reset?id=${id}`);

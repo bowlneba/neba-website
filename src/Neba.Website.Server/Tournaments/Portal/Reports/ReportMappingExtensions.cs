@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using Humanizer;
+
 using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.Website.Server.Time;
 
@@ -20,8 +22,28 @@ internal static class ReportMappingExtensions
                 Warnings = response.Warnings,
                 CanSave = response.CanSave,
                 SaveNote = response.SaveNote,
-                SavedCopy = response.SavedCopy?.ToViewModel()
+                SavedCopy = response.SavedCopy?.ToViewModel(),
+                Rounds = [.. response.Rounds.Select(round => round.ToViewModel())]
             };
+    }
+
+    extension(ReportRoundResponse round)
+    {
+        public ReportRoundViewModel ToViewModel()
+        {
+            var count = "sheet".ToQuantity(round.SheetCount, formatProvider: DisplayCulture.English);
+
+            return new()
+            {
+                Size = round.Size,
+                Name = round.Name,
+                CountText = round.UndeterminedCount == 0
+                    ? count
+                    : $"{count}, {round.UndeterminedCount.ToString(CultureInfo.InvariantCulture)} not yet determined",
+                HasUndetermined = round.UndeterminedCount > 0,
+                IsAllUndetermined = round.UndeterminedCount == round.SheetCount
+            };
+        }
     }
 
     extension(SavedReportResponse saved)

@@ -5,6 +5,11 @@ p { margin: 0; }
 td > * + * { margin-top: 0.5rem; }
 .report-name { font: 700 1.05rem var(--neba-font-display); }
 .report-holds, .report-note { font-size: 0.875rem; color: var(--neba-text-muted); }
+.report-rounds { display: grid; justify-items: start; gap: 0.5rem; }
+.report-rounds > label[for] { margin-bottom: -0.3rem; font-size: 0.875rem; font-weight: 600; }
+.report-rounds select { width: auto; min-width: 11rem; }
+.report-tick { display: flex; align-items: center; gap: 0.5rem; }
+.report-tick input { width: 1.1rem; height: 1.1rem; margin: 0; }
 .report-now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .report-now a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; }
 .report-now a .material-symbols-outlined { font-size: 1.125rem; }
