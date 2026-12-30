@@ -4,6 +4,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.SaveFinalsReports;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 
@@ -89,6 +90,34 @@ public sealed class DomainEventSerializationTests
 
         // Assert
         result.ShouldBe(domainEvent);
+        result.TournamentId.ShouldNotBe(TournamentId.Empty);
+    }
+
+    [Fact(DisplayName = "FinalsReportsOutdated should round-trip through Hangfire serialization")]
+    public void FinalsReportsOutdated_ShouldRoundTrip()
+    {
+        // Arrange
+        var domainEvent = new FinalsReportsOutdated { TournamentId = TournamentId.New() };
+
+        // Act
+        var result = RoundTrip(domainEvent);
+
+        // Assert
+        result.ShouldBe(domainEvent);
+        result.TournamentId.ShouldNotBe(TournamentId.Empty);
+    }
+
+    [Fact(DisplayName = "SaveFinalsReportJob should round-trip through Hangfire serialization")]
+    public void SaveFinalsReportJob_ShouldRoundTrip()
+    {
+        // Arrange
+        var job = new SaveFinalsReportJob { TournamentId = TournamentId.New(), Report = "cut-sheet" };
+
+        // Act
+        var result = RoundTrip(job);
+
+        // Assert
+        result.ShouldBe(job);
         result.TournamentId.ShouldNotBe(TournamentId.Empty);
     }
 

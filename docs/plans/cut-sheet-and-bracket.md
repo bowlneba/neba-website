@@ -752,7 +752,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
   - One writer for staff and for the job, so two saves cannot leave two copies.
 - [x] **21. Add an endpoint that saves a finals report**
   - `T/SaveFinalsReport/`, `ITournamentReportsApi`
-- [ ] **22. Save the finals reports in the background**
+- [x] **22. Save the finals reports in the background**
   - `T/Domain/FinalsReportsOutdated.cs`, `T/SaveFinalsReports/`, `DomainEventSerializationTests`. Includes the privacy test on logs and alerts.
   - The handler goes in before anything raises the event.
 - [ ] **23. Save the finals reports when a tournament is completed**
