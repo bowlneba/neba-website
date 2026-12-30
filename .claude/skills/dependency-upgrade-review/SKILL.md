@@ -19,7 +19,7 @@ The user wants to know, for one or more dependencies with a new major version av
    - Current: `grep <PackageName> Directory.Packages.props` (or the relevant `package.json`).
    - Latest: query the registry directly rather than trusting search-engine summaries, which are often stale —
      - NuGet: `curl -s "https://api.nuget.org/v3-flatcontainer/<package-id-lowercase>/index.json"` and take the last entry in `versions` (skip prerelease/beta suffixes unless the user wants preview versions). This list includes releases less than 5 days old: do not recommend one (publish dates are in `https://api.nuget.org/v3/registration5-gz-semver2/<package-id-lowercase>/index.json`, gzip-compressed).
-     - npm: `npm view <package> versions --json` (take the last stable entry).
+     - npm: `npm view <package> versions --json` (take the last stable entry). `npm view` ignores the 5-day `min-release-age` in `.npmrc` (`npm outdated` and `npm install` honour it): do not recommend a newer release (publish dates are in `npm view <package> time --json`).
 
 3. **Research the release notes for every major version between current and latest** (not just the newest — a jump from 6→7 might skip an intermediate breaking change if 6.x had multiple majors released). Prefer, in order:
    - The project's GitHub releases: `gh api repos/<owner>/<repo>/releases --jq '.[] | select(.tag_name | test("<version-pattern>")) | {tag: .tag_name, body: .body}'`
