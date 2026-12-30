@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Reports;
 
 namespace Neba.Api.Features.Tournaments.FinalsReports;
@@ -47,4 +48,30 @@ internal static class ReportText
         => string.Create(Culture, $"{count} {(count == 1 ? singular : plural ?? singular + "s")}");
 
     public static string Number(int number) => number.ToString(Culture);
+
+    /// <summary>A match score as it prints: "235", "235-40" for a tie, "Forfeit", or nothing.</summary>
+    public static string MatchScore(FinalsMatchCompetitor? result, bool tied)
+    {
+        if (result is null)
+        {
+            return string.Empty;
+        }
+
+        if (result.Forfeited)
+        {
+            return "Forfeit";
+        }
+
+        if (result.Total is not { } total)
+        {
+            return string.Empty;
+        }
+
+        return tied && result.TieBreakerScore is { } rollOff
+            ? Number(total) + "-" + Number(rollOff)
+            : Number(total);
+    }
+
+    public static string RollOffKey(int score, int rollOff)
+        => string.Create(Culture, $"{score}-{rollOff} means a score of {score} and {rollOff} in the roll-off");
 }
