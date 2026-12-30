@@ -722,8 +722,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **9. Share the report heading and allow landscape reports**
   - `T/ReportHeadingReader.cs`, `PrintSquadScoresQueryHandler`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `ApplicationConfiguration.cs`
   - The new reports use the header the squad score sheet has. That sheet prints as before.
-- [ ] **10. Draw the cut sheet**
-  - `T/FinalsReports/CutSheetDocument.cs`
+- [x] **10. Draw the cut sheet**
+  - `T/FinalsReports/CutSheetDocument.cs`, `CutSheetContent.cs` (every word on the sheet, so tests can read it), `ReportText.cs`
 - [ ] **11. Place a bracket of any size on one page**
   - `T/FinalsReports/BracketDrawing.cs`
   - Positions are plain numbers, so every size from 2 to 64 is tested without a PDF.

@@ -1,0 +1,50 @@
+using System.Globalization;
+
+using Neba.Api.Reports;
+
+namespace Neba.Api.Features.Tournaments.FinalsReports;
+
+/// <summary>The words and dates the finals reports share.</summary>
+internal static class ReportText
+{
+    private static CultureInfo Culture => ReportDocument.Culture;
+
+    /// <summary>"July 11, 2026", "July 10-11, 2027" or "June 30-July 1, 2027".</summary>
+    public static string Dates(DateOnly start, DateOnly end)
+    {
+        if (start == end)
+        {
+            return start.ToString("MMMM d, yyyy", Culture);
+        }
+
+        if (start.Year != end.Year)
+        {
+            return start.ToString("MMMM d, yyyy", Culture) + "-" + end.ToString("MMMM d, yyyy", Culture);
+        }
+
+        return start.Month == end.Month
+            ? string.Create(Culture, $"{start:MMMM d}-{end.Day}, {end.Year}")
+            : string.Create(Culture, $"{start:MMMM d}-{end:MMMM d}, {end.Year}");
+    }
+
+    /// <summary>The line under the tournament's name.</summary>
+    public static string Subtitle(TournamentReportHeading heading, string report)
+    {
+        string?[] parts = [heading.BowlingCenterName, Dates(heading.StartDate, heading.EndDate), report];
+
+        return string.Join(", ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+
+    /// <summary>"Saturday 9 AM".</summary>
+    public static string SquadName(DateTimeOffset starts)
+        => starts.ToString(starts.Minute == 0 ? "dddd h tt" : "dddd h:mm tt", Culture);
+
+    /// <summary>"Sat 9 AM", as beside a name.</summary>
+    public static string ShortSquadName(DateTimeOffset starts)
+        => starts.ToString(starts.Minute == 0 ? "ddd h tt" : "ddd h:mm tt", Culture);
+
+    public static string Count(int count, string singular, string? plural = null)
+        => string.Create(Culture, $"{count} {(count == 1 ? singular : plural ?? singular + "s")}");
+
+    public static string Number(int number) => number.ToString(Culture);
+}
