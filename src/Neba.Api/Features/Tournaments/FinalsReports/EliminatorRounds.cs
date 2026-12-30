@@ -39,12 +39,8 @@ internal sealed record EliminatorRounds(
             .Where(x => x.entrant.Bowler is not null)
             .ToDictionary(x => x.entrant.Bowler!.Value, x => x.index);
         var codes = BracketLayout.Rounds(field);
-        var first = matchPlay.Matches.FirstOrDefault(m => m.Round == field);
         var byeCount = BracketLayout.HasPlayIns(field) ? field - BracketLayout.BowlersInRound(field, field) : 0;
-
-        IReadOnlyList<FinalsEntrant> byes = first is null
-            ? [.. entrants.Take(byeCount)]
-            : [.. entrants.Where(e => !first.Competitors.Any(c => c.BowlerId == e.Bowler))];
+        var byes = FindByes(entrants, matchPlay.Matches.FirstOrDefault(m => m.Round == field), byeCount);
 
         var rounds = new List<EliminatorRound>();
         List<FinalsEntrant> advanced = [];
@@ -52,12 +48,7 @@ internal sealed record EliminatorRounds(
         for (var i = 0; i < codes.Count; i++)
         {
             var code = codes[i];
-            var name = "Final";
-            if (i < codes.Count - 1)
-            {
-                name = "Round " + ReportText.Number(i + 1);
-            }
-
+            var name = i < codes.Count - 1 ? "Round " + ReportText.Number(i + 1) : "Final";
             var bowlers = BracketLayout.BowlersInRound(code, field);
             var saved = matchPlay.Matches.FirstOrDefault(m => m.Round == code);
 
@@ -74,8 +65,29 @@ internal sealed record EliminatorRounds(
                 continue;
             }
 
-            var tied = saved.Tied;
-            var places = saved.Competitors
+            var places = Places(saved, entrants, order);
+            rounds.Add(new(name, code, bowlers, true, places));
+            advanced = [.. places.Where(p => p.Result!.Won).Select(p => p.Entrant!)];
+        }
+
+        return new(rounds, byes, order);
+    }
+
+    private static IReadOnlyList<FinalsEntrant> FindByes(
+        IReadOnlyList<FinalsEntrant> entrants, FinalsMatch? first, int byeCount)
+        => first is null
+            ? [.. entrants.Take(byeCount)]
+            : [.. entrants.Where(e => !first.Competitors.Any(c => c.BowlerId == e.Bowler))];
+
+    // A saved round in score order.
+    private static List<BracketPlace> Places(
+        FinalsMatch saved, IReadOnlyList<FinalsEntrant> entrants, Dictionary<Ulid, int> order)
+    {
+        var tied = saved.Tied;
+
+        return
+        [
+            .. saved.Competitors
                 .OrderByDescending(c => c.Won)
                 .ThenByDescending(c => c.Total ?? -1)
                 .ThenByDescending(c => c.TieBreakerScore ?? -1)
@@ -83,13 +95,7 @@ internal sealed record EliminatorRounds(
                 .Select(c => new BracketPlace(
                     order.TryGetValue(c.BowlerId, out var at) ? entrants[at] : null, c, tied.Contains(c.BowlerId)))
                 .Where(place => place.Entrant is not null)
-                .ToList();
-
-            rounds.Add(new(name, code, bowlers, true, places));
-            advanced = [.. places.Where(p => p.Result!.Won).Select(p => p.Entrant!)];
-        }
-
-        return new(rounds, byes, order);
+        ];
     }
 
     private static int Position(FinalsEntrant entrant, Dictionary<Ulid, int> order)

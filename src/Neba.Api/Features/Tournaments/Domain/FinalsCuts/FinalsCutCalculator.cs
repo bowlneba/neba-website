@@ -58,13 +58,14 @@ internal static class FinalsCutCalculator
         public Dictionary<int, int> TakenIn { get; } = [];
     }
 
-    private sealed class Run
+    private sealed class Run(FinalsCutRules rules, FinalsCutField field)
     {
-        private readonly FinalsCutRules _rules;
-        private readonly FinalsCutField _field;
-        private readonly List<FinalsCutSquad> _squads;
-        private readonly Dictionary<Ulid, int> _nameIndex;
-        private readonly List<Pool> _pools;
+        private readonly FinalsCutRules _rules = rules;
+        private readonly FinalsCutField _field = field;
+        private readonly List<FinalsCutSquad> _squads = [.. field.Squads.Where(squad => squad.Entries.Count > 0)];
+        private readonly Dictionary<Ulid, int> _nameIndex =
+            field.NameOrder.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+        private readonly List<Pool> _pools = [.. field.PoolRatios.Select(ratio => new Pool(ratio))];
         private readonly Dictionary<Ulid, int> _poolOf = [];
         private readonly HashSet<Ulid> _unknown = [];
         private readonly HashSet<Ulid> _qualified = [];
@@ -83,15 +84,6 @@ internal static class FinalsCutCalculator
         private int? _atLargeCut;
         private int? _lineWithoutSideCuts;
         private int _finalistCount;
-
-        public Run(FinalsCutRules rules, FinalsCutField field)
-        {
-            _rules = rules;
-            _field = field;
-            _squads = [.. field.Squads.Where(squad => squad.Entries.Count > 0)];
-            _nameIndex = field.NameOrder.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
-            _pools = [.. field.PoolRatios.Select(ratio => new Pool(ratio))];
-        }
 
         private bool IsProjected => _squads.Exists(squad => !IsScored(squad.Standings));
 

@@ -64,10 +64,10 @@ public sealed class PrintFinalsReportQueryHandlerTests(AppDbContextFixture fixtu
             gamesPerSquad: 1, squadCutRatio: 2m, finalsRatio: 1m);
         var winner = BowlerFactory.Create(
             name: NameFactory.Create(firstName: "Al", lastName: "Winner"),
-            dateOfBirth: new DateOnly(1951, 3, 17), legacyId: 1);
+            legacyId: 1, dateOfBirth: new DateOnly(1951, 3, 17));
         var absent = BowlerFactory.Create(
             name: NameFactory.Create(firstName: "Bo", lastName: "Absent"),
-            dateOfBirth: new DateOnly(1952, 4, 18), legacyId: 2);
+            legacyId: 2, dateOfBirth: new DateOnly(1952, 4, 18));
 
         tournament.PutFinalist(new(winner.Id, 1)).IsError.ShouldBeFalse();
         tournament.PutFinalist(new(absent.Id, 2)).IsError.ShouldBeFalse();

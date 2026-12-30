@@ -50,14 +50,13 @@ internal sealed record FinalsCutRules(FinalsFieldMethod Field, FinalsSideCutMeth
             return TournamentErrors.ChampionsFinalsRuleNotSet;
         }
 
-        if (startDate.Year >= FirstRoundedDownYear)
-        {
-            return new FinalsCutRules(FinalsFieldMethod.RoundedDown, FinalsSideCutMethod.AddSpots, 0);
-        }
+        var minimumField = champions ? MinimumChampionsField : 0;
 
-        return new FinalsCutRules(
-            FinalsFieldMethod.Steps,
-            FinalsSideCutMethod.TakeAtLargeSpots,
-            champions ? MinimumChampionsField : 0);
+        return startDate.Year >= FirstRoundedDownYear
+            ? new FinalsCutRules(FinalsFieldMethod.RoundedDown, FinalsSideCutMethod.AddSpots, 0)
+            : new FinalsCutRules(
+                FinalsFieldMethod.Steps,
+                FinalsSideCutMethod.TakeAtLargeSpots,
+                minimumField);
     }
 }

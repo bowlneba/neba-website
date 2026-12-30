@@ -69,9 +69,8 @@ public sealed class FinalsCutJuly2026Tests
         IReadOnlyList<IReadOnlyList<FinalsEntrySpec>> squads =
         [
             .. Squads.Select((squad, index) => squad
-                .Select(e => new FinalsEntrySpec(
-                    e.Bowler, thirdSquadBowled || index < 2 ? e.Total : null, senior.Contains(e.Bowler)))
-                .ToList())
+                .ConvertAll(e => new FinalsEntrySpec(
+                    e.Bowler, thirdSquadBowled || index < 2 ? e.Total : null, senior.Contains(e.Bowler))))
         ];
 
         return FinalsCutCalculator.Calculate(

@@ -51,34 +51,51 @@ internal sealed record BracketTree(
         return new Builder(Math.Max(field, 2), entrants, matchPlay.Matches).Build();
     }
 
-    private sealed class Builder
+    private sealed class Builder(int field, IReadOnlyList<FinalsEntrant> entrants, IReadOnlyList<FinalsMatch> matches)
     {
-        private readonly int _field;
-        private readonly int _size;
-        private readonly IReadOnlyList<FinalsMatch> _matches;
-        private readonly Dictionary<Ulid, FinalsEntrant> _byBowler;
-        private readonly Dictionary<int, FinalsEntrant> _bySeed;
+        private readonly int _field = field;
+        private readonly int _size = (int)BitOperations.RoundUpToPowerOf2((uint)field);
+        private readonly IReadOnlyList<FinalsMatch> _matches = matches;
 
-        public Builder(int field, IReadOnlyList<FinalsEntrant> entrants, IReadOnlyList<FinalsMatch> matches)
-        {
-            _field = field;
-            _size = (int)BitOperations.RoundUpToPowerOf2((uint)field);
-            _matches = matches;
-            _byBowler = entrants.Where(e => e.Bowler is not null).ToDictionary(e => e.Bowler!.Value);
-            _bySeed = entrants.Where(e => e.Seed is not null)
-                .GroupBy(e => e.Seed!.Value)
-                .ToDictionary(seed => seed.Key, seed => seed.First());
-        }
+        private readonly Dictionary<Ulid, FinalsEntrant> _byBowler =
+            entrants.Where(e => e.Bowler is not null).ToDictionary(e => e.Bowler!.Value);
+
+        private readonly Dictionary<int, FinalsEntrant> _bySeed = entrants.Where(e => e.Seed is not null)
+            .GroupBy(e => e.Seed!.Value)
+            .ToDictionary(seed => seed.Key, seed => seed.First());
+
+        // The opening round's positions that are played; the others are byes.
+        private readonly List<int> _opening = [];
+        private readonly Dictionary<int, FinalsEntrant> _byes = [];
 
         public BracketTree Build()
         {
             var rounds = new List<BracketTreeRound>();
-            var byes = new Dictionary<int, FinalsEntrant>();
 
             // The entrants standing in each line of the round being built.
+            var lines = OpeningLines();
+
+            while (lines.Length > 1)
+            {
+                var round = rounds.Count;
+
+                if (round == 1)
+                {
+                    PlaceByes(lines, _byes);
+                }
+
+                var (played, next) = Play(round, lines);
+                rounds.Add(played);
+                lines = next;
+            }
+
+            return new(_field, rounds, _byes, lines[0]);
+        }
+
+        private FinalsEntrant?[] OpeningLines()
+        {
             var lines = new FinalsEntrant?[_size];
             var order = BracketLayout.SeedOrder(_size);
-            var opening = new List<int>();
 
             for (var position = 0; position < _size / 2; position++)
             {
@@ -86,55 +103,45 @@ internal sealed record BracketTree(
 
                 if (bottom <= _field)
                 {
-                    opening.Add(position);
+                    _opening.Add(position);
                     lines[2 * position] = _bySeed.GetValueOrDefault(top);
                     lines[(2 * position) + 1] = _bySeed.GetValueOrDefault(bottom);
                 }
                 else if (_bySeed.TryGetValue(top, out var entrant))
                 {
-                    byes[position] = entrant;
+                    _byes[position] = entrant;
                 }
             }
 
-            while (lines.Length > 1)
+            return lines;
+        }
+
+        // One round's matches, and who stands in each line of the next.
+        private (BracketTreeRound Round, FinalsEntrant?[] Next) Play(int round, FinalsEntrant?[] lines)
+        {
+            var code = round == 0 ? _field : _size >> round;
+            var next = new FinalsEntrant?[lines.Length / 2];
+            var bowled = new List<BracketTreeMatch>();
+
+            for (var position = 0; position < next.Length; position++)
             {
-                var round = rounds.Count;
-                var code = round == 0 ? _field : _size >> round;
-                var next = new FinalsEntrant?[lines.Length / 2];
-                var matches = new List<BracketTreeMatch>();
-
-                if (round == 1)
+                // Only the opening round skips positions, and it numbers the matches it does play.
+                if (round == 0 && !_opening.Contains(position))
                 {
-                    PlaceByes(lines, byes);
+                    next[position] = _byes.GetValueOrDefault(position);
+                    continue;
                 }
 
-                for (var position = 0; position < next.Length; position++)
-                {
-                    // Only the opening round skips positions, and it numbers the matches it does play.
-                    if (round == 0 && !opening.Contains(position))
-                    {
-                        if (byes.TryGetValue(position, out var bye))
-                        {
-                            next[position] = bye;
-                        }
+                var number = round == 0 ? _opening.IndexOf(position) + 1 : position + 1;
+                var saved = _matches.FirstOrDefault(m => m.Round == code && m.MatchNumber == number);
+                var (top, bottom) = Sides(lines[2 * position], lines[(2 * position) + 1], saved);
 
-                        continue;
-                    }
+                bowled.Add(new(number, position, top, bottom));
 
-                    var number = round == 0 ? opening.IndexOf(position) + 1 : position + 1;
-                    var saved = _matches.FirstOrDefault(m => m.Round == code && m.MatchNumber == number);
-                    var (top, bottom) = Sides(lines[2 * position], lines[(2 * position) + 1], saved);
-
-                    matches.Add(new(number, position, top, bottom));
-
-                    next[position] = Winner(top) ?? Winner(bottom);
-                }
-
-                rounds.Add(new(code, matches));
-                lines = next;
+                next[position] = Winner(top) ?? Winner(bottom);
             }
 
-            return new(_field, rounds, byes, lines[0]);
+            return (new(code, bowled), next);
         }
 
         private static FinalsEntrant? Winner(BracketPlace place) => place.Result?.Won == true ? place.Entrant : null;

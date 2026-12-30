@@ -99,11 +99,8 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
     {
         var matches = pool.ConvertAll(s => s.SideCut.Matches(bowler.Gender, bowler.DateOfBirth, date));
 
-        if (matches.Contains(true))
-        {
-            return true;
-        }
+        bool? noneKnownToFit = matches.Contains(null) ? null : false;
 
-        return matches.Contains(null) ? null : false;
+        return matches.Contains(true) ? true : noneKnownToFit;
     }
 }
