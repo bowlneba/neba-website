@@ -10,7 +10,7 @@ You need the `Tournaments.DeleteTournament` permission, enforced via the dynamic
 
 1. Go to the tournament's detail page (`/tournaments/{id}`) and click **Open in Tournament Portal**.
 2. On the portal's **Overview**, find the **Danger zone** at the bottom and click **Delete Tournament**.
-3. A confirmation dialog titled **"Delete tournament?"** appears, naming the specific tournament and warning that its sponsor links, oil pattern assignments and registrations (paid ones included) are removed too. The files on its **Artifacts** page are deleted with it. Review it — this step exists because deletion is not reversible.
+3. A confirmation dialog titled **"Delete tournament?"** appears, naming the specific tournament and warning that its sponsor links, oil pattern assignments and unpaid registrations are removed too. The files on its **Artifacts** page are deleted with it. Review it — this step exists because deletion is not reversible.
 4. Click **Delete** to confirm, or **Cancel** to back out and leave the tournament untouched.
 
 ![The danger zone on the Tournament Portal's Overview](images/delete-tournament/danger-zone.png)
@@ -27,7 +27,7 @@ You need the `Tournaments.DeleteTournament` permission, enforced via the dynamic
 | What you see | What it means |
 | --- | --- |
 | No "Delete Tournament" button on the Overview, or no "Open in Tournament Portal" link | You don't hold `Tournaments.DeleteTournament` — ask an admin to grant it if you believe you should have it. |
-| "Delete Failed" toast | The delete request was rejected by the server. Most commonly this means the tournament has recorded championship, entry, result, or match play history, or has fines given or paid at it, and cannot be deleted (a 409 conflict). It can also mean a permission or state problem on the request. The tournament was not removed; try again or contact support if it persists. |
+| "Delete Failed" toast | The delete request was rejected by the server. Most commonly this means the tournament has recorded championship, entry, result, or match play history, has fines given or paid at it, or has paid registrations, and cannot be deleted (a 409 conflict). It can also mean a permission or state problem on the request. The tournament was not removed; try again or contact support if it persists. |
 
 ## Related
 

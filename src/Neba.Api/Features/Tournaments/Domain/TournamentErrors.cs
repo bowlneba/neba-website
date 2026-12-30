@@ -224,6 +224,15 @@ internal static class TournamentErrors
                 { TournamentIdKey, id.ToString() }
             });
 
+    public static Error HasPaidRegistrations(TournamentId id)
+        => Error.Conflict(
+            code: "Tournament.HasPaidRegistrations",
+            description: "This tournament has paid registrations and cannot be deleted.",
+            metadata: new Dictionary<string, object>
+            {
+                { TournamentIdKey, id.ToString() }
+            });
+
     public static Error IsSeriesStage(TournamentId id, string seriesName)
         => Error.Conflict(
             code: "Tournament.IsSeriesStage",

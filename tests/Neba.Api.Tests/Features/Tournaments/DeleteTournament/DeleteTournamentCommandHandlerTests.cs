@@ -196,6 +196,38 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBeTrue();
     }
 
+    [Theory(DisplayName = "HandleAsync refuses to delete a tournament only when a registration is paid")]
+    [InlineData(true, TestDisplayName = "Paid")]
+    [InlineData(false, TestDisplayName = "Reserved")]
+    public async Task HandleAsync_ShouldRefuseDelete_OnlyWhenARegistrationIsPaid(bool paid)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [SquadFactory.Create()]);
+        var bowler = BowlerFactory.Create();
+        _dbContext.AddRange(season, tournament, bowler);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.Registrations.Add(RegistrationFactory.Create(
+            squadId: tournament.Squads.Single().Id,
+            bowlerId: bowler.Id,
+            status: paid ? RegistrationStatus.Paid : RegistrationStatus.Reserved));
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBe(paid);
+        if (paid)
+        {
+            result.FirstError.Code.ShouldBe("Tournament.HasPaidRegistrations");
+        }
+
+        (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBe(paid);
+    }
+
     private async Task<Tournament> SeedSecondTournamentAsync(SeasonId seasonId, CancellationToken ct)
     {
         var tournament = TournamentFactory.Create(seasonId: seasonId);
