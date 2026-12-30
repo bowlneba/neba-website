@@ -761,11 +761,11 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 
 ### Docs for the API
 
-- [ ] **24. Define the finals cut terms**
+- [x] **24. Define the finals cut terms**
   - `docs/ubiquitous-language.md`, `docs/design/tournament-portal/README.md`
-- [ ] **25. Drop Challonge from the plans**
+- [x] **25. Drop Challonge from the plans**
   - `docs/architecture/backend.md`, `docs/plans/auditing.md`, `docs/plans/match-play.md`
-- [ ] **26. Add the finals reports to the v1.6.0 go-live list**
+- [x] **26. Add the finals reports to the v1.6.0 go-live list**
   - `docs/go-live/v1.6.0.md`
 
 ### UI
