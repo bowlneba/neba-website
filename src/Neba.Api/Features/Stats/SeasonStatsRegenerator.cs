@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -23,7 +22,6 @@ namespace Neba.Api.Features.Stats;
 internal sealed class SeasonStatsRegenerator(
     AppDbContext db,
     SeasonStatsBuilder builder,
-    IFeatureManager features,
     IKeyedLockProvider locks,
     IFusionCache cache,
     IDomainEventPublisher domainEventPublisher,
@@ -47,7 +45,7 @@ internal sealed class SeasonStatsRegenerator(
             return;
         }
 
-        var build = await builder.BuildAsync(season, await features.ReadStatsSourcesAsync(), ct);
+        var build = await builder.BuildAsync(season, ct);
         if (build.Stops.Count > 0)
         {
             await AlertNotRegeneratedAsync(DiscordFieldFormatter.JoinLines(build.Stops), season, ct);

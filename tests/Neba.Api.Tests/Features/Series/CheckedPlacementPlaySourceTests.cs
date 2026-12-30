@@ -1,4 +1,3 @@
-using Microsoft.FeatureManagement;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
@@ -16,7 +15,7 @@ namespace Neba.Api.Tests.Features.Series;
 
 [IntegrationTest]
 [Component("Series")]
-public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
+public sealed class CheckedPlacementPlaySourceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private static readonly DateOnly Day = new(2026, 3, 7);
@@ -65,7 +64,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         return (tournament, champion.Id, runnerUp.Id);
     }
 
-    private Task<PlacementPlay> ReadAsync(Tournament tournament, PlacementPlay? software, bool flagOn)
+    private Task<PlacementPlay> ReadAsync(Tournament tournament, PlacementPlay? software)
     {
         // Strict: a null software answer means the Software must not be read.
         var softwareSource = new Mock<IPlacementPlaySource>(MockBehavior.Strict);
@@ -76,26 +75,8 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
                 .ReturnsAsync(software);
         }
 
-        var features = new Mock<IFeatureManager>(MockBehavior.Strict);
-        features.Setup(f => f.IsEnabledAsync("StatsFromWebsite_PlacementPlay")).ReturnsAsync(flagOn);
-
-        return new FlaggedPlacementPlaySource(
-                softwareSource.Object, new WebsitePlacementPlaySource(_dbContext), features.Object)
+        return new CheckedPlacementPlaySource(softwareSource.Object, new WebsitePlacementPlaySource(_dbContext))
             .ReadAsync(tournament.Id, [], TestContext.Current.CancellationToken);
-    }
-
-    [Fact(DisplayName = "ReadAsync should return the Software's answer while the flag is off")]
-    public async Task ReadAsync_ShouldReturnSoftwareAnswer_WhenFlagIsOff()
-    {
-        // Arrange
-        var (tournament, _, _) = await AddFinalAsync();
-        var software = PlacementPlayFactory.Create(problem: "from the Software");
-
-        // Act
-        var play = await ReadAsync(tournament, software, flagOn: false);
-
-        // Assert
-        play.ShouldBeSameAs(software);
     }
 
     [Fact(DisplayName = "ReadAsync should return the website's answer when it holds what the Software shows")]
@@ -109,7 +90,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         });
 
         // Act
-        var play = await ReadAsync(tournament, software, flagOn: true);
+        var play = await ReadAsync(tournament, software);
 
         // Assert
         play.Problem.ShouldBeNull();
@@ -140,7 +121,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         }
 
         // Act
-        var play = await ReadAsync(tournament, PlacementPlayFactory.Create(finishes, blocks), flagOn: true);
+        var play = await ReadAsync(tournament, PlacementPlayFactory.Create(finishes, blocks));
 
         // Assert
         play.Problem.ShouldNotBeNull().ShouldContain("do not match");
@@ -153,7 +134,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         var (tournament, _, _) = await AddFinalAsync();
 
         // Act
-        var play = await ReadAsync(tournament, PlacementPlayFactory.Create(problem: "unreadable"), flagOn: true);
+        var play = await ReadAsync(tournament, PlacementPlayFactory.Create(problem: "unreadable"));
 
         // Assert
         play.Problem.ShouldBeNull();
@@ -167,7 +148,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         var (tournament, _, _) = await AddFinalAsync(withMatch: false);
 
         // Act
-        var play = await ReadAsync(tournament, software: null, flagOn: true);
+        var play = await ReadAsync(tournament, software: null);
 
         // Assert
         play.Problem.ShouldNotBeNull().ShouldContain("has not reached");
