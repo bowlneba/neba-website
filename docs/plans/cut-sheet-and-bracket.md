@@ -750,7 +750,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **20. Save a finals report as a public artifact**
   - `T/FinalsReports/SavedReportWriter.cs`, `ApplicationConfiguration.cs`
   - One writer for staff and for the job, so two saves cannot leave two copies.
-- [ ] **21. Add an endpoint that saves a finals report**
+- [x] **21. Add an endpoint that saves a finals report**
   - `T/SaveFinalsReport/`, `ITournamentReportsApi`
 - [ ] **22. Save the finals reports in the background**
   - `T/Domain/FinalsReportsOutdated.cs`, `T/SaveFinalsReports/`, `DomainEventSerializationTests`. Includes the privacy test on logs and alerts.

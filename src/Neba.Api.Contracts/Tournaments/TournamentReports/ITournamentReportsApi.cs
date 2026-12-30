@@ -26,4 +26,14 @@ public interface ITournamentReportsApi
         [Query] int? round = null,
         [Query] bool? includeUndetermined = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Makes or remakes a report's public copy.</summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="report">The report: cut-sheet or bracket.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Put("/tournaments/{tournamentId}/reports/{report}/saved-copy")]
+    Task<IApiResponse<SavedReportResponse>> SaveFinalsReportAsync(
+        string tournamentId,
+        string report,
+        CancellationToken cancellationToken = default);
 }
