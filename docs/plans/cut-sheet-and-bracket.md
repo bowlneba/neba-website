@@ -90,12 +90,18 @@ Decided with the product owner on 2026-12-29 unless a line says otherwise.
 | Area | Target | What it leads to here |
 | --- | --- | --- |
 | Accuracy | Tests reproduce the July 2026 Singles cut sheet, and 35 finalists for the same scores under the 2027 rules. One calculation for every screen and PDF | One pure calculator; the real scores file is a test case |
-| Missing data | Warn when a bowler has no birth date or gender on file. With no finals ratio, refuse | Warnings on the result; a "cannot print" reason |
+| Missing data | Warn when a bowler has no birth date or gender on file. With no finals ratio there is no at-large cut, and the Portal Overview says so | Warnings on the result; a "cannot print" reason |
 | Speed | Worked out on each request. Largest 2026 singles tournament: 204 entries | No cache, no `ICachedQuery` |
 | Two at once | Two jobs for one report cannot overlap; the newest data wins | Keyed lock, and the data is read inside it |
 | Privacy | No age or birth date is printed, returned or logged. The projected sheet is for staff | Side cut names only; the permission below |
 | Failure | A failed report never blocks completion. It retries, then alerts staff, who can print or save by hand | Separate jobs; the existing Discord job alert |
 | Retention | One current copy of each saved report, kept with the tournament | Replace in place; the old file is deleted |
+
+**No finals ratio** (2026-12-30)
+
+- A tournament with no finals ratio still has finals: there is no at-large cut. It is not what NEBA normally wants, but the website allows it. *Supersedes* "With no finals ratio, refuse".
+- Staff see this on the Portal Overview, for a tournament the reports apply to: "This tournament has no finals ratio on file, so there will be no at-large cut. That is not the normal setup."
+- The squad cut ratio stays required: with none, the reports refuse. The website has no field for either ratio yet. When it gets one, the squad cut ratio is required and the finals ratio optional.
 
 **Access**
 
@@ -224,6 +230,16 @@ The year is that of `Tournament.StartDate`.
 9. **Marks.** A side cut bowler is "Squad" when they made a squad cut, "At large" when they would have made at large without the side cut, and otherwise is in only through the side cut. A bowler with two or more entries is marked as a re-entry.
 10. **Outside looking in** (projected only): the first five best scores that are not in and do not cash.
 
+### With no finals ratio
+
+Both seasons then work the same way, and steps 1, 5, 6 and 8 change:
+
+- There is no field size, no minimum field (Tournament of Champions included), no at large spot, no line with no side cuts and no 2026 cash formula.
+- Finalists are the squad qualifiers, the held spots and each pool's guaranteed spots. A pool's spots go to bowlers who made a squad cut first, in score order; the rest go to the best remaining scores and are added. No side cut bowler is marked "At large".
+- A tie for a pool's last spot is a roll-off within that pool.
+- Seeds, the cap of 64 and first five out work as above.
+- The cut sheet has no At Large section. Once match play has come over, a finalist who was not calculated is still marked "Replacement", and is added under an At Large heading that holds only replacements.
+
 ### Once match play has come over
 
 Match play syncs after each round, and `Tournament.Finalists` holds only the bowlers in the rounds saved so far. With 35 finalists, after the play-in it holds 6. So there are three states:
@@ -315,6 +331,8 @@ The entries, field, squad spots and squad lines match the printed sheet from tha
 
 **17. Tournament of Champions, 2026.** 60 entries: 12 by the steps, raised to the minimum of 16.
 
+**18. No finals ratio.** One squad of 24, squad ratio 6, no ties: 4 finalists and no at large. With a side cut (ratio 7) of 7 of those entries, none in the squad cut: 5 finalists.
+
 The tie rule in step 6 was checked on 2026-12-29 against 70,000 random small fields: with side cut spots used first, every order the tied bowlers could finish in gives the same field size and fills the spots as shown.
 
 ## Phase 1: API
@@ -362,7 +380,7 @@ New folder `T/Domain/FinalsCuts/`. Pure: no database, clock or logging. Everythi
 | --- | --- |
 | `T/QualifyingFieldReader.cs` (new) | The loading half of `SquadStandingsReader`, moved: tournament, squads, scores, paid registrations, side cuts, bowlers, name order. No type check. It always loads side cuts: the old code skips them when there are no scores, and a projected sheet needs them |
 | `T/SquadStandingsReader.cs` | Uses it, and keeps its own type and Cancelled checks. What it returns does not change |
-| `T/FinalsCutReader.cs` (new) | Reads the field, works out squad standings and the finals cut, and returns the cut with bowler names, squad start times and side cut names. Returns an error with the reason when there is no rule, no finals ratio, no squad ratio or no entries |
+| `T/FinalsCutReader.cs` (new) | Reads the field, works out squad standings and the finals cut, and returns the cut with bowler names, squad start times and side cut names. Returns an error with the reason when there is no rule, no squad ratio or no entries |
 | `T/FinalsMatchPlayReader.cs` (new) | `Finalists` and `Matches` with competitors and scores, and which of the three match play states it is in, as a print-ready record. **Never selects `ForfeitReason`** |
 | `T/ReportHeadingReader.cs` (new) | Tournament name, center, dates and logo. Moved out of `PrintSquadScoresQueryHandler`, with its 7-day logo cache and its rule that a missing logo never stops a report |
 
@@ -407,7 +425,6 @@ Once match play has come over, the bracket and recap sheet need no scores and no
 | Tournament of Champions from 2027 | "The 2027 rule for the Tournament of Champions is not set." |
 | No entries | "No one has entered yet." |
 | No squad cut ratio | "This tournament has no squad cut ratio on file." |
-| No finals ratio | "This tournament has no finals ratio on file." |
 | A squad still to score (not the cut sheet) | "Every squad must be scored first." |
 
 **Cut sheet content**, in order
@@ -533,7 +550,7 @@ Unit tests are in `tests/Neba.Api.Tests/Features/Tournaments/`, following the pr
 | `FinalsCutCalculator` | Every worked example; roll-offs for at large, side cut and seed 64; an at large tie that includes a bowler with a side cut spot, with everyone tied in the side cut; combined pools; an unknown birth date with the pool before it full, and with no spot; an unfinished bowler never advances; an empty squad is ignored; field sizes at each step boundary (20 and 21 entries, 160 and 161, 320 and 321) |
 | July 2026 scores | Examples 1 to 3, from the JSON file |
 | `QualifyingFieldReader`, `SquadStandingsReader` | Integration. The existing standings tests pass with no edits |
-| `FinalsCutReader` | Integration: paid entries and side cuts with no scores at all, Tournament of Champions 2026, no finals ratio, unpaid registrations not counted, paid with no score counted |
+| `FinalsCutReader` | Integration: paid entries and side cuts with no scores at all, Tournament of Champions 2026, no finals ratio (no at large), unpaid registrations not counted, paid with no score counted |
 | `BracketDrawing` | Every size from 2 to 64: byes to the top seeds, field − 1 matches, no two slots, lanes or notes overlap, the champion is clear of the bracket, everything inside the page |
 | Documents | Render each to PDF with long names: page count (bracket always 1), and text with a Tournament of Champions total, a forfeit, a tie as "235-40" and a missing roll-off. The squad score sheet is unchanged |
 | Finals recap sheet | 35 finalists: 3 sheets for the round of 35; 16 for the round of 32, or 13 without the undetermined ones; the round of 16 refused without them. A roll-off slot is undetermined. The final has no "Winner to Lanes" line. Tournament of Champions columns. An eliminator of 12: 4 sheets in round 1; 4 in round 2, or 2 without the undetermined ones; no "Winner to Lanes" line |
@@ -678,7 +695,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 
 ### API
 
-- [ ] **1. Add the plan for the cut sheet and match play bracket**
+- [x] **1. Add the plan for the cut sheet and match play bracket**
   - `docs/plans/cut-sheet-and-bracket.md`, `docs/plans/mockups/cut-sheet-and-bracket/`
   - So the work has its source in the branch.
 - [ ] **2. Store the finals ratio and format on a tournament**
@@ -752,6 +769,9 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 
 ### UI
 
+- [ ] **26a. Warn on the Portal Overview when there is no finals ratio**
+  - A flag on the tournament detail response, `OverviewChecklist`, their tests and the e2e mock. Shown when the tournament has a cut rule, is not cancelled and has no finals ratio.
+  - Staff should know before the day that there will be no at-large cut.
 - [ ] **27. Open a finals report from the website**
   - `P/Reports/FinalsReportEndpoint.cs`, `Program.cs`, `Services/ApiServicesConfiguration.cs`, `FinalsReportEndpointTests`, and the policy constant in `P/TournamentAreas.cs`
   - The address exists before a page links to it.
