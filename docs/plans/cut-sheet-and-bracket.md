@@ -736,7 +736,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **15. Decide which finals reports can print**
   - `T/Domain/FinalsReport.cs`, `T/FinalsReports/FinalsReportBuilder.cs`, `ApplicationConfiguration.cs`, `TournamentErrors.cs`, `QualifyingFieldReader.cs` (reads the finals format)
   - The page, the print address and the save job must agree on the version and the reason.
-- [ ] **16. Add the Print Finals Reports permission**
+- [x] **16. Add the Print Finals Reports permission**
   - `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`, `PermissionsTests`, `SecurityRoleSeederTests`
 - [ ] **17. Add an endpoint that prints a finals report**
   - `T/PrintFinalsReport/`, `ITournamentReportsApi`. Includes the privacy test on PDF text.

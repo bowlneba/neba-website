@@ -471,6 +471,12 @@ public sealed class Permissions
     public static readonly Permissions ViewScores = new("Scores.View", "View Scores");
 
     /// <summary>
+    /// Permission to print a tournament's finals reports and save public copies of them. Held by Admin, Webmaster,
+    /// Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions PrintFinalsReports = new("Tournaments.PrintFinalsReports", "Print Finals Reports");
+
+    /// <summary>
     /// Permissions that let a caller look an address up.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =

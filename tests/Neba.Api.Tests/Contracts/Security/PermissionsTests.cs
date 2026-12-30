@@ -305,4 +305,15 @@ public sealed class PermissionsTests
         // Assert
         permissions.ShouldContain(Permissions.TriggerBackgroundJobs);
     }
+
+    [Fact(DisplayName = "PrintFinalsReports should have its value and be listed")]
+    public void PrintFinalsReports_ShouldBeListed()
+    {
+        // Act
+        var found = Permissions.FromValue("Tournaments.PrintFinalsReports");
+
+        // Assert
+        found.ShouldBe(Permissions.PrintFinalsReports);
+        Permissions.List.ShouldContain(Permissions.PrintFinalsReports);
+    }
 }
