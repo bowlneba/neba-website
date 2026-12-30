@@ -510,7 +510,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
         lines[0].TextContent.ShouldContain("Sponsor A");
         cut.FindAll(".td-rail-card .tamb").ShouldNotBeEmpty();
         cut.Find(".td-rail-card").TextContent.ShouldNotContain("Presenting Co");
-        cut.Markup.ShouldContain("Presented by");
+        cut.Find(".td-hero__sponsor").TextContent.Trim().ShouldBe("Title sponsor: Presenting Co");
     }
 
     [Fact(DisplayName = "Should render no breakdown when the tournament has no added money")]
@@ -835,6 +835,20 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
 
         // Assert
         cut.Find(".td-rail-sponsor-card__name").TextContent.ShouldBe("Acme Corp");
+    }
+
+    [Fact(DisplayName = "Should render no sponsor line in the hero when no sponsor is the title sponsor")]
+    public void Render_ShouldRenderNoHeroSponsorLine_WhenNoTitleSponsor()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            sponsors: [TournamentDetailSponsorResponseFactory.Create(titleSponsor: false)]));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindAll(".td-hero__sponsor").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should not render sponsors section when no sponsors")]

@@ -53,8 +53,8 @@ test.describe('Tournament Detail page', () => {
     await expect(page).toHaveURL('/tournaments');
   });
 
-  test('displays the title sponsor name in the "Presented by" hero text', async ({ page }) => {
-    await expect(page.locator('.td-hero__sponsor')).toContainText('Pro Shop Plus');
+  test('displays the title sponsor in the hero', async ({ page }) => {
+    await expect(page.locator('.td-hero__sponsor')).toHaveText('Title sponsor: Pro Shop Plus');
   });
 
   test('renders sponsor cards for every tournament sponsor', async ({ page }) => {

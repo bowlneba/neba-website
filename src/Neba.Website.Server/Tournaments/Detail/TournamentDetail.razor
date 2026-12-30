@@ -140,11 +140,11 @@ else
                         </AuthorizeView>
                     </div>
 
-                    @if (_model.HasSponsors)
+                    @if (_model.Sponsors.FirstOrDefault(s => s.TitleSponsor) is { } titleSponsor)
                     {
-                        <p class="td-hero__sponsor">Presented by <strong>@_model.Sponsors.First().Name</strong></p>
+                        <p class="td-hero__sponsor">Title sponsor: <strong>@titleSponsor.Name</strong></p>
                     }
-                    else
+                    else if (!_model.HasSponsors)
                     {
                         <p class="td-hero__sponsor td-hero__sponsor--available">• Sponsorship available</p>
                     }
