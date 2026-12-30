@@ -29,8 +29,7 @@ internal sealed record QualifyingBowler(Ulid Id, Name Name, Gender? Gender, Date
 internal sealed record QualifyingField(
     IReadOnlyList<SquadField> Squads,
     IReadOnlyDictionary<Ulid, QualifyingBowler> Bowlers,
-    IReadOnlyList<Ulid> NameOrder,
-    IReadOnlyCollection<TournamentSideCut> SideCuts);
+    IReadOnlyList<Ulid> NameOrder);
 
 /// <summary>A tournament's squads, entries, scores and side cuts, for every use case that works out a cut.</summary>
 internal sealed class QualifyingFieldReader(AppDbContext appDbContext)
@@ -101,8 +100,6 @@ internal sealed class QualifyingFieldReader(AppDbContext appDbContext)
             .Select(r => new { r.SquadId, r.BowlerId, r.Bowler.Name, r.Bowler.Gender, r.Bowler.DateOfBirth })
             .ToListAsync(cancellationToken);
 
-        var sideCuts = await LoadSideCutsAsync(tournament, cancellationToken);
-
         var bowlers = scores.Select(s => new QualifyingBowler(s.BowlerId.Value, s.Name, s.Gender, s.DateOfBirth))
             .Concat(paid.Select(p => new QualifyingBowler(p.BowlerId.Value, p.Name, p.Gender, p.DateOfBirth)))
             .DistinctBy(b => b.Id)
@@ -134,12 +131,12 @@ internal sealed class QualifyingFieldReader(AppDbContext appDbContext)
                 ]))
         ];
 
-        return new QualifyingField(fields, bowlers, [.. bowlers.Keys.Order(byName)], sideCuts);
+        return new QualifyingField(fields, bowlers, [.. bowlers.Keys.Order(byName)]);
     }
 
     // A tournament from before 2026 with none of its own uses its type's starting set. From 2026 on, tournaments were
     // given their own, so none means none.
-    private async Task<IReadOnlyCollection<TournamentSideCut>> LoadSideCutsAsync(
+    public async Task<IReadOnlyCollection<TournamentSideCut>> ReadSideCutsAsync(
         QualifyingTournament tournament, CancellationToken cancellationToken)
     {
         var own = await appDbContext.Tournaments

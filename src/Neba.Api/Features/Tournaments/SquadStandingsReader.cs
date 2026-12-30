@@ -43,9 +43,14 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
         var standings = SquadCutCalculatorFactory.For(tournament.TournamentType)
             .Calculate(field.Squads, tournament.GamesPerSquad, tournament.SquadCutRatio);
 
+        // Side cuts only label score rows, and with no scores there are none.
+        IReadOnlyCollection<TournamentSideCut> sideCuts = field.Squads.Any(squad => squad.Scored.Count > 0)
+            ? await _fieldReader.ReadSideCutsAsync(tournament, cancellationToken)
+            : [];
+
         return new SquadStandingsReading(true, squadIds,
             [.. standings.Select((squad, index) => ToDto(
-                squad, tournament.Squads[index].BowlingDateTimeUtc, field.Bowlers, field.SideCuts))]);
+                squad, tournament.Squads[index].BowlingDateTimeUtc, field.Bowlers, sideCuts))]);
     }
 
     private static SquadStandingsDto ToDto(

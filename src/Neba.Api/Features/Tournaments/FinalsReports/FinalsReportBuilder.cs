@@ -59,7 +59,7 @@ internal sealed class FinalsReportBuilder(
         }
 
         var matchPlay = await matchPlayReader.ReadAsync(id, cancellationToken);
-        var cut = await cutReader.ReadAsync(id, cancellationToken);
+        var cut = await cutReader.ReadAsync(tournament.Value, cancellationToken);
 
         return new FinalsReportSubject(tournament.Value, matchPlay, cut);
     }

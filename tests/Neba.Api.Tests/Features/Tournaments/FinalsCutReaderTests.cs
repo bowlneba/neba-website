@@ -38,19 +38,6 @@ public sealed class FinalsCutReaderTests(AppDbContextFixture fixture)
         await _dbContext.DisposeAsync();
     }
 
-    [Fact(DisplayName = "An unknown tournament should be not found")]
-    public async Task ReadAsync_ShouldReturnNotFound_WhenTournamentDoesNotExist()
-    {
-        // Arrange
-        var id = TournamentId.New();
-
-        // Act
-        var result = await ReadAsync(id);
-
-        // Assert
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
-    }
-
     [Theory(DisplayName = "A tournament with no cut gives the reason")]
     [InlineData("Singles", "Cancelled", 5.0, "Tournament.CancelledHasNoReports", TestDisplayName = "Cancelled")]
     [InlineData("Doubles", "Scheduled", 5.0, "Tournament.NoFinalsCutRule", TestDisplayName = "team type")]
@@ -198,8 +185,13 @@ public sealed class FinalsCutReaderTests(AppDbContextFixture fixture)
         result.Value.Cut.UnknownCount.ShouldBe(1);
     }
 
-    private Task<ErrorOr<FinalsCutReading>> ReadAsync(TournamentId id)
-        => new FinalsCutReader(_dbContext).ReadAsync(id, TestContext.Current.CancellationToken);
+    private async Task<ErrorOr<FinalsCutReading>> ReadAsync(TournamentId id)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await new QualifyingFieldReader(_dbContext).ReadTournamentAsync(id, ct);
+
+        return await new FinalsCutReader(_dbContext).ReadAsync(tournament.Value, ct);
+    }
 
     private async Task<Tournament> SeedTournamentAsync(
         TournamentType? type = null,

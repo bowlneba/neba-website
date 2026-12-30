@@ -23,17 +23,9 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
 {
     private readonly QualifyingFieldReader _fieldReader = new(appDbContext);
 
-    public async Task<ErrorOr<FinalsCutReading>> ReadAsync(TournamentId id, CancellationToken cancellationToken)
+    public async Task<ErrorOr<FinalsCutReading>> ReadAsync(
+        QualifyingTournament tournament, CancellationToken cancellationToken)
     {
-        var found = await _fieldReader.ReadTournamentAsync(id, cancellationToken);
-
-        if (found.IsError)
-        {
-            return found.Errors;
-        }
-
-        var tournament = found.Value;
-
         if (tournament.Status == TournamentStatus.Cancelled)
         {
             return TournamentErrors.CancelledHasNoReports;
@@ -61,8 +53,10 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
         var standings = SquadCutCalculatorFactory.For(tournament.TournamentType)
             .Calculate(field.Squads, tournament.GamesPerSquad, squadCutRatio);
 
+        var sideCuts = await _fieldReader.ReadSideCutsAsync(tournament, cancellationToken);
+
         // Side cuts that share a priority are one pool.
-        var pools = field.SideCuts
+        var pools = sideCuts
             .GroupBy(sideCut => sideCut.Priority)
             .OrderBy(pool => pool.Key)
             .Select(pool => pool.OrderBy(sideCut => sideCut.SideCut.DisplayOrder).ToList())
