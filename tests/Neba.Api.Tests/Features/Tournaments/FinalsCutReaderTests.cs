@@ -163,6 +163,8 @@ public sealed class FinalsCutReaderTests(AppDbContextFixture fixture)
 
         // Assert
         result.Value.PoolNames.ShouldBe(["Super Senior / Senior"]);
+        result.Value.PoolColors.Count.ShouldBe(1);
+        result.Value.PoolColors[0].ShouldMatch("^#[0-9A-F]{6}$");
         result.Value.Cut.Pools.Count.ShouldBe(1);
     }
 

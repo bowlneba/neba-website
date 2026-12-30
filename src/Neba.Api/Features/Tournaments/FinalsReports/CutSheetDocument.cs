@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Neba.Api.Reports;
 
 using QuestPDF.Fluent;
@@ -16,6 +18,7 @@ internal static class CutSheetDocument
     private const string HeadingFill = "#768892";
     private const string ShadedFill = "#EEF1F2";
     private const string White = "#FFFFFF";
+    private const string Black = "#000000";
     private const string NoteColor = "#333333";
 
     public static byte[] Generate(ReportHeading heading, CutSheetContent content)
@@ -93,19 +96,36 @@ internal static class CutSheetDocument
     private static void Box(IContainer container, CutSheetBox box)
         => container.Border(0.75f).BorderColor(BorderColor).Decoration(decoration =>
         {
-            decoration.Before().Background(HeadingFill).PaddingHorizontal(6).PaddingVertical(3)
+            decoration.Before().Background(box.HeadingColor ?? HeadingFill).PaddingHorizontal(6).PaddingVertical(3)
                 .Row(row => Title(row, box));
             decoration.Content().Column(column => Contents(column, box));
         });
 
     private static void Title(RowDescriptor row, CutSheetBox box)
     {
-        row.RelativeItem().Text(box.Title).FontSize(10).Bold().FontColor(White);
+        var color = box.HeadingColor is { } fill ? TextOn(fill) : White;
+
+        row.RelativeItem().Text(box.Title).FontSize(10).Bold().FontColor(color);
 
         if (box.CutScore is not null)
         {
-            row.AutoItem().PaddingLeft(6).Text(box.CutScore).FontSize(10).Bold().FontColor(White);
+            row.AutoItem().PaddingLeft(6).Text(box.CutScore).FontSize(10).Bold().FontColor(color);
         }
+    }
+
+    // Black or white, whichever stands out more on the fill (WCAG relative luminance).
+    internal static string TextOn(string fill)
+    {
+        var luminance = (0.2126 * Channel(fill, 1)) + (0.7152 * Channel(fill, 3)) + (0.0722 * Channel(fill, 5));
+
+        return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? Black : White;
+    }
+
+    private static double Channel(string fill, int start)
+    {
+        var value = int.Parse(fill.AsSpan(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255d;
+
+        return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
     }
 
     private static void Contents(ColumnDescriptor column, CutSheetBox box)

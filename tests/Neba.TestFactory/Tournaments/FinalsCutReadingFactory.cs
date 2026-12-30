@@ -10,6 +10,8 @@ public static class FinalsCutReadingFactory
 {
     public static readonly DateOnly ValidStartDate = new(2027, 7, 10);
 
+    public const string ValidPoolColor = "#1F5FBF";
+
     private static readonly DateTimeOffset ValidSquadStart = new(2027, 7, 10, 9, 0, 0, TimeSpan.FromHours(-4));
 
     private static readonly string[] FirstNames =
@@ -29,7 +31,8 @@ public static class FinalsCutReadingFactory
         DateOnly? startDate = null,
         TournamentType? tournamentType = null,
         IReadOnlyList<string>? poolNames = null,
-        IReadOnlyDictionary<Ulid, Name>? names = null)
+        IReadOnlyDictionary<Ulid, Name>? names = null,
+        IReadOnlyList<string>? poolColors = null)
     {
         cut ??= FinalsCutFactory.Create();
         names ??= Enumerable.Range(1, 1000).ToDictionary(
@@ -43,7 +46,8 @@ public static class FinalsCutReadingFactory
             names,
             cut.Squads.Select((squad, index) => (squad.SquadId, index))
                 .ToDictionary(x => x.SquadId, x => ValidSquadStart.AddHours(4 * x.index)),
-            poolNames ?? [.. Enumerable.Range(1, cut.Pools.Count).Select(pool => "Side cut " + pool)]);
+            poolNames ?? [.. Enumerable.Range(1, cut.Pools.Count).Select(pool => "Side cut " + pool)],
+            poolColors ?? [.. Enumerable.Repeat(ValidPoolColor, cut.Pools.Count)]);
     }
 
     internal static FinalsCutReading Bogus(int entries, int? seed = null)

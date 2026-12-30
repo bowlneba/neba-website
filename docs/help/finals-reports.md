@@ -48,7 +48,7 @@ The line under the list counts the sheets. A sheet is "not yet determined" when 
 
 ## Read the cut sheet
 
-The top line counts entries, bowlers and finalists. Below it are a box for each squad, a box for each side cut, and **At Large**. The number at the right of a box's heading is the lowest score that got in.
+The top line counts entries, bowlers and finalists. Below it are a box for each squad, a box for each side cut, and **At Large**. A side cut box's heading is in that side cut's color; side cuts that share a box use the color of the one listed first. The number at the right of a box's heading is the lowest score that got in.
 
 | On the sheet | Meaning |
 | --- | --- |

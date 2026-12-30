@@ -54,6 +54,36 @@ public sealed class CutSheetDocumentTests
         Encoding.ASCII.GetString(CutSheetDocument.Generate(Heading, content), 0, 4).ShouldBe("%PDF");
     }
 
+    [Fact(DisplayName = "Each side cut heading should take that side cut's color")]
+    public void From_ShouldColorSideCutHeadings()
+    {
+        // Arrange
+        var reading = Large() with { PoolColors = ["#FF0000", "#FFFF00"] };
+
+        // Act
+        var content = Content(reading);
+
+        // Assert
+        content.SideCuts.Select(box => box.HeadingColor).ShouldBe(["#FF0000", "#FFFF00"]);
+        content.Squads.ShouldAllBe(box => box.HeadingColor == null);
+    }
+
+    [Theory(DisplayName = "Heading words should be black or white to suit the fill")]
+    [InlineData("#FFFF00", "#000000")]
+    [InlineData("#FFC0CB", "#000000")]
+    [InlineData("#0000FF", "#FFFFFF")]
+    [InlineData("#800080", "#FFFFFF")]
+    public void TextOn_ShouldPickReadableColor(string fill, string expected)
+    {
+        // Arrange
+
+        // Act
+        var color = CutSheetDocument.TextOn(fill);
+
+        // Assert
+        color.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "The sheet should count entries and describe each side cut")]
     public void From_ShouldDescribeSideCuts()
     {

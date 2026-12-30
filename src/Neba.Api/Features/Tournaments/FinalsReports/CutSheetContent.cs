@@ -11,12 +11,14 @@ internal sealed record CutSheetRow(string Name, string Total, string? Note);
 /// <param name="Facts">The lines under the heading.</param>
 /// <param name="Rows">The bowlers.</param>
 /// <param name="Body">Words in place of rows.</param>
+/// <param name="HeadingColor">A side cut's color as <c>#RRGGBB</c>; null for the usual heading.</param>
 internal sealed record CutSheetBox(
     string Title,
     string? CutScore,
     IReadOnlyList<string> Facts,
     IReadOnlyList<CutSheetRow> Rows,
-    string? Body = null);
+    string? Body = null,
+    string? HeadingColor = null);
 
 internal sealed record CutSheetTotal(string Value, string Label, string? Note = null);
 
@@ -149,7 +151,7 @@ internal sealed record CutSheetContent(
                     none.Add("Counted in " + string.Join(" and ", pool.CountedIn.Select(i => reading.PoolNames[i])));
                 }
 
-                return new(name, null, none, []);
+                return new(name, null, none, [], HeadingColor: reading.PoolColors[index]);
             }
 
             List<string> facts = [entries + ", " + ReportText.Count(pool.Spots, "spot")];
@@ -166,7 +168,7 @@ internal sealed record CutSheetContent(
                         _ => null,
                     },
                     Mark(bowler.CompetitorId))))
-            ]);
+            ], HeadingColor: reading.PoolColors[index]);
         }
 
         private CutSheetBox? AtLarge()
