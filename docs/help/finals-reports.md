@@ -5,7 +5,7 @@ Shows who made the finals, and prints the match play paperwork, from the Tournam
 | Report | What it holds | Saved as a public file |
 | --- | --- | --- |
 | Cut Sheet | Who made the finals from each squad, the side cuts and at large | Yes |
-| Match Play Bracket | Seeds, scores and winners on one page. An eliminator prints as a list for each round | Yes |
+| Match Play Bracket | Seeds, scores and winners on one page, with green lines for winners and red for those who went out. An eliminator prints as a list for each round | Yes |
 | Finals Recap Sheet | One sheet for each match, with seeds and names filled in. An eliminator has one for each bowler in each round | No |
 
 Reports start with 2026 singles tournaments. Youth, doubles, trios, Masters and Invitational tournaments have none yet. Neither does the Tournament of Champions from 2027, except the bracket and recap sheets once match play has come over.

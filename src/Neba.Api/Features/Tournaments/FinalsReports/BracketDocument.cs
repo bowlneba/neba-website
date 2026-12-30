@@ -17,6 +17,11 @@ internal static class BracketDocument
 
     private const string Ink = "#000000";
     private const string NoteColor = "#333333";
+    private const string NameColor = "#1f5fbf";
+    private const string SeedColor = "#666666";
+    private const string WinnerColor = "#1e8a3c";
+    private const string LoserColor = "#cc2b2b";
+    private const string DecidedColor = "#999999";
 
     public static byte[] Generate(ReportHeading heading, BracketContent content)
         => Build(heading, content).GeneratePdf();
@@ -56,7 +61,13 @@ internal static class BracketDocument
             .OffsetY(Math.Min(line.Y1, line.Y2) - half)
             .Width(Math.Abs(line.X2 - line.X1) + line.Thickness)
             .Height(Math.Abs(line.Y2 - line.Y1) + line.Thickness)
-            .Background(Ink);
+            .Background(line.Kind switch
+            {
+                BracketLineKind.Winner => WinnerColor,
+                BracketLineKind.Loser => LoserColor,
+                BracketLineKind.Decided => DecidedColor,
+                _ => Ink,
+            });
     }
 
     private static void Draw(IContainer container, BracketText text)
@@ -83,14 +94,30 @@ internal static class BracketDocument
             _ => box,
         };
 
-        var span = box.Text(text.Text)
-            .FontSize(text.Size)
-            .LineHeight(1)
-            .FontColor(text.Kind == BracketTextKind.Note ? NoteColor : Ink);
-
-        if (text.Bold)
+        var color = text.Kind switch
         {
-            span.Bold();
-        }
+            BracketTextKind.Note => NoteColor,
+            BracketTextKind.ChampionLabel => Ink,
+            _ => NameColor,
+        };
+
+        box.Text(block =>
+        {
+            block.DefaultTextStyle(style => style.FontSize(text.Size).LineHeight(1).FontColor(color));
+
+            if (text.SeedLength > 0)
+            {
+                block.Span(text.Text[..text.SeedLength])
+                    .FontSize(text.Size * BracketDrawing.SeedScale)
+                    .FontColor(SeedColor);
+            }
+
+            var span = block.Span(text.Text[text.SeedLength..]);
+
+            if (text.Bold)
+            {
+                span.Bold();
+            }
+        });
     }
 }

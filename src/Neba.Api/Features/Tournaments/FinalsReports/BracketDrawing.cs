@@ -4,7 +4,7 @@ namespace Neba.Api.Features.Tournaments.FinalsReports;
 /// <param name="Seed">Null when the bowler has none.</param>
 /// <param name="Name">The display name; null for an empty slot or a roll-off.</param>
 /// <param name="Score">As it prints, such as "235-40" or "Forfeit"; empty before it is bowled.</param>
-/// <param name="Won">Whether they advanced, which prints bold.</param>
+/// <param name="Won">Whether they advanced, which prints bold on a heavy green line.</param>
 /// <param name="RollOff">The last names of those rolling off for this place.</param>
 internal sealed record BracketSlot(
     int? Seed = null,
@@ -47,9 +47,28 @@ internal enum BracketTextKind
     Champion,
 }
 
-internal sealed record BracketLine(float X1, float Y1, float X2, float Y2, float Thickness);
+internal enum BracketLineKind
+{
+    /// <summary>Nothing decided yet.</summary>
+    Open,
 
-/// <summary>Text to draw; Left is its left edge as measured, and Baseline where the letters sit.</summary>
+    /// <summary>The way the winner went.</summary>
+    Winner,
+
+    /// <summary>The line of a bowler who went out.</summary>
+    Loser,
+
+    /// <summary>The upright of a match that is decided.</summary>
+    Decided,
+}
+
+internal sealed record BracketLine(
+    float X1, float Y1, float X2, float Y2, float Thickness, BracketLineKind Kind);
+
+/// <summary>
+/// Text to draw; Left is its left edge as measured, and Baseline where the letters sit. SeedLength counts the
+/// characters at the start that are the seed, which prints smaller.
+/// </summary>
 internal sealed record BracketText(
     float Left,
     float Baseline,
@@ -58,7 +77,8 @@ internal sealed record BracketText(
     string Text,
     bool Bold,
     BracketTextAlign Align,
-    BracketTextKind Kind);
+    BracketTextKind Kind,
+    int SeedLength);
 
 internal sealed record BracketPlacement(
     float NameSize, IReadOnlyList<BracketLine> Lines, IReadOnlyList<BracketText> Texts);
@@ -73,6 +93,12 @@ internal static class BracketDrawing
     private const float SmallestName = 3.75f;
     private const float SmallestNote = 5.25f;
     private const float ChampionSize = 15f;
+    private const float Thin = 0.75f;
+    private const float Heavy = 2.25f;
+    private const float FinalInset = 6f;
+
+    /// <summary>The seed's size as a share of the name's.</summary>
+    public const float SeedScale = 0.82f;
     private const float Inset = 2.25f;
     private const float Lift = 2.25f;
 
@@ -119,38 +145,41 @@ internal static class BracketDrawing
         private bool IsPlayed(int place)
             => _columns == 1 || (_model.Rounds[0][place] is not null && _model.Rounds[0][place ^ 1] is not null);
 
-        private static string Label(BracketSlot slot)
-        {
-            var name = slot.RollOff switch
+        private static string Seed(BracketSlot slot)
+            => slot.Seed is { } seed ? "#" + ReportText.Number(seed) + " " : string.Empty;
+
+        private static string Name(BracketSlot slot)
+            => slot.RollOff switch
             {
                 null => slot.Name ?? string.Empty,
                 { Count: > 2 } tied => ReportText.Count(tied.Count, "bowler"),
                 { } tied => string.Join(" / ", tied),
             };
 
-            return slot.Seed is { } seed ? ReportText.Number(seed) + " " + name : name;
-        }
+        // The seed is smaller than the name and never bold.
+        private static int Units(string seed, string name)
+            => (int)MathF.Ceiling(LatoMetrics.Units(seed, false) * SeedScale) + LatoMetrics.Units(name, true);
 
         // First names above last names, so a column needs only the wider of the two.
         private static (string Top, string Bottom) TwoLines(BracketSlot slot)
         {
-            var label = Label(slot);
+            var name = Name(slot);
 
             if (slot.RollOff is not null)
             {
-                var slash = label.IndexOf(" / ", StringComparison.Ordinal);
+                var slash = name.IndexOf(" / ", StringComparison.Ordinal);
 
-                return slash < 0 ? (string.Empty, label) : (label[..slash] + " /", label[(slash + 3)..]);
+                return slash < 0 ? (string.Empty, name) : (name[..slash] + " /", name[(slash + 3)..]);
             }
 
-            var cut = label.LastIndexOf(' ', StringComparison.Ordinal);
+            var cut = name.LastIndexOf(' ', StringComparison.Ordinal);
 
-            if (cut > 0 && Suffixes.Contains(label[(cut + 1)..], StringComparer.Ordinal))
+            if (cut > 0 && Suffixes.Contains(name[(cut + 1)..], StringComparer.Ordinal))
             {
-                cut = label.LastIndexOf(' ', cut - 1, StringComparison.Ordinal);
+                cut = name.LastIndexOf(' ', cut - 1, StringComparison.Ordinal);
             }
 
-            return cut < 0 ? (string.Empty, label) : (label[..cut], label[(cut + 1)..]);
+            return cut < 0 ? (string.Empty, name) : (name[..cut], name[(cut + 1)..]);
         }
 
         // What a column has to fit, in units, so fitting the type size does not measure the text again.
@@ -164,16 +193,22 @@ internal static class BracketDrawing
                     .Where((slot, place) => slot is { IsEmpty: false } && (!oneLine || IsPlayed(place)))
                     .Select(slot =>
                     {
-                        var (top, bottom) = oneLine ? (string.Empty, Label(slot!)) : TwoLines(slot!);
+                        var (top, bottom) = oneLine ? (string.Empty, Name(slot!)) : TwoLines(slot!);
+
+                        // The seed leads the first line there is.
+                        var seed = Seed(slot!);
 
                         // Room for a score is kept even before one is bowled.
                         return new SlotUnits(
-                            LatoMetrics.Units(top, true),
-                            LatoMetrics.Units(bottom, true),
+                            top.Length > 0 ? Units(seed, top) : 0,
+                            Units(top.Length > 0 ? string.Empty : seed, bottom),
                             Math.Max(LatoMetrics.Units("300", true), LatoMetrics.Units(slot!.Score, true)));
                     })
             ];
         }
+
+        // How much of a column its lines leave unused: only the final's stop short.
+        private float Shortfall(int round) => round > 0 && round == _columns - 1 ? FinalInset : 0;
 
         private float ColumnWidth(int round, float size)
         {
@@ -190,7 +225,7 @@ internal static class BracketDrawing
                         LatoMetrics.Scale(slot.Top, size) + 3,
                         LatoMetrics.Scale(slot.Bottom, size) + LatoMetrics.Scale(slot.Score, size) + 6))
                     .DefaultIfEmpty(0)
-                    .Max()) + 4.5f;
+                    .Max()) + 4.5f + Shortfall(round);
         }
 
         // Every column is used twice but the middle one.
@@ -212,22 +247,39 @@ internal static class BracketDrawing
             var padding = (_width - Needed(widths) - (extra * ((2 * _columns) - 1))) / 2;
             var columns = widths.Select(width => width + extra).ToArray();
             var centre = columns[^1];
-            var middle = _height / 2;
-            var gap = (2 * _size) + _noteSize + 10.5f;
 
             for (var side = 0; side < 2; side++)
             {
                 DrawHalf(side == 1, columns, padding);
 
-                var y = side == 1 ? middle + (gap / 2) + 6 : middle - (gap / 2) + 6;
-                Slot((_width - centre) / 2, y, centre, _model.Rounds[_columns - 1][side], twoLines: true);
+                // Each finalist's line stops short of the other half's upright, so it joins only its own.
+                var inset = Shortfall(_columns - 1);
+                Slot(
+                    ((_width - centre) / 2) + (side == 1 ? inset : 0), FinalistY(side), centre - inset,
+                    _model.Rounds[_columns - 1][side], twoLines: true,
+                    decided: IsDecided(_columns - 1, 0));
             }
 
             DrawChampion(columns);
-            Inside((_width - centre) / 2, centre, middle - (gap / 2) + 6, middle + (gap / 2) + 6, _columns - 1, 0, true);
+            Inside((_width - centre) / 2, centre, FinalistY(0), FinalistY(1), _columns - 1, 0, true);
 
             return new BracketPlacement(_size, _lines, _texts);
         }
+
+        // The left half's winner takes the upper of the final's two lines.
+        private float FinalistY(int side)
+        {
+            // A note of two lines needs the lines further apart, or it runs together and across the uprights.
+            var second = _model.Notes.TryGetValue((_columns - 1, 0), out var note) && note is { Lanes: not null, Note: not null }
+                ? _noteSize + 0.75f
+                : 0;
+            var offset = ((2 * _size) + _noteSize + 10.5f + second) / 2;
+
+            return (_height / 2) + (side == 1 ? offset : -offset) + 6;
+        }
+
+        private bool IsDecided(int round, int place)
+            => _model.Rounds[round][place]?.Won == true || _model.Rounds[round][place ^ 1]?.Won == true;
 
         private float Y(int round, int place)
             => (_step * (1 << round) * (place + 0.5f)) + Math.Min(_step * 0.35f, 3.75f);
@@ -259,19 +311,38 @@ internal static class BracketDrawing
                     continue;
                 }
 
-                Slot(x, Y(round, place), width, _model.Rounds[round][first + place], twoLines: round > 0);
+                var slot = _model.Rounds[round][first + place];
+                var decided = IsDecided(round, first + place);
+                Slot(x, Y(round, place), width, slot, twoLines: round > 0, decided);
 
                 if (place % 2 == 0)
                 {
-                    Line(inner, Y(round, place), inner, Y(round, place + 1));
+                    Line(
+                        inner, Y(round, place), inner, Y(round, place + 1),
+                        decided ? BracketLineKind.Decided : BracketLineKind.Open);
                     Inside(x, width, Y(round, place), Y(round, place + 1), round, (first + place) / 2, round > 0);
+                }
+
+                // Green runs on to the line the winner moves to, over the upright drawn above.
+                if (slot?.Won == true)
+                {
+                    var final = round == _columns - 2;
+                    var side = right ? 1 : 0;
+                    var next = final ? FinalistY(side) : Y(round + 1, place / 2);
+                    var ahead = right ? _half >> (round + 1) : 0;
+                    var onto = final
+                        ? _model.Rounds[_columns - 1][side]
+                        : _model.Rounds[round + 1][ahead + (place / 2)];
+                    Leg(inner, Y(round, place), next, onto?.Won == true);
                 }
             }
         }
 
-        private void Slot(float x, float y, float width, BracketSlot? slot, bool twoLines)
+        private void Slot(float x, float y, float width, BracketSlot? slot, bool twoLines, bool decided)
         {
-            Line(x, y, x + width, y);
+            var beaten = decided ? BracketLineKind.Loser : BracketLineKind.Open;
+            var kind = slot?.Won == true ? BracketLineKind.Winner : beaten;
+            Line(x, y, x + width, y, kind);
 
             if (slot is not { IsEmpty: false })
             {
@@ -281,12 +352,13 @@ internal static class BracketDrawing
             if (twoLines)
             {
                 var (top, bottom) = TwoLines(slot);
-                Text(x + Inset, y - 3 - _size, _size, top, slot.Won);
-                Text(x + Inset, y - Lift, _size, bottom, slot.Won);
+                var seed = Seed(slot);
+                Text(x + Inset, y - 3 - _size, _size, top, slot.Won, seed: top.Length > 0 ? seed : string.Empty);
+                Text(x + Inset, y - Lift, _size, bottom, slot.Won, seed: top.Length > 0 ? string.Empty : seed);
             }
             else
             {
-                Text(x + Inset, y - Lift, _size, Label(slot), slot.Won);
+                Text(x + Inset, y - Lift, _size, Name(slot), slot.Won, seed: Seed(slot));
             }
 
             Text(x + width - 3, y - Lift, _size, slot.Score, slot.Won, BracketTextAlign.Right, BracketTextKind.Score);
@@ -338,23 +410,38 @@ internal static class BracketDrawing
             var top = _height * 0.93f;
             var size = ChampionSize;
 
+            var seed = champion is null ? string.Empty : Seed(champion);
+            var wide = 0f;
+
             if (name is not null)
             {
-                while (LatoMetrics.Width(name, size, true) > room && size > SmallestName)
+                while ((wide = LatoMetrics.Scale(Units(seed, name), size)) > room && size > SmallestName)
                 {
                     size -= 0.075f;
                 }
 
-                Text(centre, top - 5.25f, size, name, true, BracketTextAlign.Center, BracketTextKind.Champion);
+                Text(centre, top - 5.25f, size, name, true, BracketTextAlign.Center, BracketTextKind.Champion, seed);
             }
 
-            var rule = Math.Min(room, Math.Max(name is null ? 0 : LatoMetrics.Width(name, size, true) + 30, 165));
+            var rule = Math.Min(room, Math.Max(name is null ? 0 : wide + 30, 165));
             Text(centre, top - 25.5f, 9, "Champion", false, BracketTextAlign.Center, BracketTextKind.ChampionLabel);
-            Line(centre - (rule / 2), top, centre + (rule / 2), top, 1.5f);
+            Line(
+                centre - (rule / 2), top, centre + (rule / 2), top,
+                name is null ? BracketLineKind.Open : BracketLineKind.Winner);
         }
 
-        private void Line(float x1, float y1, float x2, float y2, float thickness = 0.75f)
-            => _lines.Add(new(x1, y1, x2, y2, thickness));
+        // A winner's line is heavier, easing off where a big field makes the type small.
+        private float WinnerThickness => Math.Clamp(_size * 0.25f, 1.25f, Heavy);
+
+        private void Line(float x1, float y1, float x2, float y2, BracketLineKind kind)
+            => _lines.Add(new(x1, y1, x2, y2, kind == BracketLineKind.Winner ? WinnerThickness : Thin, kind));
+
+        // A line's ends reach half its thickness further, so green ending on a thin line stops short to stay inside it.
+        private void Leg(float x, float from, float to, bool ontoWinner)
+        {
+            var past = ontoWinner ? 0 : (WinnerThickness - Thin) / 2;
+            Line(x, from, x, to - (MathF.Sign(to - from) * past), BracketLineKind.Winner);
+        }
 
         private void Text(
             float x,
@@ -363,14 +450,15 @@ internal static class BracketDrawing
             string text,
             bool bold,
             BracketTextAlign align = BracketTextAlign.Left,
-            BracketTextKind kind = BracketTextKind.Name)
+            BracketTextKind kind = BracketTextKind.Name,
+            string seed = "")
         {
             if (text.Length == 0)
             {
                 return;
             }
 
-            var width = LatoMetrics.Width(text, size, bold);
+            var width = LatoMetrics.Width(seed, size * SeedScale, false) + LatoMetrics.Width(text, size, bold);
             var left = align switch
             {
                 BracketTextAlign.Right => x - width,
@@ -378,7 +466,7 @@ internal static class BracketDrawing
                 _ => x,
             };
 
-            _texts.Add(new(left, baseline, width, size, text, bold, align, kind));
+            _texts.Add(new(left, baseline, width, size, seed + text, bold, align, kind, seed.Length));
         }
     }
 }
