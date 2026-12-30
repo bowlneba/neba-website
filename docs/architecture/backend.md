@@ -1723,7 +1723,6 @@ Domain language:
 
 - Google Docs (bylaws display)
 - Azure Blob Storage (tournament documents, photos)
-- Challonge (bracket management for finals)
 - Azure Maps (distance calculations for priority registration)
 
 ---
@@ -2469,7 +2468,7 @@ On `AppDbContext`, register `UseExceptionProcessor()` after the audit intercepto
 Not yet implemented — see [docs/plans/auditing.md](../plans/auditing.md) for brief implementation plans:
 
 - **SignalR** — audit hub method invocations that mutate state, via an `IHubFilter`, once any SignalR hub is introduced.
-- **Outbound HTTP clients** (e.g. Challonge bracket API) — audit outbound mutating calls via a `DelegatingHandler`, once any outbound third-party HTTP integration is introduced.
+- **Outbound HTTP clients** — audit outbound mutating calls via a `DelegatingHandler`, once any outbound third-party HTTP integration is introduced.
 
 ---
 
