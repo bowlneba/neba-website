@@ -168,6 +168,37 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         result.Value.PreviousTournamentId.ShouldBe(previous.Id);
     }
 
+    [Theory(DisplayName = "HandleAsync says the finals ratio is missing only where there would be an at-large cut")]
+    [InlineData("Singles", "Scheduled", null, true, TestDisplayName = "no ratio")]
+    [InlineData("Singles", "Scheduled", 5.0, false, TestDisplayName = "has a ratio")]
+    [InlineData("Singles", "Cancelled", null, false, TestDisplayName = "cancelled")]
+    [InlineData("Doubles", "Scheduled", null, false, TestDisplayName = "no cut rule")]
+    public async Task HandleAsync_ShouldFlagMissingFinalsRatio(string type, string status, double? ratio, bool expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        await _dbContext.Seasons.AddAsync(season, ct);
+        var tournament = TournamentFactory.Create(
+            tournamentType: TournamentType.FromName(type),
+            startDate: new DateOnly(2027, 3, 6),
+            endDate: new DateOnly(2027, 3, 7),
+            seasonId: season.Id,
+            status: TournamentStatus.FromName(status),
+            finalsRatio: (decimal?)ratio);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+
+        // Act
+        var result = await handler.HandleAsync(
+            new GetTournamentQuery { Id = tournament.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
+
+        // Assert
+        result.Value.MissingFinalsRatio.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "HandleAsync sets LogoUrl when tournament has a logo")]
     public async Task HandleAsync_ShouldSetLogoUrl_WhenTournamentHasLogo()
     {

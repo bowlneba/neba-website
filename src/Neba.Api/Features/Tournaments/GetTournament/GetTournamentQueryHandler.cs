@@ -7,6 +7,7 @@ using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Entities;
 using Neba.Api.Features.News.Domain;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Messaging;
 using Neba.Api.Storage;
 
@@ -84,6 +85,7 @@ internal sealed class GetTournamentQueryHandler(
                 tournament.OilPatternRevealDateTime,
                 tournament.PreviousTournamentId,
                 tournament.EntryFee,
+                tournament.FinalsRatio,
                 RegistrationUrl = tournament.ExternalRegistrationUrl,
                 TournamentLogoContainer = tournament.Logo != null
                     ? tournament.Logo.Container
@@ -235,6 +237,9 @@ internal sealed class GetTournamentQueryHandler(
             EndDate = row.EndDate,
             StatsEligible = row.StatsEligible,
             Status = row.Status,
+            MissingFinalsRatio = row.FinalsRatio is null
+                && !string.Equals(row.Status, TournamentStatus.Cancelled.Name, StringComparison.Ordinal)
+                && !FinalsCutRules.For(TournamentType.FromValue(row.TournamentTypeValue), row.StartDate).IsError,
             TitleEligible = row.TitleEligible,
             TournamentType = row.TournamentType,
             EntryFee = row.EntryFee,

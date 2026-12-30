@@ -40,7 +40,8 @@ public static class TournamentDetailDtoFactory
         IReadOnlyCollection<DefendingTeamDto>? defendingChampions = null,
         TournamentSeriesDto? series = null,
         TournamentId? previousTournamentId = null,
-        bool? hasOilPattern = null)
+        bool? hasOilPattern = null,
+        bool missingFinalsRatio = false)
             => new()
             {
                 Id = id ?? TournamentId.New(),
@@ -64,6 +65,7 @@ public static class TournamentDetailDtoFactory
                 PatternRatioCategory = patternRatioCategory?.Name,
                 OilPatterns = oilPatterns ?? [],
                 HasOilPattern = hasOilPattern ?? oilPatterns?.Count > 0,
+            MissingFinalsRatio = missingFinalsRatio,
                 LogoUrl = logoUrl,
                 Winners = winners ?? [],
                 Results = results ?? [],
@@ -107,6 +109,7 @@ public static class TournamentDetailDtoFactory
                 PatternRatioCategory = f.PickRandom(PatternRatioCategory.List.ToArray())?.Name,
                 OilPatterns = [.. f.PickRandom(oilPatterns, f.Random.Int(0, 2))],
                 HasOilPattern = false,
+                MissingFinalsRatio = false,
                 LogoUrl = f.Random.Bool() ? new Uri(f.Internet.Url()) : null,
                 Winners = [.. f.PickRandom(winners, f.Random.Int(0, 3))],
                 Results = TournamentResultDtoFactory.Bogus(f.Random.Int(0, 10), f),

@@ -46,7 +46,8 @@ public static class TournamentDetailResponseFactory
         string? previousTournamentId = null,
         IReadOnlyCollection<DefendingTeamResponse>? defendingChampions = null,
         TournamentSeriesResponse? series = null,
-        bool? hasOilPattern = null)
+        bool? hasOilPattern = null,
+        bool missingFinalsRatio = false)
         => new()
         {
             Id = id ?? ValidId,
@@ -77,6 +78,7 @@ public static class TournamentDetailResponseFactory
             Sponsors = sponsors ?? [],
             OilPatterns = oilPatterns ?? [],
             HasOilPattern = hasOilPattern ?? oilPatterns?.Count > 0,
+            MissingFinalsRatio = missingFinalsRatio,
             Winners = winners ?? [],
             Results = results ?? [],
             Articles = articles ?? [],
