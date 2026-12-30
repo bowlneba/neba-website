@@ -47,15 +47,14 @@ internal static class FinalsReportEndpoint
 
     // Not ApiExecutor, which moves the page on a 401: there is no page here.
     internal static async Task<IResult> GetAsync(
-        string id,
-        string report,
-        int? round,
-        bool? includeUndetermined,
+        [AsParameters] FinalsReportPrint print,
         ITournamentReportsApi reportsApi,
         HttpContext context,
         ILogger<TournamentAreaCatalog> logger,
         CancellationToken cancellationToken)
     {
+        var (id, report, round, includeUndetermined) = print;
+
         try
         {
             // Refit 18 puts a failed send in the response; reading the body can still throw.
@@ -135,6 +134,9 @@ internal static class FinalsReportEndpoint
     private static IResult Message(string text, int status)
         => Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
 }
+
+/// <summary>What the address asks to print.</summary>
+internal readonly record struct FinalsReportPrint(string Id, string Report, int? Round, bool? IncludeUndetermined);
 
 internal static partial class FinalsReportLogMessages
 {

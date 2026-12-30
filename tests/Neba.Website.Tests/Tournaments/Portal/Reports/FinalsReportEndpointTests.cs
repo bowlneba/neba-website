@@ -68,7 +68,7 @@ public sealed class FinalsReportEndpointTests : IDisposable
         context.Response.Body = body;
 
         var result = await FinalsReportEndpoint.GetAsync(
-            TournamentId, "cut-sheet", null, null, api, context, _logger,
+            new(TournamentId, "cut-sheet", null, null), api, context, _logger,
             TestContext.Current.CancellationToken);
         await result.ExecuteAsync(context);
 
@@ -228,7 +228,7 @@ public sealed class FinalsReportEndpointTests : IDisposable
 
         // Act
         var result = await FinalsReportEndpoint.GetAsync(
-            TournamentId, "finals-recap-sheet", 32, false, api.Object, context, _logger,
+            new(TournamentId, "finals-recap-sheet", 32, false), api.Object, context, _logger,
             TestContext.Current.CancellationToken);
         await result.ExecuteAsync(context);
 
