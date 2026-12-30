@@ -716,8 +716,8 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **7. Read a tournament's finals cut**
   - `T/FinalsCutReader.cs`, `ApplicationConfiguration.cs`
   - Joins the calculation to real data, and gives the reason when there is no cut.
-- [ ] **8. Read match play for printing**
-  - `T/FinalsMatchPlayReader.cs`, `T/Domain/FinalsCuts/FinalsCutOutcome.cs`, `ApplicationConfiguration.cs`
+- [x] **8. Read match play for printing**
+  - `T/FinalsMatchPlayReader.cs`, `T/Domain/FinalsCuts/FinalsMatchPlay.cs` (the record it returns), `FinalsCutOutcome.cs`, `ApplicationConfiguration.cs`
   - Compares the cut with who bowled the finals, and keeps the forfeit reason out of everything that prints.
 - [ ] **9. Share the report heading and allow landscape reports**
   - `T/ReportHeadingReader.cs`, `PrintSquadScoresQueryHandler`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `ApplicationConfiguration.cs`
