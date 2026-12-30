@@ -755,7 +755,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **22. Save the finals reports in the background**
   - `T/Domain/FinalsReportsOutdated.cs`, `T/SaveFinalsReports/`, `DomainEventSerializationTests`. Includes the privacy test on logs and alerts.
   - The handler goes in before anything raises the event.
-- [ ] **23. Save the finals reports when a tournament is completed**
+- [x] **23. Save the finals reports when a tournament is completed**
   - `Legacy/Tournaments/Complete/CompleteTournamentSyncJob.cs`, `Legacy/Tournaments/SyncMatchPlay.cs`, `Legacy/Tournaments/SyncSquadScores.cs` and their tests. `CompleteTournamentSyncJob` has no `IDomainEventPublisher` today, so its constructor and test setup change.
   - Later changes to scores or match play remake the copies.
 

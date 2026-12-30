@@ -131,6 +131,11 @@ internal sealed class SyncSquadScoresSyncJob(
         if (tournament.IsFinished)
         {
             domainEventPublisher.Publish(new FinishedScoresReplaced { TournamentId = tournamentId });
+
+            if (tournament.Status == TournamentStatus.Completed)
+            {
+                domainEventPublisher.Publish(new FinalsReportsOutdated { TournamentId = tournamentId });
+            }
         }
 
         if (unmappedRowsByLegacyBowlerId.Count == 0)

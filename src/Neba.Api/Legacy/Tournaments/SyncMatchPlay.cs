@@ -156,12 +156,18 @@ internal sealed class SyncMatchPlaySyncJob(
         }
 
         // Published after the commit, so the handler reads the saved matches.
-        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value });
-        domainEventPublisher.Publish(new PlacementMatchPlayReplaced { TournamentId = replaced.Value });
+        var (tournamentId, isCompleted) = replaced.Value;
+        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = tournamentId });
+        domainEventPublisher.Publish(new PlacementMatchPlayReplaced { TournamentId = tournamentId });
+
+        if (isCompleted)
+        {
+            domainEventPublisher.Publish(new FinalsReportsOutdated { TournamentId = tournamentId });
+        }
     }
 
     // Each attempt starts clean, since the strategy may run it again. Leaving early rolls back.
-    private async Task<ErrorOr<TournamentId>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
+    private async Task<ErrorOr<(TournamentId Id, bool IsCompleted)>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
 
@@ -217,7 +223,7 @@ internal sealed class SyncMatchPlaySyncJob(
 
         await transaction.CommitAsync(ct);
 
-        return tournament.Id;
+        return (tournament.Id, tournament.Status == TournamentStatus.Completed);
     }
 
     private async Task<ErrorOr<Success>> PutFinalistsAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)
