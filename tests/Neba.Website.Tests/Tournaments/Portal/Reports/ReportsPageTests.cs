@@ -14,6 +14,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Clock;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Server.Tournaments.Portal.Reports;
@@ -34,6 +35,7 @@ public sealed class ReportsPageTests : IDisposable
     private readonly Mock<ITournamentsApi> _tournaments = new(MockBehavior.Strict);
     private readonly Mock<ITournamentReportsApi> _api = new(MockBehavior.Strict);
     private readonly ApiResponses _responses = new();
+    private readonly ToastService _toasts = new();
 
     private Func<IApiResponse<CollectionResponse<TournamentReportResponse>>> _answer;
     private TournamentStatus _status = TournamentStatus.Completed;
@@ -59,12 +61,14 @@ public sealed class ReportsPageTests : IDisposable
         _ctx.Services.AddSingleton(_api.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddScoped<PortalTournamentLoader>();
+        _ctx.Services.AddSingleton(_toasts);
     }
 
     public void Dispose()
     {
         _ctx.Dispose();
         _responses.Dispose();
+        _toasts.Dispose();
     }
 
     [Fact(DisplayName = "A report that can print should show its version and a link that opens a new tab")]
@@ -213,6 +217,74 @@ public sealed class ReportsPageTests : IDisposable
 
         // Assert
         cut.Find(".report-name").TextContent.ShouldBe("New");
+    }
+
+    [Theory(DisplayName = "A report that may be saved should offer to, named for the report")]
+    [InlineData(false, "Save public copy", "Save public copy of Cut Sheet", TestDisplayName = "No copy yet")]
+    [InlineData(true, "Remake", "Remake Cut Sheet", TestDisplayName = "A copy is saved")]
+    public void Render_ShouldOfferToSave(bool hasCopy, string text, string name)
+    {
+        // Arrange
+        _answer = () => Reports(TournamentReportResponseFactory.Create(
+            canSave: true, savedCopy: hasCopy ? SavedReportResponseFactory.Create() : null));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        var button = cut.Find("button");
+        button.TextContent.ShouldBe(text);
+        button.GetAttribute("aria-label").ShouldBe(name);
+        cut.Markup.Contains("Anyone can open the saved copy", StringComparison.Ordinal).ShouldBe(!hasCopy);
+    }
+
+    [Fact(DisplayName = "A save should disable its own button only, then show a toast and the new copy")]
+    public async Task Save_ShouldReloadTheList_WhenSaved()
+    {
+        // Arrange
+        var save = new TaskCompletionSource<IApiResponse<SavedReportResponse>>();
+        var isSaved = false;
+        _answer = () => Reports(
+            TournamentReportResponseFactory.Create(canSave: true, savedCopy: isSaved ? SavedReportResponseFactory.Create() : null),
+            TournamentReportResponseFactory.Create("bracket", "Match Play Bracket", canSave: true));
+        _api.Setup(api => api.SaveFinalsReportAsync(Id, "cut-sheet", It.IsAny<CancellationToken>())).Returns(save.Task);
+        var cut = Render();
+
+        // Act
+        var click = cut.Find("button").ClickAsync();
+
+        // Assert
+        var buttons = cut.FindAll("button");
+        buttons[0].TextContent.ShouldBe("Saving");
+        buttons[0].HasAttribute("disabled").ShouldBeTrue();
+        buttons[1].HasAttribute("disabled").ShouldBeFalse();
+
+        isSaved = true;
+        await cut.InvokeAsync(() => save.SetResult(_responses.Ok(SavedReportResponseFactory.Create())));
+        await click;
+
+        cut.Find("button").TextContent.ShouldBe("Remake");
+        cut.Find("button").HasAttribute("disabled").ShouldBeFalse();
+        _toasts.Current.ShouldNotBeNull().Message.ShouldBe("Cut Sheet saved.");
+    }
+
+    [Theory(DisplayName = "A save that fails should say why in the row")]
+    [InlineData(HttpStatusCode.Conflict, "Every squad must be scored first.", TestDisplayName = "Refused")]
+    [InlineData(HttpStatusCode.BadRequest, "The copy could not be saved. Try again.", TestDisplayName = "Failed")]
+    public async Task Save_ShouldShowTheReason_WhenItFails(HttpStatusCode status, string expected)
+    {
+        // Arrange
+        _answer = () => Reports(TournamentReportResponseFactory.Create(canSave: true));
+        var refusal = await _responses.ProblemAsync<SavedReportResponse>(status, "Every squad must be scored first.");
+        _api.Setup(api => api.SaveFinalsReportAsync(Id, "cut-sheet", It.IsAny<CancellationToken>())).ReturnsAsync(refusal);
+        var cut = Render();
+
+        // Act
+        await cut.Find("button").ClickAsync();
+
+        // Assert
+        cut.Find("[role='alert'] span:last-child").TextContent.ShouldBe(expected);
+        cut.Find("button").HasAttribute("disabled").ShouldBeFalse();
     }
 
     private IApiResponse<CollectionResponse<TournamentReportResponse>> Reports(params TournamentReportResponse[] reports)

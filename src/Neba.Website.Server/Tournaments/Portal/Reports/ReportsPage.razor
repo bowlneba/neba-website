@@ -39,7 +39,10 @@
                     <tbody>
                         @foreach (var report in _reports)
                         {
-                            <ReportRow @key="report.Report" TournamentId="@_tournamentId" Report="@report" />
+                            <ReportRow @key="report.Report" TournamentId="@_tournamentId" Report="@report"
+                                       IsSaving="@_saving.Contains(report.Report)"
+                                       SaveError="@_saveErrors.GetValueOrDefault(report.Report)"
+                                       OnSave="@(() => SaveAsync(report))" />
                         }
                     </tbody>
                 </table>

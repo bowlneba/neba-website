@@ -18,6 +18,7 @@ internal static class ReportMappingExtensions
                 CannotPrintReason = response.CannotPrintReason,
                 Version = response.CannotPrintReason is null ? VersionLabel(response.Version) : null,
                 Warnings = response.Warnings,
+                CanSave = response.CanSave,
                 SaveNote = response.SaveNote,
                 SavedCopy = response.SavedCopy?.ToViewModel()
             };

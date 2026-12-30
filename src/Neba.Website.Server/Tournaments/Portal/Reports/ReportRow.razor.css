@@ -10,8 +10,11 @@ td > * + * { margin-top: 0.5rem; }
 .report-now a .material-symbols-outlined { font-size: 1.125rem; }
 .report-badge { display: inline-flex; align-items: center; padding: 0.05rem 0.5rem; border: 1px solid var(--neba-border); border-radius: var(--neba-radius); background: var(--neba-surface-high); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 .report-badge--early { border-color: transparent; background: var(--neba-gold-light); color: var(--neba-on-gold); }
-.report-warning { display: flex; gap: 0.4rem; font-size: 0.9rem; }
-.report-warning .material-symbols-outlined { flex: none; font-size: 1.125rem; color: var(--neba-gold-deep); }
+.report-warning, .report-error { display: flex; gap: 0.4rem; font-size: 0.9rem; }
+.report-warning .material-symbols-outlined, .report-error .material-symbols-outlined { flex: none; font-size: 1.125rem; }
+.report-warning .material-symbols-outlined { color: var(--neba-gold-deep); }
+.report-error { color: var(--neba-accent-red); }
+.dark .report-error { color: #ff7b7c; }
 .dark .report-warning .material-symbols-outlined { color: var(--neba-gold); }
 
 @media (max-width: 720px) {

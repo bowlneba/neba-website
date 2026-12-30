@@ -1,7 +1,34 @@
-// Finals reports (#320). PortalReports.spec.ts reads these; nothing here writes.
+// Finals reports (#320). PortalReports.spec.ts reads MOCK_REPORTS_TOURNAMENT_ID and never writes it. Saving writes a
+// tournament of the project's own; POST /__mock/reports/reset?id= puts it back.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 
 export const MOCK_REPORTS_TOURNAMENT_ID = '01JX0000000000000000070001';
+
+const savingId = (index: number) => `01JX000000000000000007010${index}`;
+const SAVING_IDS = E2E_PROJECT_NAMES.map((_, index) => savingId(index));
+
+/** The tournament a spec saves copies of, for its project. */
+export function mockSavingReportsTournament(projectName: string): string {
+  return savingId(e2eProjectIndex(projectName));
+}
+
+// The reports saved since the last reset, by tournament.
+const saved = new Map<string, Set<string>>();
+
+const savedCopy = { artifactId: '01JX0000000000000000070012', savedAtUtc: '2025-10-13T14:30:00Z', outdatedAtUtc: null };
+
+const listFor = (tournamentId: string) => {
+  if (tournamentId === MOCK_REPORTS_TOURNAMENT_ID) return reports();
+  if (!SAVING_IDS.includes(tournamentId)) return [];
+
+  const done = saved.get(tournamentId);
+  return reports().map((item) =>
+    item.report === 'bracket'
+      ? { ...item, version: 'Final', canSave: true, saveNote: undefined, savedCopy: done?.has('bracket') ? savedCopy : undefined }
+      : item,
+  );
+};
 
 interface ReportHelpers {
   sendJson: (res: ServerResponse, data: unknown, statusCode?: number) => void;
@@ -42,7 +69,7 @@ const reports = () => [
 
 /** The tournament page's facts for the reports tournament, or null. */
 export function mockReportTournament(id: string) {
-  return id === MOCK_REPORTS_TOURNAMENT_ID
+  return id === MOCK_REPORTS_TOURNAMENT_ID || SAVING_IDS.includes(id)
     ? { id, name: 'Mock Reports Singles', startDate: '2025-10-11', endDate: '2025-10-11', status: 'Completed' }
     : null;
 }
@@ -53,12 +80,29 @@ export function handleReportsRequest(
   requestUrl: URL,
   helpers: ReportHelpers,
 ): boolean {
+  if (req.method === 'POST' && requestUrl.pathname === '/__mock/reports/reset') {
+    saved.delete(requestUrl.searchParams.get('id') ?? '');
+    res.writeHead(200);
+    res.end();
+    return true;
+  }
+
+  const save = /^\/tournaments\/([^/]+)\/reports\/([^/]+)\/saved-copy$/.exec(requestUrl.pathname);
+  if (save && req.method === 'PUT') {
+    if (helpers.sendOverride(res, requestUrl.pathname)) return true;
+
+    const [, id, segment] = save;
+    saved.set(id, (saved.get(id) ?? new Set()).add(segment));
+    helpers.sendJson(res, savedCopy);
+    return true;
+  }
+
   const match = /^\/tournaments\/([^/]+)\/reports(?:\/([^/]+))?$/.exec(requestUrl.pathname);
   if (!match || req.method !== 'GET') return false;
   if (helpers.sendOverride(res, requestUrl.pathname)) return true;
 
   const [, tournamentId, report] = match;
-  const list = tournamentId === MOCK_REPORTS_TOURNAMENT_ID ? reports() : [];
+  const list = listFor(tournamentId);
 
   if (!report) {
     helpers.sendJson(res, { items: list }, list.length ? 200 : 404);

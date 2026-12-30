@@ -778,7 +778,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **28. Replace the sample Finals and Reports pages with the Reports page**
   - `P/Reports/ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `P/TournamentAreas.cs`, `P/TournamentAreaCatalog.cs`, `P/Samples/`, their tests, `tests/e2e/mock-api/mock-reports.ts`, `mock-api-server.ts`, `tests/e2e/PortalReports.spec.ts`, `tests/e2e/TournamentPortal.spec.ts`, `docs/policies/can-access-tournament-portal.md`
   - Lists, prints, and shows saved copies. No save button or round list yet: the recap sheet prints its first round.
-- [ ] **29. Save and remake a public copy from the Reports page**
+- [x] **29. Save and remake a public copy from the Reports page**
   - `ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `mock-reports.ts`, `PortalReports.spec.ts`
 - [ ] **30. Choose the round of finals recap sheets to print**
   - The same files as commit 29

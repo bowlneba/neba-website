@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_REPORTS_TOURNAMENT_ID } from './mock-api/mock-reports';
+import { MOCK_REPORTS_TOURNAMENT_ID, mockSavingReportsTournament } from './mock-api/mock-reports';
 
 const PERMISSION = 'Tournaments.PrintFinalsReports';
 const PORTAL = `/tournaments/${MOCK_REPORTS_TOURNAMENT_ID}/portal`;
@@ -40,6 +40,19 @@ test('prints a report in a new tab', async ({ page }) => {
   const answer = await page.request.get((await print.getAttribute('href'))!);
   expect(answer.status()).toBe(200);
   expect(answer.headers()['content-type']).toContain('application/pdf');
+});
+
+test('saves a public copy', async ({ page }) => {
+  const id = mockSavingReportsTournament(test.info().project.name);
+  await page.request.post(`http://localhost:5151/__mock/reports/reset?id=${id}`);
+  await signIn(page, PERMISSION);
+  await gotoInteractive(page, `/tournaments/${id}/portal/reports`);
+
+  await page.getByRole('button', { name: 'Save public copy of Match Play Bracket' }).click();
+
+  await expect(page.getByText('Match Play Bracket saved.')).toBeVisible();
+  await expect(row(page, 'Match Play Bracket')).toContainText('Saved Oct 13, 2025 10:30 AM');
+  await expect(page.getByRole('button', { name: 'Remake Match Play Bracket' })).toBeFocused();
 });
 
 test('gives no link and no page to someone without the permission', async ({ page }) => {

@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 
 using Neba.Api.Contracts.Tournaments.TournamentReports;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Tournaments.Portal.Reports;
@@ -23,11 +24,18 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
     private string? _errorMessage;
     private bool _isRefused;
 
+    // By report segment.
+    private readonly HashSet<string> _saving = [];
+    private readonly Dictionary<string, string> _saveErrors = [];
+    private int _refreshes;
+
     [Inject] private ApiExecutor Executor { get; set; } = default!;
 
     [Inject] private ITournamentReportsApi ReportsApi { get; set; } = default!;
 
     [Inject] private PortalTournamentLoader TournamentLoader { get; set; } = default!;
+
+    [Inject] private ToastService Toasts { get; set; } = default!;
 
     /// <summary>The tournament's ID, from the address.</summary>
     [Parameter]
@@ -57,6 +65,8 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
         _noReportsReason = null;
         _errorMessage = null;
         _isRefused = false;
+        _saving.Clear();
+        _saveErrors.Clear();
         ShowChanges();
 
         var tournamentTask = TournamentLoader.LoadAsync(Id, token);
@@ -95,6 +105,65 @@ public sealed partial class ReportsPage : ComponentBase, IDisposable
         }
 
         ShowChanges();
+    }
+
+    private async Task SaveAsync(ReportViewModel report)
+    {
+        if (!_saving.Add(report.Report))
+        {
+            return;
+        }
+
+        _saveErrors.Remove(report.Report);
+        var tournamentId = Id;
+
+        // Not the load's token: the reload after another row's save must not cancel this one.
+        var saved = await Executor.ExecuteAsync("TournamentReports", "SaveFinalsReport",
+            ct => ReportsApi.SaveFinalsReportAsync(tournamentId, report.Report, ct), CancellationToken.None);
+
+        if (_isDisposed || tournamentId != Id)
+        {
+            return;
+        }
+
+        if (saved.IsError)
+        {
+            _saveErrors[report.Report] = saved.FirstError.Type == ErrorType.Conflict
+                ? saved.FirstError.Description
+                : "The copy could not be saved. Try again.";
+        }
+        else
+        {
+            Toasts.Show("Copy Saved", report.Name + " saved.", NotifySeverity.Success);
+            await RefreshAsync();
+        }
+
+        _saving.Remove(report.Report);
+        ShowChanges();
+    }
+
+    // Reads the list again without the skeleton, so the rows and the keyboard focus stay put.
+    private async Task RefreshAsync()
+    {
+        var token = _work!.Token;
+        var refresh = ++_refreshes;
+        var reports = await Executor.ExecuteAsync("TournamentReports", "ListFinalsReports",
+            ct => ReportsApi.ListFinalsReportsAsync(Id, ct), token);
+
+        // A later save's answer is newer than this one.
+        if (token.IsCancellationRequested || refresh != _refreshes)
+        {
+            return;
+        }
+
+        if (reports.IsError)
+        {
+            _reports = null;
+            ShowError(reports.FirstError);
+            return;
+        }
+
+        _reports = [.. reports.Value.Items.Select(report => report.ToViewModel())];
     }
 
     private void ShowError(Error error)

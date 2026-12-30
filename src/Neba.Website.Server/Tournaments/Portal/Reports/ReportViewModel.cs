@@ -21,6 +21,9 @@ public sealed record ReportViewModel
     /// <summary>Things to check before handing the report out.</summary>
     public required IReadOnlyCollection<string> Warnings { get; init; }
 
+    /// <summary>Whether a public copy may be saved or remade now.</summary>
+    public bool CanSave { get; init; }
+
     /// <summary>When a public copy will be saved, or null when there is nothing to say.</summary>
     public string? SaveNote { get; init; }
 

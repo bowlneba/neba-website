@@ -45,6 +45,24 @@
                 </p>
             }
         }
+        @if (Report.CanSave)
+        {
+            <div>
+                <button @ref="_save" type="button" class="neba-btn neba-btn-secondary" disabled="@IsSaving" aria-label="@SaveName"
+                        @onclick="OnSave">@SaveText</button>
+            </div>
+            @if (Report.SavedCopy is null)
+            {
+                <p class="report-note">Anyone can open the saved copy from the tournament's page.</p>
+            }
+        }
+        @if (SaveError is not null)
+        {
+            <p class="report-error" role="alert">
+                <span class="material-symbols-outlined" aria-hidden="true">error</span>
+                <span>@SaveError</span>
+            </p>
+        }
         @if (Report.SaveNote is { } note)
         {
             <p class="report-note">@note</p>
@@ -57,6 +75,61 @@
 
     [Parameter, EditorRequired] public ReportViewModel Report { get; set; } = default!;
 
+    [Parameter] public bool IsSaving { get; set; }
+
+    [Parameter] public string? SaveError { get; set; }
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    private ElementReference _save;
+    private bool _focusOwed;
+
     // On a phone the column has no header row, so it needs its own heading when it holds anything.
-    private bool HasPublicCopyText => Report.SavedCopy is not null || Report.SaveNote is not null;
+    private bool HasPublicCopyText
+        => Report.SavedCopy is not null || Report.SaveNote is not null || Report.CanSave || SaveError is not null;
+
+    private string SaveText
+    {
+        get
+        {
+            if (IsSaving)
+            {
+                return "Saving";
+            }
+
+            return Report.SavedCopy is null ? "Save public copy" : "Remake";
+        }
+    }
+
+    private string SaveName
+    {
+        get
+        {
+            if (IsSaving)
+            {
+                return "Saving " + Report.Name;
+            }
+
+            return Report.SavedCopy is null ? "Save public copy of " + Report.Name : "Remake " + Report.Name;
+        }
+    }
+
+    // Noted here and not after a render: a quick save can end before the browser has confirmed the "Saving" render.
+    protected override void OnParametersSet() => _focusOwed |= IsSaving;
+
+    // A disabled button loses the keyboard focus, so it gets it back when the save ends.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusOwed || IsSaving)
+        {
+            return;
+        }
+
+        _focusOwed = false;
+
+        if (Report.CanSave)
+        {
+            await _save.FocusAsync();
+        }
+    }
 }
