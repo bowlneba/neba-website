@@ -188,7 +188,7 @@ Four events exist: `TournamentResultsRecorded`, `TournamentSquadsChanged`, `Squa
 ### Handlers
 
 - Each event type has exactly one `IDomainEventJob<T>`, because the Hangfire activator resolves one implementation. `EveryDomainEvent_ShouldHaveExactlyOneHandler` enforces it.
-- The event lives in the publishing feature's `Domain` namespace. The handler lives in the consuming feature (`Features/Series/AdvanceOnResultsRecorded`, `AdvanceOnSquadsChanged`, `AdvanceOnSquadScoresReplaced`, `BackfillOnSeasonStatsGenerated`).
+- The event lives in the publishing feature's `Domain` namespace. The handler lives in the consuming feature (`Features/Series/AdvanceOnResultsRecorded`, `AdvanceOnSquadsChanged`, `AdvanceOnSquadScoresReplaced`, `AdvanceOnMatchPlayReplaced`, `BackfillOnSeasonStatsGenerated`).
 - Handlers must be idempotent. Redelivery recomputes the same result.
 - An event carries only typed IDs. No collections, no SmartEnum instances. Hangfire serializes the typed IDs through their `TypeConverter`. `DomainEventSerializationTests` round-trips each event; add one for every new event.
 

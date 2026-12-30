@@ -620,7 +620,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         (await ReadAsync(ct)).Matches.Single().Competitors.Single(c => c.Forfeited).ForfeitReason.ShouldBe("Left early");
     }
 
-    [Fact(DisplayName = "A saved sync publishes MatchPlayReplaced once with the tournament id")]
+    [Fact(DisplayName = "A saved sync publishes each match play event once with the tournament id")]
     public async Task SyncAsync_ShouldPublishMatchPlayReplaced_WhenSaved()
     {
         // Arrange
@@ -632,7 +632,9 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
 
         // Assert
         var tournamentId = (await ReadAsync(ct)).Id;
-        _published.ShouldHaveSingleItem().ShouldBeOfType<MatchPlayReplaced>().TournamentId.ShouldBe(tournamentId);
+        _published.Count.ShouldBe(2);
+        _published.OfType<MatchPlayReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
+        _published.OfType<PlacementMatchPlayReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
     }
 
     [Fact(DisplayName = "A sync that keeps the old match play publishes nothing")]

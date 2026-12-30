@@ -157,6 +157,7 @@ internal sealed class SyncMatchPlaySyncJob(
 
         // Published after the commit, so the handler reads the saved matches.
         domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value });
+        domainEventPublisher.Publish(new PlacementMatchPlayReplaced { TournamentId = replaced.Value });
     }
 
     // Each attempt starts clean, since the strategy may run it again. Leaving early rolls back.
