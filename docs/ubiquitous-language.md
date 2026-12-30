@@ -991,8 +991,8 @@ Champions are assigned exclusively through the Tournament aggregate.
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
-- Property: `Tournament.Champions` (`IReadOnlyCollection<Bowler>` — EF Core navigation; domain identity is `BowlerId`)
-- Operation: `Tournament.AddChampion(BowlerId)`
+- A Champion is a bowler with a [Tournament Result](#tournament-result) in first place (`TournamentResult.Place == 1`)
+- Champions from before results were recorded are kept apart: `HistoricalTournamentChampion` (table `tournament_champions`)
 
 `ChampionResponse` (`Neba.Api.Contracts.Tournaments.ListChampions`) exposes `BowlerLastName` and `BowlerFirstName` separately from `BowlerName`, so clients can sort or group champions by last name — for example, breaking ties in a title-count leaderboard — without parsing the formatted display name.
 
