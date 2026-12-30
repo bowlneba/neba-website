@@ -345,5 +345,5 @@ In this order. Each commit builds, passes its own tests and holds the tests for 
 - [x] **4. Add the field size steps to the v1.6.0 go-live list**
   - `docs/go-live/v1.6.0.md`
   - The Software must not record the new sizes before the website accepts them.
-- [ ] **5. Run dotnet format**
+- [x] **5. Run dotnet format**
   - Run `dotnet format` at the repo root and commit the files it changed, by name. If nothing changed, tick the box without a commit.
