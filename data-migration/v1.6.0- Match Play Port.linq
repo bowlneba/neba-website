@@ -54,7 +54,6 @@ static readonly Dictionary<int, int> EnteredLate = new()
 {
 	[272] = 242,   // tournament 1, round 56: match 10
 	[36666] = 36348,   // tournament 129, round 16: match 4
-	[47373] = 47344,   // tournament 167, round 32: match 2
 };
 
 // Tournaments with a whole round out of bracket order, but later rounds paired by id: every round is paired by id.
