@@ -7,6 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Hangfire.InMemory" />
     <PackageReference Include="Humanizer" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
