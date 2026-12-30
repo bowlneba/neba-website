@@ -228,6 +228,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Bowler fines
   - [x] Side cuts
   - [x] Squad scores for staff, read only, with a printed score sheet
+  - [x] Finals cut sheet, match play bracket and recap sheets, with public copies
 - [ ] Bowler Management
 - [x] Content Management
 - [ ] Management Portal
