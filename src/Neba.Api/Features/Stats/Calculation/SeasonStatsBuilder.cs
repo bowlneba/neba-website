@@ -75,7 +75,11 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
 
     private Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
     {
-        var finishedIds = tournaments.Where(t => t.IsFinished).Select(t => t.Id).ToList();
+        // Not a cancelled one, which counts as finished.
+        var finishedIds = tournaments
+            .Where(t => t.Status == TournamentStatus.Completed || t.Status == TournamentStatus.Truncated)
+            .Select(t => t.Id)
+            .ToList();
 
         return db.TournamentPrizeLists.AsNoTracking()
             .Where(list => finishedIds.Contains(list.TournamentId))

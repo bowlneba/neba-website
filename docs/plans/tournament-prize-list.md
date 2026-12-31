@@ -4339,7 +4339,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 8. [x] **Count side prize cash in 1099 earnings**
    The response gains a required list, so the e2e mock and test builders change here too.
    Files: `YearlyEarningsReader.cs`, `SidePrizeEarningRow.cs`, `BowlerYearlyEarnings.cs`, the yearly earnings DTO, handler, endpoint and response, `tests/e2e/mock-api/mock-tax-reporting.ts`, test builders and tests
-9. [ ] **Read a tournament's prize list**
+9. [x] **Read a tournament's prize list**
    One reader and model for the page and the PDFs.
    Files: `TournamentEntryCountReader.cs`, `GetTournamentQueryHandler.cs` and its tests, `PrizeListReader.cs`, `PrizeListModelBuilder.cs`, the `BowlerTitlesReader` queries, `ApplicationConfiguration.cs`, tests
 10. [ ] **Add get and save prize list endpoints**

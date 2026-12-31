@@ -40,7 +40,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
     {
         // Arrange
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -71,7 +71,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -118,7 +118,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.Tournaments.AddRangeAsync([older, truncated, current, alone], ct);
         await _dbContext.SaveChangesAsync(ct);
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -157,7 +157,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.Tournaments.AddRangeAsync([previous, tournament], ct);
         await _dbContext.SaveChangesAsync(ct);
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -189,7 +189,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -219,7 +219,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         fileStorageMock
             .Setup(s => s.GetBlobUri("logos", "tournaments/neba-singles.jpg"))
             .Returns(expectedUri);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -255,7 +255,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         fileStorageMock
             .Setup(s => s.GetBlobUri("sponsor-logos", "sponsors/title-sponsor.jpg"))
             .Returns(expectedUri);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -296,7 +296,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         fileStorageMock
             .Setup(s => s.GetBlobUri("sponsor-logos", "sponsors/title-sponsor.jpg"))
             .Returns(new Uri("https://storage.example.com/sponsor-logos/sponsors/title-sponsor.jpg"));
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -331,7 +331,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         fileStorageMock
             .Setup(s => s.GetBlobUri("sponsor-logos", "sponsors/regular-sponsor.jpg"))
             .Returns(new Uri("https://storage.example.com/sponsor-logos/sponsors/regular-sponsor.jpg"));
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -366,7 +366,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         fileStorageMock
             .Setup(s => s.GetBlobUri("sponsor-logos", "sponsors/title-sponsor.jpg"))
             .Returns(new Uri("https://storage.example.com/sponsor-logos/sponsors/title-sponsor.jpg"));
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -397,7 +397,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         fileStorageMock.Setup(s => s.GetBlobUri("logos", "tournaments/neba-singles.jpg")).Returns(new Uri("https://storage.example.com/logo.jpg"));
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -427,7 +427,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         fileStorageMock.Setup(s => s.GetBlobUri("logos", "tournaments/neba-singles.jpg")).Returns(new Uri("https://storage.example.com/logo.jpg"));
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -458,7 +458,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -486,7 +486,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -523,7 +523,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -556,7 +556,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -584,7 +584,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -618,7 +618,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -656,7 +656,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -702,7 +702,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -741,7 +741,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -778,7 +778,7 @@ public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -826,7 +826,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         await _dbContext.SaveChangesAsync(ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -864,7 +864,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(revealAt, ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -886,7 +886,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(revealAt, ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -908,7 +908,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(revealAt, ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -933,7 +933,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(now.AddDays(-1), ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -953,7 +953,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(null, ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(
@@ -976,7 +976,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var stageTournamentId = series.Stages.First(stage => stage.Kind == Neba.Api.Features.Series.Domain.StageKind.Survivor).TournamentId;
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var stage = await handler.HandleAsync(
@@ -1003,7 +1003,7 @@ tournamentType: TournamentType.Doubles, seasonId: season.Id, squads: [squadStub]
         var tournament = await SeedTournamentWithOilPatternAsync(now.AddDays(5), ct);
 
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+        var handler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object), new TournamentEntryCountReader(_dbContext));
 
         // Act
         var result = await handler.HandleAsync(

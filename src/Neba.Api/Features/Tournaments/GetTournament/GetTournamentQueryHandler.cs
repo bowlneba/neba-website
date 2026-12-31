@@ -18,19 +18,16 @@ internal sealed class GetTournamentQueryHandler(
     IFileStorageService fileStorageService,
     TimeProvider timeProvider,
     DefendingTeamsReader defendingTeamsReader,
-    TournamentSeriesReader tournamentSeriesReader)
+    TournamentSeriesReader tournamentSeriesReader,
+    TournamentEntryCountReader entryCountReader)
     : IQueryHandler<GetTournamentQuery, ErrorOr<TournamentDetailDto>>
 {
     private readonly IQueryable<Tournament> _tournaments
         = appDbContext.Tournaments.AsNoTracking();
     private readonly IQueryable<HistoricalTournamentChampion> _historicalTournamentChampion
         = appDbContext.HistoricalTournamentChampions.AsNoTracking();
-    private readonly IQueryable<HistoricalTournamentEntry> _historicalTournamentEntries
-        = appDbContext.HistoricalTournamentEntries.AsNoTracking();
     private readonly IQueryable<HistoricalTournamentResult> _historicalTournamentResults
         = appDbContext.HistoricalTournamentResults.AsNoTracking();
-    private readonly IQueryable<SquadScore> _squadScores
-        = appDbContext.SquadScores.AsNoTracking();
 
     private readonly IFileStorageService _fileStorageService = fileStorageService;
 
@@ -176,26 +173,11 @@ internal sealed class GetTournamentQueryHandler(
 
         var winners = historicalWinners.Concat(recordedWinners).ToList();
 
-        var historicalEntryCount = await _historicalTournamentEntries
-            .Where(tournamentEntry => tournamentEntry.TournamentId == row.DbId)
-            .Select(tournamentEntry => (int?)tournamentEntry.Entries)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        var recordedEntryPairCount = await _squadScores
-            .Where(squadScore => row.SquadIds.Contains(squadScore.SquadId))
-            .Select(squadScore => new { squadScore.SquadId, squadScore.BowlerId })
-            .Distinct()
-            .CountAsync(cancellationToken);
-
         var defendingByTournament = await defendingTeamsReader.LoadAsync([query.Id], cancellationToken);
         var seriesByTournament = await tournamentSeriesReader.LoadAsync([query.Id], cancellationToken);
 
         var teamSize = TournamentType.FromValue(row.TournamentTypeValue).TeamSize;
-        var recordedEntryCount = recordedEntryPairCount > 0
-            ? recordedEntryPairCount / teamSize
-            : (int?)null;
-
-        var entryCount = historicalEntryCount ?? recordedEntryCount;
+        var entryCount = await entryCountReader.ReadAsync(query.Id, cancellationToken);
 
         var sponsors = row.Sponsors
             .Select(s => new TournamentDetailSponsorDto
