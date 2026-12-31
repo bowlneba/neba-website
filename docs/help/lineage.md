@@ -32,7 +32,7 @@ The badge at the top says **Estimate** while any figure is still projected or un
 
 **Baker.** A game is one team on one lane, so games come from the paid entries: 5 bowlers to a team, rounded up in each squad.
 
-**Cut short.** Finals count only the games bowled. A squad with no scores counts 0, as long as another squad has scores. A squad that stopped before anyone finished all its games still counts every game it entered for, so check that figure. A cut-short Baker tournament counts every squad, bowled or not, so check it too.
+**Cut short.** Finals count only the games bowled. A squad with no scores counts 0, as long as another squad has scores. A squad stopped partway counts only the games with scores. A cut-short Baker tournament has no scores to go by: it counts every squad, bowled or not, so check that figure.
 
 ## Set the amounts
 

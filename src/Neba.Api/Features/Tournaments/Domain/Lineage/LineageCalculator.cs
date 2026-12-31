@@ -43,8 +43,9 @@ internal static class LineageCalculator
             { Teams = teams };
         }
 
-        // Partly imported (nobody has every game) is still projected.
-        if (squad.Scored.Count > 0 && squad.Scored.Any(c => c.Games.Count >= perSquad))
+        // Partly imported (nobody has every game) is still projected, except when cut short: no more will be bowled.
+        if (squad.Scored.Count > 0
+            && (facts.Status == TournamentStatus.Truncated || squad.Scored.Any(c => c.Games.Count >= perSquad)))
         {
             var bowled = squad.Scored.Sum(c => c.Games.Count);
 

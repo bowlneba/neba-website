@@ -260,6 +260,24 @@ public sealed class LineageCalculatorTests
         games.Squads[1].Games.ShouldBe(0);
     }
 
+    [Fact(DisplayName = "A truncated squad stopped partway should bill only the games scored")]
+    public void Calculate_ShouldBillScoredGames_WhenTruncatedPartway()
+    {
+        // Arrange
+        var bowlers = Bowlers(10);
+        var facts = LineageFactsFactory.Create(
+            status: TournamentStatus.Truncated,
+            squads: [LineageSquadFactsFactory.Create(paidBowlers: bowlers, scored: Scored(bowlers, games: 3))]);
+
+        // Act
+        var games = LineageCalculator.Calculate(facts);
+
+        // Assert
+        games.QualifyingGames.ShouldBe(30);
+        games.GamesNotFinished.ShouldBe(20);
+        games.Squads[0].Source.ShouldBe(LineageSource.Bowled);
+    }
+
     [Fact(DisplayName = "A truncated event with no scores at all should stay projected")]
     public void Calculate_ShouldProject_WhenTruncatedWithNoScores()
     {

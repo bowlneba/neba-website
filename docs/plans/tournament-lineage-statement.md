@@ -78,7 +78,8 @@ Dates are 2026-12-31 unless said otherwise. "Supersedes" marks a departure from 
 - A squad with scores bills the games actually scored, so games not finished drop out by themselves.
 - A squad with no scores yet bills paid entries × games per squad. Reservations do not count (D-56).
   **Supersedes** #316, which has no projected figure.
-- A squad that is only partly imported (no bowler has every game) is still projected.
+- A squad that is only partly imported (no bowler has every game) is still projected, except in a truncated event,
+  where it bills the games scored (product owner, 2026-12-31). Baker has no scores, so it still bills every squad.
 - Before the finals are bowled, finals games are projected from the finalist count: 2 × (finalists − 1), or
   4 × (finalists − 1) for the Tournament of Champions (two-game matches). **Supersedes** #316.
 - The Masters is double elimination, which that formula does not fit, so its finals games are typed until match play
