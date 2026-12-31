@@ -24,7 +24,7 @@ public sealed partial class PrizeListPage : ComponentBase, IDisposable
 
     // The API's own spelling of the ID, for the file links.
     private string _tournamentId = string.Empty;
-    private string _status = string.Empty;
+    private string _closedReason = string.Empty;
     private PrizeListForm? _form;
     private string? _loadError;
     private string? _actionError;
@@ -52,25 +52,19 @@ public sealed partial class PrizeListPage : ComponentBase, IDisposable
 
     private bool CanSave => !IsBusy && _form is not null && (_isDirty || _form.Response.SavedAtUtc is null);
 
-    private string? MakeBlocked
+    private string? MakeBlocked => true switch
     {
-        get
-        {
-            if (IsBusy)
-            {
-                return "Working...";
-            }
-
-            return _isDirty || _form?.Response.SavedAtUtc is null ? "Save before making the list." : null;
-        }
-    }
+        _ when IsBusy => "Working...",
+        _ when _isDirty || _form?.Response.SavedAtUtc is null => "Save before making the list.",
+        _ => null
+    };
 
     private string SavedText
         => _form?.Response.SavedAtUtc is { } saved
             ? "Saved " + EasternTime.From(saved).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture) + "."
             : "Not saved yet. These are suggestions from the scores.";
 
-    private string ClosedReason => _status switch
+    private static string ClosedReasonFor(string status) => status switch
     {
         "Cancelled" => "This tournament was cancelled, so no prizes can be entered.",
         "Completed" or "Truncated"
@@ -138,7 +132,7 @@ public sealed partial class PrizeListPage : ComponentBase, IDisposable
         else
         {
             _tournamentId = tournament.Value.Id;
-            _status = tournament.Value.Status;
+            _closedReason = ClosedReasonFor(tournament.Value.Status);
             _form = PrizeListForm.From(list.Value);
         }
     }

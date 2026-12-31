@@ -90,40 +90,48 @@ internal sealed record PrizeListContent(
                 continue;
             }
 
-            List<string> prize = [];
-
-            if (money > 0)
-            {
-                prize.Add(Marked(Money(money), smart));
-            }
-
-            // A used entry prints nothing for USBC.
-            if (!usbc && row.TitleEntryCash is { } cash)
-            {
-                prize.Add($"ToC Entry Paid out {Money(cash)}");
-            }
-            else if (!usbc && row.ChampionsEntry)
-            {
-                prize.Add("+ ToC Entry");
-            }
-
             var first = printed != row.Place;
             printed = row.Place;
 
-            lines.Add(new(
-                first ? Number(row.Place) : string.Empty,
-                usbc ? row.LegalName : row.Name,
-                usbc ? row.UsbcId : null,
-                usbc ? Number(row.Played?.Pins) : Number(row.QualifyingTotal),
-                usbc ? Number(row.Played?.Games) : string.Empty,
-                usbc ? string.Empty : Number(row.Points),
-                string.Join('\n', prize),
-                smart,
-                first));
+            lines.Add(PlaceLine(row, usbc, first, PrizeOf(row, usbc, money, smart), smart));
         }
 
         return lines;
     }
+
+    private static string PrizeOf(PrizeListPlaceRow row, bool usbc, decimal money, bool smart)
+    {
+        List<string> prize = [];
+
+        if (money > 0)
+        {
+            prize.Add(Marked(Money(money), smart));
+        }
+
+        // A used entry prints nothing for USBC.
+        if (!usbc && row.TitleEntryCash is { } cash)
+        {
+            prize.Add($"ToC Entry Paid out {Money(cash)}");
+        }
+        else if (!usbc && row.ChampionsEntry)
+        {
+            prize.Add("+ ToC Entry");
+        }
+
+        return string.Join('\n', prize);
+    }
+
+    private static PrizeListLine PlaceLine(PrizeListPlaceRow row, bool usbc, bool first, string prize, bool smart)
+        => new(
+            first ? Number(row.Place) : string.Empty,
+            usbc ? row.LegalName : row.Name,
+            usbc ? row.UsbcId : null,
+            usbc ? Number(row.Played?.Pins) : Number(row.QualifyingTotal),
+            usbc ? Number(row.Played?.Games) : string.Empty,
+            usbc ? string.Empty : Number(row.Points),
+            prize,
+            smart,
+            first);
 
     private static List<PrizeListLine> SideLines(IEnumerable<PrizeListSideRow> sides, bool usbc)
     {
@@ -162,30 +170,22 @@ internal sealed record PrizeListContent(
 
         var kind = SidePrizeKind.FromName(side.Kind);
 
-        if (kind == SidePrizeKind.HighQualifier)
+        return kind switch
         {
-            return "High qualifier";
-        }
-
-        if (kind == SidePrizeKind.HighSideCut)
-        {
-            return side.SideCutName is null ? "High side cut" : $"High side cut ({side.SideCutName})";
-        }
-
-        return kind == SidePrizeKind.UnusedEntry
-            ? "Unused Tournament of Champions entry"
-            : "ToC Entry Paid out";
+            _ when kind == SidePrizeKind.HighQualifier => "High qualifier",
+            _ when kind == SidePrizeKind.HighSideCut && side.SideCutName is null => "High side cut",
+            _ when kind == SidePrizeKind.HighSideCut => $"High side cut ({side.SideCutName})",
+            _ when kind == SidePrizeKind.UnusedEntry => "Unused Tournament of Champions entry",
+            _ => "ToC Entry Paid out"
+        };
     }
 
-    private static string BallLabel(BallPrizeReason reason)
+    private static string BallLabel(BallPrizeReason reason) => reason switch
     {
-        if (reason == BallPrizeReason.FirstOut)
-        {
-            return "First out of the money";
-        }
-
-        return reason == BallPrizeReason.Raffle ? "Raffle" : "Other";
-    }
+        _ when reason == BallPrizeReason.FirstOut => "First out of the money",
+        _ when reason == BallPrizeReason.Raffle => "Raffle",
+        _ => "Other"
+    };
 
     private static string Marked(string money, bool smart) => smart ? money + " SMART" : money;
 

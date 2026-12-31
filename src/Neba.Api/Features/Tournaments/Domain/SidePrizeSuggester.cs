@@ -47,7 +47,7 @@ internal static class SidePrizeSuggester
         var highQualifierAmount = input.Saved?.FirstOrDefault(d => d.Kind == SidePrizeKind.HighQualifier)?.Amount
             ?? TournamentSidePrize.DefaultHighQualifierAmount;
         var cashed = input.Results
-            .Where(r => r.PrizeMoney - (r.BowlerId == highQualifier ? highQualifierAmount : 0m) > 0)
+            .Where(r => r.PrizeMoney > (r.BowlerId == highQualifier ? highQualifierAmount : 0m))
             .Select(r => r.BowlerId)
             .ToHashSet();
 

@@ -46,23 +46,13 @@ public sealed class TournamentPrizeList : AggregateRoot
             return TournamentPrizeListErrors.NotOpen;
         }
 
-        // High side cut rows arrive with no amount; the total is split here.
-        var winners = definitions.Count(d => d.Kind == SidePrizeKind.HighSideCut);
-        if (winners > 0)
+        var split = SplitHighSideCut(definitions, highSideCutTotal);
+        if (split.IsError)
         {
-            if (highSideCutTotal is not > 0)
-            {
-                return TournamentPrizeListErrors.AmountRequired;
-            }
-
-            var share = Share(highSideCutTotal.Value, winners);
-            if (share > TournamentSidePrize.MaximumAmount)
-            {
-                return TournamentPrizeListErrors.ShareTooLarge;
-            }
-
-            definitions = [.. definitions.Select(d => d.Kind == SidePrizeKind.HighSideCut ? d with { Amount = share } : d)];
+            return split.Errors;
         }
+
+        definitions = split.Value;
 
         var checkedList = Check(definitions, facts);
         if (checkedList.IsError)
@@ -71,9 +61,59 @@ public sealed class TournamentPrizeList : AggregateRoot
         }
 
         var teamEvent = facts.TournamentType.TeamSize > 1;
-        var next = new List<TournamentSidePrize>(definitions.Count);
 
         // Built in full before anything changes, so a refusal leaves the list as it was.
+        var next = CreatePrizes(definitions, teamEvent);
+        if (next.IsError)
+        {
+            return next.Errors;
+        }
+
+        var before = WinningsCash();
+
+        Apply(definitions, next.Value, teamEvent);
+
+        SavedAtUtc = now;
+        HighSideCutTotal = definitions.Any(d => d.Kind == SidePrizeKind.HighSideCut) ? highSideCutTotal : null;
+
+        if (!before.SequenceEqual(WinningsCash()))
+        {
+            AddDomainEvent(new SidePrizeCashChanged { TournamentId = TournamentId });
+        }
+
+        return Result.Success;
+    }
+
+    // High side cut rows arrive with no amount; the total is split here.
+    private static ErrorOr<IReadOnlyCollection<SidePrizeDefinition>> SplitHighSideCut(
+        IReadOnlyCollection<SidePrizeDefinition> definitions, decimal? highSideCutTotal)
+    {
+        var winners = definitions.Count(d => d.Kind == SidePrizeKind.HighSideCut);
+        if (winners == 0)
+        {
+            return ErrorOrFactory.From(definitions);
+        }
+
+        if (highSideCutTotal is not > 0)
+        {
+            return TournamentPrizeListErrors.AmountRequired;
+        }
+
+        var share = Share(highSideCutTotal.Value, winners);
+        if (share > TournamentSidePrize.MaximumAmount)
+        {
+            return TournamentPrizeListErrors.ShareTooLarge;
+        }
+
+        return ErrorOrFactory.From<IReadOnlyCollection<SidePrizeDefinition>>(
+            [.. definitions.Select(d => d.Kind == SidePrizeKind.HighSideCut ? d with { Amount = share } : d)]);
+    }
+
+    private static ErrorOr<List<TournamentSidePrize>> CreatePrizes(
+        IReadOnlyCollection<SidePrizeDefinition> definitions, bool teamEvent)
+    {
+        var prizes = new List<TournamentSidePrize>(definitions.Count);
+
         foreach (var definition in definitions)
         {
             var created = TournamentSidePrize.Create(definition, teamEvent);
@@ -82,12 +122,16 @@ public sealed class TournamentPrizeList : AggregateRoot
                 return created.Errors;
             }
 
-            next.Add(created.Value);
+            prizes.Add(created.Value);
         }
 
-        var before = WinningsCash();
+        return prizes;
+    }
 
-        // Rows that stay keep their id, so change history reads as an edit and no unique key is reused.
+    // Rows that stay keep their id, so change history reads as an edit and no unique key is reused.
+    private void Apply(
+        IReadOnlyCollection<SidePrizeDefinition> definitions, List<TournamentSidePrize> next, bool teamEvent)
+    {
         _sidePrizes.RemoveAll(old => !definitions.Any(d => Same(old, d)));
         foreach (var (definition, created) in definitions.Zip(next))
         {
@@ -101,16 +145,6 @@ public sealed class TournamentPrizeList : AggregateRoot
                 existing.Set(definition, teamEvent);
             }
         }
-
-        SavedAtUtc = now;
-        HighSideCutTotal = winners > 0 ? highSideCutTotal : null;
-
-        if (!before.SequenceEqual(WinningsCash()))
-        {
-            AddDomainEvent(new SidePrizeCashChanged { TournamentId = TournamentId });
-        }
-
-        return Result.Success;
     }
 
     private static bool Same(TournamentSidePrize prize, SidePrizeDefinition d)
@@ -138,51 +172,70 @@ public sealed class TournamentPrizeList : AggregateRoot
 
         foreach (var d in definitions)
         {
-            // An unused entry goes to a holder who did not bowl, so they are not one of this tournament's bowlers.
-            if (d.Kind == SidePrizeKind.UnusedEntry)
-            {
-                if (type != TournamentType.TournamentOfChampions)
-                {
-                    return TournamentPrizeListErrors.UnusedEntryOnlyAtChampions;
-                }
+            var checkedPrize = CheckBowler(d, facts)
+                .Then(_ => CheckKind(d, type))
+                .Then(_ => CheckMoney(d, facts));
 
-                if (!facts.UnusedEntryHolderIds.Contains(d.BowlerId))
-                {
-                    return TournamentPrizeListErrors.NoUnusedEntry;
-                }
-            }
-            else if (!facts.BowlerIds.Contains(d.BowlerId))
+            if (checkedPrize.IsError)
             {
-                return TournamentPrizeListErrors.NotInTournament;
+                return checkedPrize.Errors;
             }
+        }
 
-            if (d.Kind == SidePrizeKind.HighSideCut && type.TeamSize > 1)
-            {
-                return TournamentPrizeListErrors.NoSideCutsInTeamEvents;
-            }
+        return Result.Success;
+    }
 
-            if (d.Kind == SidePrizeKind.Ball && type.TeamSize > 2)
-            {
-                return TournamentPrizeListErrors.NoBalls;
-            }
+    private static ErrorOr<Success> CheckBowler(SidePrizeDefinition d, SidePrizeFacts facts)
+    {
+        // An unused entry goes to a holder who did not bowl, so they are not one of this tournament's bowlers.
+        if (d.Kind != SidePrizeKind.UnusedEntry)
+        {
+            return facts.BowlerIds.Contains(d.BowlerId) ? Result.Success : TournamentPrizeListErrors.NotInTournament;
+        }
 
-            if (d.BallReason == BallPrizeReason.Raffle && type.TeamSize == 2)
-            {
-                return TournamentPrizeListErrors.NoRaffleInDoubles;
-            }
+        if (facts.TournamentType != TournamentType.TournamentOfChampions)
+        {
+            return TournamentPrizeListErrors.UnusedEntryOnlyAtChampions;
+        }
 
-            if (d.Kind == SidePrizeKind.TitleEntryCash
-                && (!facts.TitleEligible || !facts.FirstPlaceIds.Contains(d.BowlerId)))
-            {
-                return TournamentPrizeListErrors.TitleCashNeedsTitle;
-            }
+        return facts.UnusedEntryHolderIds.Contains(d.BowlerId)
+            ? Result.Success
+            : TournamentPrizeListErrors.NoUnusedEntry;
+    }
 
-            // The same rule as the tax earnings page.
-            if (d.IsScholarship && !TournamentResult.AllowsScholarship(
-                    facts.DatesOfBirth.GetValueOrDefault(d.BowlerId), facts.EndDate.Year))
-            {
-                return TournamentResultErrors.ScholarshipNotAllowed;
-            }
+    private static ErrorOr<Success> CheckKind(SidePrizeDefinition d, TournamentType type)
+    {
+        if (d.Kind == SidePrizeKind.HighSideCut && type.TeamSize > 1)
+        {
+            return TournamentPrizeListErrors.NoSideCutsInTeamEvents;
+        }
+
+        if (d.Kind == SidePrizeKind.Ball && type.TeamSize > 2)
+        {
+            return TournamentPrizeListErrors.NoBalls;
+        }
+
+        if (d.BallReason == BallPrizeReason.Raffle && type.TeamSize == 2)
+        {
+            return TournamentPrizeListErrors.NoRaffleInDoubles;
+        }
+
+        return Result.Success;
+    }
+
+    private static ErrorOr<Success> CheckMoney(SidePrizeDefinition d, SidePrizeFacts facts)
+    {
+        if (d.Kind == SidePrizeKind.TitleEntryCash
+            && (!facts.TitleEligible || !facts.FirstPlaceIds.Contains(d.BowlerId)))
+        {
+            return TournamentPrizeListErrors.TitleCashNeedsTitle;
+        }
+
+        // The same rule as the tax earnings page.
+        if (d.IsScholarship && !TournamentResult.AllowsScholarship(
+                facts.DatesOfBirth.GetValueOrDefault(d.BowlerId), facts.EndDate.Year))
+        {
+            return TournamentResultErrors.ScholarshipNotAllowed;
         }
 
         return Result.Success;

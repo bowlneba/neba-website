@@ -93,8 +93,8 @@ public sealed class PrizeListFormTests
         // Arrange
         var response = PrizeListResponseFactory.Create(
             savedAtUtc: PrizeListResponseFactory.ValidSavedAtUtc,
-            bowlers: Two,
             sidePrizes: [SidePrizeResponseFactory.Create(SidePrizeKindNames.TitleEntryCash, bowlerId: Second, amount: 250m)],
+            bowlers: Two,
             titleWinners: [TitleWinnerResponseFactory.Create()]);
 
         // Act
@@ -133,8 +133,8 @@ public sealed class PrizeListFormTests
     {
         // Arrange
         var form = Form(PrizeListResponseFactory.Create(
-            titleWinners: [TitleWinnerResponseFactory.Create()],
-            suggestions: [SidePrizeResponseFactory.Create()]));
+            suggestions: [SidePrizeResponseFactory.Create()],
+            titleWinners: [TitleWinnerResponseFactory.Create()]));
         form.TitleLines[0].IsCash = true;
         form.HighQualifierAmount = "100";
 
@@ -186,13 +186,13 @@ public sealed class PrizeListFormTests
         // Arrange
         var form = Form(PrizeListResponseFactory.Create(
             savedAtUtc: PrizeListResponseFactory.ValidSavedAtUtc,
-            bowlers: [PrizeBowlerResponseFactory.Create(), PrizeBowlerResponseFactory.Create(Second, "Gone", isRemoved: true)],
             sidePrizes:
             [
                 SidePrizeResponseFactory.Create(SidePrizeKindNames.Ball),
                 SidePrizeResponseFactory.Create(SidePrizeKindNames.Ball),
                 SidePrizeResponseFactory.Create(SidePrizeKindNames.HighSideCut, bowlerId: Second)
-            ]));
+            ],
+            bowlers: [PrizeBowlerResponseFactory.Create(), PrizeBowlerResponseFactory.Create(Second, "Gone", isRemoved: true)]));
         form.AddBall(BallPrizeReasonNames.Other);
 
         // Act
@@ -207,8 +207,8 @@ public sealed class PrizeListFormTests
     {
         // Arrange
         var form = Form(PrizeListResponseFactory.Create(
-            bowlers: [PrizeBowlerResponseFactory.Create(), PrizeBowlerResponseFactory.Create(Second, "Youth", mayTakeScholarship: true)],
             suggestions: [SidePrizeResponseFactory.Create()],
+            bowlers: [PrizeBowlerResponseFactory.Create(), PrizeBowlerResponseFactory.Create(Second, "Youth", mayTakeScholarship: true)],
             placePrizes:
             [
                 PlacePrizeResponseFactory.Create(),

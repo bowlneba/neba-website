@@ -114,7 +114,7 @@ public sealed class PrizeListContentTests
     {
         // Arrange
         var model = PrizeListModelFactory.Create(
-            places: [PrizeListPlaceRowFactory.Create(isScholarship: true, championsEntry: true)],
+            places: [PrizeListPlaceRowFactory.Create(championsEntry: true, isScholarship: true)],
             sidePrizes: [PrizeListSideRowFactory.Create(amount: 25m, isScholarship: true)]);
 
         // Act

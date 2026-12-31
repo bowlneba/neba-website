@@ -28,13 +28,24 @@ internal static class PrizeListModelBuilder
     public static PrizeListModel Build(PrizeListData data, IReadOnlyCollection<SidePrizeDefinition> prizes)
     {
         var totals = data.Suggestion.Order.ToDictionary(p => new BowlerId(p.Id.ToString()), p => p.Total);
+        var oneBowler = data.TournamentType.TeamSize == 1;
+
+        return new(data.TournamentName, data.CenterName, data.StartDate, data.EndDate, data.Entries,
+            data.Finalists, data.LanePatterns,
+            PlaceRows(data, prizes, totals, oneBowler),
+            SideRows(data, prizes, totals, oneBowler));
+    }
+
+    private static List<PrizeListPlaceRow> PlaceRows(
+        PrizeListData data, IReadOnlyCollection<SidePrizeDefinition> prizes,
+        Dictionary<BowlerId, int> totals, bool oneBowler)
+    {
         var highQualifiers = prizes.Where(p => p.Kind == SidePrizeKind.HighQualifier)
             .ToDictionary(p => p.BowlerId, p => p.Amount ?? 0m);
         var titleCash = prizes.Where(p => p.Kind == SidePrizeKind.TitleEntryCash)
             .ToDictionary(p => p.BowlerId, p => p.Amount);
-        var oneBowler = data.TournamentType.TeamSize == 1;
 
-        var places = data.Results
+        return [.. data.Results
             .Where(r => r.PrizeMoney > 0 || (data.TitleEligible && r.Place == 1))
             .Select(r =>
             {
@@ -57,11 +68,16 @@ internal static class PrizeListModelBuilder
                     r.IsScholarship,
                     data.PinTotals.GetValueOrDefault(r.BowlerId));
             })
-            .OrderBy(r => r.Place).ThenBy(r => r.Name, StringComparer.Ordinal)
-            .ToList();
+            .OrderBy(r => r.Place).ThenBy(r => r.Name, StringComparer.Ordinal)];
+    }
 
+    private static List<PrizeListSideRow> SideRows(
+        PrizeListData data, IReadOnlyCollection<SidePrizeDefinition> prizes,
+        Dictionary<BowlerId, int> totals, bool oneBowler)
+    {
         var results = data.Results.ToDictionary(r => r.BowlerId);
-        var sides = prizes
+
+        return [.. prizes
             .Where(p => !(oneBowler && p.Kind == SidePrizeKind.TitleEntryCash))
             .Select(p => new PrizeListSideRow(
                 p.Kind.Name, p.BallReason?.Name, p.BowlerId,
@@ -77,11 +93,7 @@ internal static class PrizeListModelBuilder
                     : p.IsScholarship))
             .OrderBy(p => SidePrizeKind.FromName(p.Kind).Value)
             .ThenBy(p => p.BallReason, StringComparer.Ordinal)
-            .ThenBy(p => p.Name, StringComparer.Ordinal)
-            .ToList();
-
-        return new(data.TournamentName, data.CenterName, data.StartDate, data.EndDate, data.Entries,
-            data.Finalists, data.LanePatterns, places, sides);
+            .ThenBy(p => p.Name, StringComparer.Ordinal)];
     }
 
     /// <summary>A hash of what a copy prints. The public copy prints no member IDs, so they do not count there.</summary>

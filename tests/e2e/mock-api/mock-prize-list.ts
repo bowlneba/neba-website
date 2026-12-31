@@ -39,6 +39,18 @@ const prize = (kind: string, n: number, extra: object = {}) =>
 interface SavedState { savedAtUtc?: string; highSideCutTotal?: number; sidePrizes: object[]; madeAtUtc?: string; outOfDate: boolean }
 const saved = new Map<string, SavedState>();
 
+function suggestionsFor(doubles: boolean) {
+  if (doubles) return [prize('TitleEntryCash', 5, { amount: 100 })];
+
+  return [
+    prize('TitleEntryCash', 1, { amount: 100 }),
+    prize('HighQualifier', 2, { amount: 75 }),
+    prize('Ball', 5, { ballReason: 'FirstOut' }),
+    prize('HighSideCut', 6),
+    prize('HighSideCut', 7, { isScholarship: true }),
+  ];
+}
+
 function listFor(id: string): object | null {
   const doubles = id === MOCK_DOUBLES_PRIZE_LIST_TOURNAMENT_ID;
   const closed = id === MOCK_CLOSED_PRIZE_LIST_TOURNAMENT_ID;
@@ -58,13 +70,7 @@ function listFor(id: string): object | null {
     highSideCutTotal: state?.highSideCutTotal,
     defaultTitleEntryCash: 100,
     sidePrizes: state?.sidePrizes ?? [],
-    suggestions: closed ? [] : doubles ? [prize('TitleEntryCash', 5, { amount: 100 })] : [
-      prize('TitleEntryCash', 1, { amount: 100 }),
-      prize('HighQualifier', 2, { amount: 75 }),
-      prize('Ball', 5, { ballReason: 'FirstOut' }),
-      prize('HighSideCut', 6),
-      prize('HighSideCut', 7, { isScholarship: true }),
-    ],
+    suggestions: closed ? [] : suggestionsFor(doubles),
     sideCutCandidates: doubles ? [] : [
       { bowlerId: bowlerId(6), total: 1042, sideCutName: 'Senior' },
       { bowlerId: bowlerId(7), total: 1042, sideCutName: 'Women' },

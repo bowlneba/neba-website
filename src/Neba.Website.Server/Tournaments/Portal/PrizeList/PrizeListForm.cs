@@ -146,13 +146,13 @@ public sealed class PrizeListForm
 
             var share = TournamentShare(total, winners.Count);
 
-            if (winners.Count == 1)
+            return winners.Count switch
             {
-                return share == total ? null : $"{winners[0]} receives {Money(share)}.";
-            }
-
-            return $"Split {winners.Count.ToString(CultureInfo.InvariantCulture)} ways, each share rounded up to a whole dollar: "
-                + $"{winners.Humanize("and")} receive {Money(share)} each, {Money(share * winners.Count)} in all.";
+                1 when share == total => null,
+                1 => $"{winners[0]} receives {Money(share)}.",
+                _ => $"Split {winners.Count.ToString(CultureInfo.InvariantCulture)} ways, each share rounded up to a whole dollar: "
+                    + $"{winners.Humanize("and")} receive {Money(share)} each, {Money(share * winners.Count)} in all."
+            };
         }
     }
 

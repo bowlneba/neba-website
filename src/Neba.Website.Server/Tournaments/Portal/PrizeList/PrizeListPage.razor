@@ -28,7 +28,7 @@
             <div class="pl">
                 @if (!_form.Response.IsOpen)
                 {
-                    <p>@ClosedReason</p>
+                    <p>@_closedReason</p>
                     @if (_form.Response.PublicCopy is not null || _form.Response.UsbcCopy is not null)
                     {
                         <PrizeListCopies TournamentId="@_tournamentId" PublicCopy="@_form.Response.PublicCopy"

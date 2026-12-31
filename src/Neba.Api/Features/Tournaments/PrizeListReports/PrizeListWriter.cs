@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net.Mime;
 
 using ErrorOr;
@@ -20,6 +21,8 @@ internal sealed record SavedPrizeListCopy(TournamentArtifactId ArtifactId, DateT
 internal sealed record SavedPrizeListCopies(SavedPrizeListCopy Public, SavedPrizeListCopy Usbc);
 
 /// <summary>Makes, or remakes, a tournament's public prize list and its USBC copy, both or neither.</summary>
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Each parameter is a separate service the writer uses; a parameter object would only hide the count.")]
 internal sealed class PrizeListWriter(
     AppDbContext appDbContext,
     PrizeListReader reader,

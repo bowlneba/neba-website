@@ -10,6 +10,8 @@ internal static class PrizeListDocument
 {
     private const string RuleColor = "#BBBBBB";
     private const string Black = "#000000";
+    private const string BowlerHeading = "Bowler";
+    private const string PrizeHeading = "Prize";
 
     public static byte[] Generate(TournamentReportHeading heading, DateTimeOffset printedAt, PrizeListContent content)
         => Build(heading, printedAt, content).GeneratePdf();
@@ -98,8 +100,8 @@ internal static class PrizeListDocument
                 columns.ConstantColumn(128);
             },
             usbc
-                ? [("Place", false), ("Bowler", false), ("USBC ID", false), ("Total Pins", true), ("Games", true), ("Prize", true)]
-                : [("Place", false), ("Bowler", false), ("Qualifying", true), ("Points", true), ("Prize", true)],
+                ? [("Place", false), (BowlerHeading, false), ("USBC ID", false), ("Total Pins", true), ("Games", true), (PrizeHeading, true)]
+                : [("Place", false), (BowlerHeading, false), ("Qualifying", true), ("Points", true), (PrizeHeading, true)],
             line => usbc
                 ? [line.Label, line.Name, line.UsbcId ?? string.Empty, line.Score, line.Games, line.Prize]
                 : [line.Label, line.Name, line.Score, line.Points, line.Prize]);
@@ -123,8 +125,8 @@ internal static class PrizeListDocument
                 columns.ConstantColumn(128);
             },
             usbc
-                ? [("Prize", false), ("Bowler", false), ("USBC ID", false), ("Score", true), ("Award", true)]
-                : [("Prize", false), ("Bowler", false), ("Score", true), ("Award", true)],
+                ? [(PrizeHeading, false), (BowlerHeading, false), ("USBC ID", false), ("Score", true), ("Award", true)]
+                : [(PrizeHeading, false), (BowlerHeading, false), ("Score", true), ("Award", true)],
             line => usbc
                 ? [line.Label, line.Name, line.UsbcId ?? string.Empty, line.Score, line.Prize]
                 : [line.Label, line.Name, line.Score, line.Prize]);
@@ -143,32 +145,42 @@ internal static class PrizeListDocument
                 table.ColumnsDefinition(columns);
 
                 // Repeats on every page the table runs to.
-                table.Header(header =>
-                {
-                    foreach (var (text, right) in headings)
-                    {
-                        var cell = header.Cell().BorderBottom(1.1f).BorderColor(Black).PaddingBottom(2).PaddingRight(6);
-                        (right ? cell.AlignRight() : cell).Text(text).FontSize(8.5f).Bold();
-                    }
-                });
+                table.Header(header => Headings(header, headings));
 
-                for (var i = 0; i < lines.Count; i++)
-                {
-                    var values = cells(lines[i]);
-
-                    for (var column = 0; column < values.Count; column++)
-                    {
-                        IContainer cell = table.Cell();
-
-                        if (i > 0 && lines[i].StartsGroup)
-                        {
-                            cell = cell.BorderTop(0.75f).BorderColor(RuleColor);
-                        }
-
-                        cell = cell.PaddingVertical(2).PaddingRight(6);
-                        (headings[column].Right ? cell.AlignRight() : cell).Text(values[column]);
-                    }
-                }
+                Rows(table, lines, headings, cells);
             });
         });
+
+    private static void Headings(TableCellDescriptor header, IReadOnlyList<(string Text, bool Right)> headings)
+    {
+        foreach (var (text, right) in headings)
+        {
+            var cell = header.Cell().BorderBottom(1.1f).BorderColor(Black).PaddingBottom(2).PaddingRight(6);
+            (right ? cell.AlignRight() : cell).Text(text).FontSize(8.5f).Bold();
+        }
+    }
+
+    private static void Rows(
+        TableDescriptor table, IReadOnlyList<PrizeListLine> lines,
+        IReadOnlyList<(string Text, bool Right)> headings,
+        Func<PrizeListLine, IReadOnlyList<string>> cells)
+    {
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var values = cells(lines[i]);
+
+            for (var column = 0; column < values.Count; column++)
+            {
+                IContainer cell = table.Cell();
+
+                if (i > 0 && lines[i].StartsGroup)
+                {
+                    cell = cell.BorderTop(0.75f).BorderColor(RuleColor);
+                }
+
+                cell = cell.PaddingVertical(2).PaddingRight(6);
+                (headings[column].Right ? cell.AlignRight() : cell).Text(values[column]);
+            }
+        }
+    }
 }
