@@ -1,0 +1,38 @@
+@using Neba.Api.Contracts.Tournaments.Lineage
+
+<section class="ln-paper" aria-labelledby="ln-statement">
+    <h2 id="ln-statement">Lineage statement</h2>
+    <p class="ln-paper-sub">@Subtitle</p>
+
+    <table class="ln-lines">
+        <tbody>
+            <tr><th scope="row">Entries</th><td>@LineageView.Count(Lineage.Entries)</td></tr>
+            @if (Lineage.Teams is { } teams)
+            {
+                <tr><th scope="row">Teams</th><td>@LineageView.Count(teams)</td></tr>
+            }
+            <tr><th scope="row">Qualifying games per squad</th><td>@LineageView.Count(Lineage.GamesPerSquad)</td></tr>
+            <tr><th scope="row">Less games not finished</th><td>@LineageView.Count(Lineage.GamesNotFinished)</td></tr>
+            <tr><th scope="row">Qualifying games</th><td>@LineageView.Count(Lineage.QualifyingGames)</td></tr>
+            <tr>
+                <th scope="row">@FinalsLabel</th>
+                <td>@LineageView.Count(Lineage.FinalsGames)</td>
+            </tr>
+            <tr class="ln-sum"><th scope="row">Total games</th><td>@LineageView.Count(Lineage.TotalGames)</td></tr>
+            <tr><th scope="row">Lineage rate</th><td>@LineageView.Money(Lineage.LineageRate)</td></tr>
+            <tr><th scope="row">Lineage</th><td>@LineageView.Money(Lineage.Lineage)</td></tr>
+            <tr><th scope="row">Less trophy donation</th><td>@LineageView.Money(Lineage.TrophyDonation)</td></tr>
+            <tr class="ln-owed"><th scope="row">Total to center</th><td>@LineageView.Money(Lineage.AmountOwed)</td></tr>
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public LineageResponse Lineage { get; set; } = default!;
+    [Parameter, EditorRequired] public PortalTournament Tournament { get; set; } = default!;
+
+    private string FinalsLabel => LineageView.FinalsLabel(Lineage.FinalistCount);
+
+    private string Subtitle => string.Join(", ",
+        new[] { Tournament.BowlingCenterName, Tournament.FormatDates() }.Where(p => !string.IsNullOrWhiteSpace(p)));
+}

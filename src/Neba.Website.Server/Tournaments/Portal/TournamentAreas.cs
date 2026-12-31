@@ -85,6 +85,18 @@ internal static class TournamentAreas
         Permission = Permissions.ViewFines
     };
 
+    /// <summary>The value of <c>Permissions.ManageLineage.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string LineagePolicy = "Permission:Tournaments.ManageLineage";
+
+    public static readonly TournamentArea Lineage = new()
+    {
+        Name = "Lineage",
+        Group = TournamentAreaGroups.Money,
+        Path = "lineage",
+        Icon = "request_quote",
+        Permission = Permissions.ManageLineage
+    };
+
     /// <summary>The value of <c>Permissions.ManagePrizeList.PolicyName</c>, which an attribute cannot read.</summary>
     public const string PrizeListPolicy = "Permission:Tournaments.ManagePrizeList";
 
