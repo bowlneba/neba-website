@@ -1,0 +1,76 @@
+﻿{
+  IsOpen: true,
+  TournamentType: Singles,
+  TeamSize: 1,
+  TitleEligible: true,
+  SavedAtUtc: DateTimeOffset_1,
+  HighSideCutTotal: 50.0,
+  DefaultTitleEntryCash: 300.0,
+  UnusedEntryAmount: 150.0,
+  SidePrizes: [
+    {
+      Kind: HighSideCut,
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      Amount: 50.0,
+      IsScholarship: true
+    }
+  ],
+  Suggestions: [
+    {
+      Kind: Ball,
+      BallReason: FirstOut,
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      IsScholarship: false
+    }
+  ],
+  SideCutCandidates: [
+    {
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      Total: 1042,
+      SideCutName: Senior
+    }
+  ],
+  Bowlers: [
+    {
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      Name: Alex Smith,
+      MayTakeScholarship: true,
+      QualifyingTotal: 1042,
+      IsRemoved: false
+    }
+  ],
+  UnusedEntryHolders: [
+    {
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      Name: Sam Jones,
+      MayTakeScholarship: false,
+      IsRemoved: true
+    }
+  ],
+  PlacePrizes: [
+    {
+      Place: 1,
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      Name: Alex Smith,
+      QualifyingTotal: 1042,
+      Points: 100,
+      PlaceMoney: 500.0,
+      RecordedMoney: 800.0,
+      TitleEntryCash: 300.0,
+      ChampionsEntry: false,
+      IsScholarship: true
+    }
+  ],
+  TitleWinners: [
+    {
+      BowlerId: 01JSTX1234567890ABCDEFGH1J,
+      EarlierTitleName: Spring Open,
+      EarlierTitleEndDate: Date_1
+    }
+  ],
+  PublicCopy: {
+    ArtifactId: 01JZ8K3M4N5P6Q7R8S9T0V1W2Y,
+    MadeAtUtc: DateTimeOffset_1,
+    IsOutOfDate: false
+  }
+}

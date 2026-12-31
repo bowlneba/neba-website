@@ -14,7 +14,8 @@ internal static class BowlerYearlyEarningsDtoFactory
         int? year = null,
         IReadOnlyCollection<TournamentEarningDto>? tournaments = null,
         IReadOnlyCollection<SeriesPayoutEarningDto>? seriesPayouts = null,
-        bool? canTakeScholarship = null)
+        bool? canTakeScholarship = null,
+        IReadOnlyCollection<SidePrizeEarningDto>? sidePrizes = null)
         => new()
         {
             BowlerId = bowlerId ?? BowlerId.New(),
@@ -22,7 +23,8 @@ internal static class BowlerYearlyEarningsDtoFactory
             Year = year ?? ValidYear,
             CanTakeScholarship = canTakeScholarship ?? false,
             Tournaments = tournaments ?? [TournamentEarningDtoFactory.Create()],
-            SeriesPayouts = seriesPayouts ?? [SeriesPayoutEarningDtoFactory.Create()]
+            SeriesPayouts = seriesPayouts ?? [SeriesPayoutEarningDtoFactory.Create()],
+            SidePrizes = sidePrizes ?? []
         };
 
     // Pattern B: children from the shared faker.

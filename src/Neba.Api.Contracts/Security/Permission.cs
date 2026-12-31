@@ -477,6 +477,12 @@ public sealed class Permissions
     public static readonly Permissions PrintFinalsReports = new("Tournaments.PrintFinalsReports", "Print Finals Reports");
 
     /// <summary>
+    /// Permission to record side prizes and SMART marks and make the prize list. Held by Admin, Webmaster, Manager and
+    /// Tournament Director.
+    /// </summary>
+    public static readonly Permissions ManagePrizeList = new("Tournaments.ManagePrizeList", "Manage Prize List");
+
+    /// <summary>
     /// Permissions that let a caller look an address up.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =

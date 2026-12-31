@@ -30,8 +30,19 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
 {
     private readonly QualifyingFieldReader _fieldReader = new(appDbContext);
 
-    public async Task<ErrorOr<FinalsCutReading>> ReadAsync(
+    public Task<ErrorOr<FinalsCutReading>> ReadAsync(
         QualifyingTournament tournament, CancellationToken cancellationToken)
+        => CalculateAsync(tournament, loadedField: null, loadedSideCuts: null, cancellationToken);
+
+    /// <summary>For a caller that has already read the tournament's field and side cuts.</summary>
+    public Task<ErrorOr<FinalsCutReading>> ReadAsync(
+        QualifyingTournament tournament, QualifyingField field, IReadOnlyCollection<TournamentSideCut> sideCuts,
+        CancellationToken cancellationToken)
+        => CalculateAsync(tournament, field, sideCuts, cancellationToken);
+
+    private async Task<ErrorOr<FinalsCutReading>> CalculateAsync(
+        QualifyingTournament tournament, QualifyingField? loadedField,
+        IReadOnlyCollection<TournamentSideCut>? loadedSideCuts, CancellationToken cancellationToken)
     {
         if (tournament.Status == TournamentStatus.Cancelled)
         {
@@ -45,7 +56,7 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
             return rules.Errors;
         }
 
-        var field = await _fieldReader.ReadFieldAsync(tournament, cancellationToken);
+        var field = loadedField ?? await _fieldReader.ReadFieldAsync(tournament, cancellationToken);
 
         if (field.NameOrder.Count == 0)
         {
@@ -60,7 +71,7 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
         var standings = SquadCutCalculatorFactory.For(tournament.TournamentType)
             .Calculate(field.Squads, tournament.GamesPerSquad, squadCutRatio);
 
-        var sideCuts = await _fieldReader.ReadSideCutsAsync(tournament, cancellationToken);
+        var sideCuts = loadedSideCuts ?? await _fieldReader.ReadSideCutsAsync(tournament, cancellationToken);
 
         // Side cuts that share a priority are one pool.
         var pools = sideCuts

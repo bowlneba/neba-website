@@ -24,6 +24,9 @@ internal sealed record CreditRow(BowlerId BowlerId, decimal Amount);
 
 internal sealed record CupResultRow(BowlerId BowlerId, decimal Payout, DateOnly CupEnd);
 
+// Side cash that no result holds, SMART included.
+internal sealed record SideCashRow(BowlerId BowlerId, TournamentId TournamentId, decimal Amount);
+
 internal sealed record SeasonStatsInput(
     IReadOnlyCollection<SeasonTournament> Tournaments,
     IReadOnlyCollection<QualifyingRow> Qualifying,
@@ -32,4 +35,5 @@ internal sealed record SeasonStatsInput(
     IReadOnlyCollection<BowlerFacts> Bowlers,
     IReadOnlyCollection<MembershipRow> Memberships,
     IReadOnlyCollection<CreditRow> Credits,
-    IReadOnlyCollection<CupResultRow> CupResults);
+    IReadOnlyCollection<CupResultRow> CupResults,
+    IReadOnlyCollection<SideCashRow> SideCash);

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prize list reports - BowlNEBA mockup</title>
+<link rel="stylesheet" href="../cut-sheet-and-bracket/paper.css">
+<style>
+  .paper { height: auto; min-height: 1056px; }
+  .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 28px; margin: 0 0 14px; padding: 6px 0; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; }
+  h2 { margin: 10px 0 2px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 3px 8px 3px 0; text-align: left; vertical-align: top; }
+  th { border-bottom: 1.5px solid #000; font-size: 11px; }
+  tbody tr.first > td { border-top: 1px solid #bbb; }
+  tbody tr:first-child > td { border-top: 0; }
+  .n { text-align: right; white-space: nowrap; }
+  td.prize { text-align: right; white-space: nowrap; }
+  .key { margin: 10px 0 0; font-size: 11px; }
+  .usbc, body.u .pub { display: none; }
+  body.u .usbc { display: revert; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <button type="button" data-copy="pub" aria-pressed="true">Public list</button>
+  <button type="button" data-copy="usbc" aria-pressed="false">USBC copy</button>
+  <button type="button" id="first" aria-pressed="false">Alex Kim's first title</button>
+</div>
+<div id="pages">
+  <article class="paper">
+    <header>
+      <div class="tlogo">Tournament<br>logo</div>
+      <div>
+        <p class="usbc" style="margin:0 0 4px"><img src="../../../../src/Neba.Api/Reports/Assets/usbc-logo.png" alt="USBC copy" style="display:inline-block;height:44px;width:auto"></p>
+        <h1>Yankee Lanes Open Singles</h1>
+        <p>Prize list, Yankee Lanes, October 17 to 18, 2026</p>
+      </div>
+      <img src="../../../../src/Neba.Api/Reports/Assets/neba-logo.png" alt="NEBA">
+    </header>
+
+    <p class="facts"><span>Entries: 94</span><span>Finalists: 18</span><span>Lane pattern: Kegel Stone Street, 40 ft</span></p>
+
+    <h2>Place prizes</h2>
+    <table>
+      <thead><tr><th style="width:44px">Place</th><th>Bowler</th><th class="usbc">USBC ID</th><th class="n pub">Qualifying</th><th class="n pub">Points</th><th class="n usbc">Total Pins</th><th class="n usbc">Games</th><th class="n">Prize</th></tr></thead>
+      <tbody>
+        <tr class="first"><td>1</td><td><span class="pub">Alex Kim</span><span class="usbc">Alexander James Kim</span></td><td class="usbc">1042-18834</td><td class="n pub">1,121</td><td class="n pub">100</td><td class="n usbc">2,004</td><td class="n usbc">9</td><td class="prize"><span class="held"><span class="pub">$1,200<br>ToC Entry Paid out $100</span><span class="usbc">$1,300</span></span><span class="new" hidden><span class="pub">$1,200<br>+ ToC Entry</span><span class="usbc">$1,200</span></span></td></tr>
+        <tr class="first"><td>2</td><td><span class="pub">Dana Ruiz</span><span class="usbc">Daniela Marie Ruiz</span></td><td class="usbc">2210-55107</td><td class="n pub">1,187</td><td class="n pub">95</td><td class="n usbc">2,045</td><td class="n usbc">9</td><td class="prize">$700</td></tr>
+        <tr class="first"><td>3</td><td><span class="pub">Chris Vale</span><span class="usbc">Christopher Vale</span></td><td class="usbc">9981-40021</td><td class="n pub">1,098</td><td class="n pub">85</td><td class="n usbc">1,742</td><td class="n usbc">8</td><td class="prize">$450 SMART</td></tr>
+        <tr class="first"><td>4</td><td><span class="pub">Sam Ortiz</span><span class="usbc">Samuel A. Ortiz</span></td><td class="usbc">3305-77812</td><td class="n pub">1,164</td><td class="n pub">80</td><td class="n usbc">1,795</td><td class="n usbc">8</td><td class="prize">$300</td></tr>
+        <tr class="first"><td>5</td><td><span class="pub">Bobby Shaw</span><span class="usbc">Robert T. Shaw Jr.</span></td><td class="usbc">4471-02953</td><td class="n pub">1,093</td><td class="n pub">70</td><td class="n usbc">1,498</td><td class="n usbc">7</td><td class="prize">$200</td></tr>
+        <tr><td></td><td><span class="pub">Terry Nolan</span><span class="usbc">Theresa Nolan</span></td><td class="usbc"></td><td class="n pub">1,081</td><td class="n pub">70</td><td class="n usbc">1,466</td><td class="n usbc">7</td><td class="prize">$200</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Side prizes</h2>
+    <table>
+      <thead><tr><th style="width:190px">Prize</th><th>Bowler</th><th class="usbc">USBC ID</th><th class="n">Score</th><th class="n">Award</th></tr></thead>
+      <tbody>
+        <tr class="first"><td>High qualifier</td><td><span class="pub">Dana Ruiz</span><span class="usbc">Daniela Marie Ruiz</span></td><td class="usbc">2210-55107</td><td class="n">1,187</td><td class="prize">$75</td></tr>
+        <tr class="first"><td>High side cut (Senior)</td><td><span class="pub">Pat Quinn</span><span class="usbc">Patrick Quinn</span></td><td class="usbc">5120-33390</td><td class="n">1,042</td><td class="prize">$25</td></tr>
+        <tr><td>High side cut (Women)</td><td><span class="pub">Jo Bennett</span><span class="usbc">Josephine Bennett</span></td><td class="usbc">6634-91208</td><td class="n">1,042</td><td class="prize">$25 SMART</td></tr>
+        <tr class="first pub"><td>First out of the money</td><td><span class="pub">Morgan Lee</span><span class="usbc">Morgan Lee</span></td><td class="usbc">7745-10467</td><td class="n">1,076</td><td class="prize">Bowling ball certificate</td></tr>
+        <tr class="first pub"><td>Raffle</td><td><span class="pub">Lee Marsh</span><span class="usbc">Leland Marsh</span></td><td class="usbc">8852-64719</td><td class="n">1,009</td><td class="prize">Bowling ball certificate</td></tr>
+      </tbody>
+    </table>
+
+    <p class="key">SMART: paid into the bowler's youth scholarship account.</p>
+
+    <footer><span>Printed Oct 19, 2026 9:15 AM</span><span>Page 1 of 1</span></footer>
+  </article>
+</div>
+<script>
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    document.body.classList.toggle('u', b.dataset.copy === 'usbc');
+    document.querySelectorAll('[data-copy]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  document.getElementById('first').onclick = e => {
+    const on = e.target.getAttribute('aria-pressed') !== 'true';
+    e.target.setAttribute('aria-pressed', on);
+    document.querySelector('.held').hidden = on;
+    document.querySelector('.new').hidden = !on;
+  };
+</script>
+</body>
+</html>

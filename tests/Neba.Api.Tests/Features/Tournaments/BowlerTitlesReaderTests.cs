@@ -126,4 +126,36 @@ public sealed class BowlerTitlesReaderTests(AppDbContextFixture fixture)
         // Assert
         titles[bowler.Id].ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "LoadWinnersAsync and LoadHeldEntriesAsync should keep only titles that ended in the window")]
+    public async Task LoadWinnersAsync_ShouldKeepTheWindow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = BowlerFactory.Create();
+        var before = BowlerFactory.Create();
+        var inside = TournamentFactory.Create(
+            name: "Inside", startDate: new(2026, 3, 1), endDate: new(2026, 3, 1), seasonId: _season.Id);
+        var later = TournamentFactory.Create(
+            name: "Later", startDate: new(2026, 5, 1), endDate: new(2026, 5, 1), seasonId: _season.Id);
+        var old = TournamentFactory.Create(startDate: new(2025, 1, 1), endDate: new(2025, 1, 1), seasonId: _season.Id);
+        await _dbContext.AddRangeAsync([bowler, before, inside, later, old], ct);
+        await _dbContext.HistoricalTournamentChampions.AddRangeAsync(
+            [
+                HistoricalTournamentChampionFactory.Create(bowler, later),
+                HistoricalTournamentChampionFactory.Create(bowler, inside),
+                HistoricalTournamentChampionFactory.Create(before, old)
+            ],
+            ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var winners = await CreateReader().LoadWinnersAsync(new(2026, 1, 1), new(2026, 6, 1), ct);
+        var held = await CreateReader().LoadHeldEntriesAsync([bowler.Id, before.Id], new(2026, 1, 1), new(2026, 6, 1), ct);
+
+        // Assert
+        winners.ShouldBe([bowler.Id]);
+        held.Keys.ShouldBe([bowler.Id]);
+        held[bowler.Id].TournamentName.ShouldBe("Inside");
+    }
 }

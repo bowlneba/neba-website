@@ -208,9 +208,18 @@ internal sealed class GetSeasonStatsQueryHandler(
             .Where(result => result.IsScholarship)
             .SumAsync(result => result.PrizeMoney, cancellationToken);
 
+        // Side cash is part of the season's winnings, so its SMART share belongs here too.
+        var scholarshipSideMoney = await appDbContext.TournamentPrizeLists.AsNoTracking()
+            .Where(list => _tournaments.Any(tournament => tournament.Id == list.TournamentId
+                && tournament.SeasonId == seasonId
+                && (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)))
+            .SelectMany(list => list.SidePrizes)
+            .Where(prize => prize.CountsAsEarnings && prize.IsScholarship)
+            .SumAsync(prize => prize.Amount ?? 0m, cancellationToken);
+
         return new SeasonStatsDto
         {
-            ScholarshipPrizeMoney = scholarshipPrizeMoney,
+            ScholarshipPrizeMoney = scholarshipPrizeMoney + scholarshipSideMoney,
             Season = season,
             SeasonsWithStats = [.. seasonsWithStats.OrderByDescending(s => s.EndDate)],
             BowlerStats = bowlerStats,

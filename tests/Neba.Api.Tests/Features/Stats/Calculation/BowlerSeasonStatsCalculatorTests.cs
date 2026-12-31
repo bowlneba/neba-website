@@ -32,7 +32,8 @@ public sealed class BowlerSeasonStatsCalculatorTests
         IReadOnlyCollection<BowlerFacts>? bowlers = null,
         IReadOnlyCollection<MembershipRow>? memberships = null,
         IReadOnlyCollection<CreditRow>? credits = null,
-        IReadOnlyCollection<CupResultRow>? cupResults = null)
+        IReadOnlyCollection<CupResultRow>? cupResults = null,
+        IReadOnlyCollection<SideCashRow>? sideCash = null)
     {
         var computed = BowlerSeasonStatsCalculator.Compute(
             SeasonEndDate,
@@ -44,13 +45,43 @@ public sealed class BowlerSeasonStatsCalculatorTests
                 bowlers ?? [],
                 memberships ?? [],
                 credits ?? [],
-                cupResults ?? []));
+                cupResults ?? [],
+                sideCash ?? []));
 
         return computed.Single();
     }
 
     private static SeasonTournament[] EligibleTournaments(params int[] ids)
         => [.. ids.Select(id => SeasonTournamentFactory.Create(Tournament(id), Today, Today, true, null))];
+
+    [Fact(DisplayName = "Compute should add side cash to tournament winnings and to nothing else")]
+    public void Compute_ShouldAddSideCashToWinnings()
+    {
+        // Arrange
+        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 100m, 20) };
+        var sideCash = new[] { new SideCashRow(Bowler(1), Tournament(100), 25m) };
+
+        // Act
+        var result = ComputeSingle(EligibleTournaments(100), results: results, sideCash: sideCash);
+
+        // Assert
+        result.TournamentWinnings.ShouldBe(125m);
+        result.Cashes.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Compute should list a bowler who only has side cash")]
+    public void Compute_ShouldListBowlerWithOnlySideCash()
+    {
+        // Arrange
+        var sideCash = new[] { new SideCashRow(Bowler(1), Tournament(100), 40m) };
+
+        // Act
+        var result = ComputeSingle(EligibleTournaments(100), sideCash: sideCash);
+
+        // Assert
+        result.TournamentWinnings.ShouldBe(40m);
+        result.Cashes.ShouldBe(0);
+    }
 
     [Fact(DisplayName = "Compute should mark a bowler a member when their membership row's EndDate matches the season's EndDate")]
     public void Compute_ShouldMarkMember_WhenMembershipEndDateMatchesSeasonEndDate()
@@ -664,7 +695,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
         // Act
         var computed = BowlerSeasonStatsCalculator.Compute(
             SeasonEndDate,
-            new SeasonStatsInput(seasonTournaments, qualifying, [], [], [], [], [], []));
+            new SeasonStatsInput(seasonTournaments, qualifying, [], [], [], [], [], [], []));
         var result = computed.Single(r => r.BowlerId == Bowler(1));
 
         // Assert

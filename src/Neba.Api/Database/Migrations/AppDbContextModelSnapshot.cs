@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230160555_AddTournamentArtifactReport";
+    public override string LastMigrationId => "20261231010808_AddTournamentPrizeList";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3645,9 +3645,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("outdated_at_utc");
 
+                b.Property<int?>("PrizeListCopy")
+                    .HasColumnType("integer")
+                    .HasColumnName("prize_list_copy");
+
                 b.Property<int?>("Report")
                     .HasColumnType("integer")
                     .HasColumnName("report");
+
+                b.Property<string>("SourceFingerprint")
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("source_fingerprint")
+                    .IsFixedLength();
 
                 b.Property<string>("SquadId")
                     .HasMaxLength(26)
@@ -3701,6 +3711,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TournamentId")
                     .HasDatabaseName("ix_tournament_artifacts_tournament_id");
 
+                b.HasIndex("TournamentId", "PrizeListCopy")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_artifacts_tournament_id_prize_list_copy")
+                    .HasFilter("prize_list_copy IS NOT NULL");
+
                 b.HasIndex("TournamentId", "Report")
                     .IsUnique()
                     .HasDatabaseName("ix_tournament_artifacts_tournament_id_report")
@@ -3712,7 +3727,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_tournament_artifacts_category_known", "category IN (1, 2, 3)");
 
+                        t.HasCheckConstraint("ck_tournament_artifacts_one_generated_kind", "report IS NULL OR prize_list_copy IS NULL");
+
+                        t.HasCheckConstraint("ck_tournament_artifacts_prize_list_copy_known", "prize_list_copy IN (1, 2)");
+
                         t.HasCheckConstraint("ck_tournament_artifacts_report_saved", "report IN (1, 2)");
+
+                        t.HasCheckConstraint("ck_tournament_artifacts_usbc_copy_staff_only", "prize_list_copy IS DISTINCT FROM 2 OR audience = 2");
                     });
             });
 
@@ -3791,6 +3812,54 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_tournament_oil_patterns_oil_pattern_id");
 
                 b.ToTable("tournament_oil_patterns", "app");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentPrizeList", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<decimal?>("HighSideCutTotal")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("high_side_cut_total");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("SavedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("saved_at_utc");
+
+                b.Property<string>("TournamentId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("tournament_id")
+                    .IsFixedLength();
+
+                b.HasKey("db_id")
+                    .HasName("pk_tournament_prize_lists");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tournament_prize_lists_domain_id");
+
+                b.HasIndex("TournamentId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_prize_lists_tournament_id");
+
+                b.ToTable("tournament_prize_lists", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournament_prize_lists_high_side_cut_total", "high_side_cut_total > 0");
+                    });
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentResult", b =>
@@ -3881,6 +3950,94 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_tournament_side_cuts_side_cut_id");
 
                 b.ToTable("tournament_side_cuts", "app");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSidePrize", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<decimal?>("Amount")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("amount");
+
+                b.Property<int?>("BallReason")
+                    .HasColumnType("integer")
+                    .HasColumnName("ball_reason");
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<bool>("CountsAsEarnings")
+                    .HasColumnType("boolean")
+                    .HasColumnName("counts_as_earnings");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<bool>("IsScholarship")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_scholarship");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer")
+                    .HasColumnName("kind");
+
+                b.Property<int>("tournament_prize_list_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("tournament_prize_list_id");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tournament_side_prizes");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tournament_side_prizes_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_tournament_side_prizes_bowler_id");
+
+                b.HasIndex("tournament_prize_list_id")
+                    .HasDatabaseName("ix_tournament_side_prizes_tournament_prize_list_id");
+
+                b.HasIndex("tournament_prize_list_id", "BowlerId", "BallReason")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_side_prizes_list_bowler_ball_reason")
+                    .HasFilter("ball_reason IN (1, 2)");
+
+                b.HasIndex("tournament_prize_list_id", "BowlerId", "Kind")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_side_prizes_list_bowler_cash_kind")
+                    .HasFilter("kind IN (1, 2, 4, 5)");
+
+                b.ToTable("tournament_side_prizes", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournament_side_prizes_amount_for_cash", "CASE WHEN kind = 3 THEN amount IS NULL ELSE amount IS NOT NULL AND amount > 0 END");
+
+                        t.HasCheckConstraint("ck_tournament_side_prizes_ball_reason_for_ball", "(kind = 3) = (ball_reason IS NOT NULL)");
+
+                        t.HasCheckConstraint("ck_tournament_side_prizes_ball_reason_known", "ball_reason IN (1, 2, 3)");
+
+                        t.HasCheckConstraint("ck_tournament_side_prizes_counts_as_earnings", "(kind NOT IN (2, 5) OR counts_as_earnings) AND (kind NOT IN (1, 3) OR NOT counts_as_earnings)");
+
+                        t.HasCheckConstraint("ck_tournament_side_prizes_kind_known", "kind IN (1, 2, 3, 4, 5)");
+
+                        t.HasCheckConstraint("ck_tournament_side_prizes_scholarship_only_when_counted", "NOT is_scholarship OR counts_as_earnings");
+                    });
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSponsor", b =>
@@ -5151,6 +5308,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Tournament");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentPrizeList", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                    .WithMany()
+                    .HasForeignKey("TournamentId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_prize_lists_tournaments_tournament_id");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentResult", b =>
             {
                 b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
@@ -5191,6 +5359,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("SideCut");
 
                 b.Navigation("Tournament");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSidePrize", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_side_prizes_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.TournamentPrizeList", null)
+                    .WithMany("SidePrizes")
+                    .HasForeignKey("tournament_prize_list_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_side_prizes_tournament_prize_lists_tournament_pr");
+
+                b.Navigation("Bowler");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSponsor", b =>
@@ -5313,6 +5501,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Sponsors");
 
                 b.Navigation("Squads");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentPrizeList", b =>
+            {
+                b.Navigation("SidePrizes");
             });
 #pragma warning restore 612, 618
     }

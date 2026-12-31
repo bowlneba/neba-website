@@ -24,5 +24,6 @@
   tournament_champions.bowler_id (HistoricalTournamentChampion),
   tournament_finalists.bowler_id (TournamentFinalist),
   tournament_results.bowler_id (HistoricalTournamentResult),
-  tournament_results.bowler_id (TournamentResult)
+  tournament_results.bowler_id (TournamentResult),
+  tournament_side_prizes.bowler_id (TournamentSidePrize)
 ]

@@ -4,6 +4,7 @@ using Neba.Api.Features.HallOfFame;
 using Neba.Api.Features.Stats.GetSeasonStats;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.FinalsReports;
+using Neba.Api.Features.Tournaments.PrizeListReports;
 using Neba.Api.Messaging;
 using Neba.Api.Security.Password;
 
@@ -46,6 +47,9 @@ public static class ApplicationConfiguration
             services.AddScoped<FinalsMatchPlayReader>();
             services.AddScoped<FinalsReportBuilder>();
             services.AddScoped<SavedReportWriter>();
+            services.AddScoped<TournamentEntryCountReader>();
+            services.AddScoped<PrizeListReader>();
+            services.AddScoped<PrizeListWriter>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }

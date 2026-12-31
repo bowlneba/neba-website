@@ -67,6 +67,7 @@
   
   <ItemGroup>
     <EmbeddedResource Include="Reports\Assets\neba-logo.png" />
+    <EmbeddedResource Include="Reports\Assets\usbc-logo.png" />
   </ItemGroup>
 
   <ItemGroup>

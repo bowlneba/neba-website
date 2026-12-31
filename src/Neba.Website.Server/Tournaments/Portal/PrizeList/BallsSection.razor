@@ -1,0 +1,118 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Tournaments.PrizeList
+
+<fieldset>
+    <legend>Bowling balls</legend>
+    <p class="pl-hint">
+        @(Form.ShowsRaffle
+            ? "One for the first bowler out of the money and one by raffle. A tie for first out goes to the higher game."
+            : "One certificate for each partner on the first team out. Doubles has no raffle.")
+    </p>
+
+    @foreach (var row in Form.Balls)
+    {
+        var number = (Form.Balls.IndexOf(row) + 1).ToString(CultureInfo.InvariantCulture);
+        var key = row.Key.ToString(CultureInfo.InvariantCulture);
+        var field = "pl-ball-" + key;
+        var who = field + "-bowler";
+
+        <div @key="row.Key" class="pl-line">
+            <div class="pl-field">
+                <label for="@(field + "-reason")"><span class="sr-only">Ball @number </span>Reason</label>
+                <select @ref="_fields[field]" id="@(field + "-reason")" class="neba-select"
+                        @bind="row.Reason" @bind:after="OnChanged.InvokeAsync">
+                    <option value="@BallPrizeReasonNames.FirstOut">First out</option>
+                    @if (Form.ShowsRaffle)
+                    {
+                        <option value="@BallPrizeReasonNames.Raffle">Raffle</option>
+                    }
+                    <option value="@BallPrizeReasonNames.Other">Other</option>
+                </select>
+            </div>
+            <div class="pl-field pl-wide">
+                <label for="@who"><span class="sr-only">Ball @number </span>Bowler</label>
+                <NebaAutocomplete Id="@who" TValue="string" TItem="PrizeBowlerResponse"
+                                  Value="@row.BowlerId"
+                                  ValueChanged="@(value => ChooseAsync(row, value))"
+                                  Items="@Choices(row)"
+                                  DisplayText="@(bowler => bowler.Name)"
+                                  ItemValue="@(bowler => bowler.BowlerId)"
+                                  EmptyLabel="Choose a bowler"
+                                  Invalid="@Problems.ContainsKey(field)"
+                                  DescribedBy="@(Problems.ContainsKey(field) ? field + "-problem" : null)" />
+                @if (Problems.TryGetValue(field, out var problem))
+                {
+                    <p class="pl-problem" id="@(field + "-problem")">@problem</p>
+                }
+            </div>
+            <span class="pl-tick">Certificate</span>
+            <button type="button" class="pl-link" aria-label="@("Remove ball " + number)" @onclick="() => RemoveAsync(row)">
+                Remove
+            </button>
+        </div>
+    }
+
+    <p><button @ref="_add" type="button" class="pl-link" @onclick="AddAsync">Add a ball</button></p>
+</fieldset>
+
+@code {
+    private readonly Dictionary<string, ElementReference> _fields = new(StringComparer.Ordinal);
+    private ElementReference _add;
+    private bool _focusAdd;
+
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Problems { get; set; } = default!;
+    [Parameter, EditorRequired] public PrizeListFocus Focus { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAdd)
+        {
+            _focusAdd = false;
+            await _add.FocusAsync();
+            return;
+        }
+
+        await Focus.TakeAsync(_fields);
+    }
+
+    private IEnumerable<PrizeBowlerResponse> Choices(BallRow row)
+        => Form.Bowlers.Where(bowler => bowler.BowlerId == row.BowlerId
+            || (!bowler.IsRemoved
+                && !Form.Balls.Any(other => other.Reason == row.Reason && other.BowlerId == bowler.BowlerId)));
+
+    private Task ChooseAsync(BallRow row, string? bowlerId)
+    {
+        row.BowlerId = bowlerId;
+
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task AddAsync()
+    {
+        var row = Form.AddBall(BallPrizeReasonNames.Other);
+        Focus.Pending = "pl-ball-" + row.Key.ToString(CultureInfo.InvariantCulture);
+
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task RemoveAsync(BallRow row)
+    {
+        var index = Form.Balls.IndexOf(row);
+        Form.Balls.Remove(row);
+        _fields.Remove("pl-ball-" + row.Key.ToString(CultureInfo.InvariantCulture));
+
+        if (Form.Balls.Count == 0)
+        {
+            _focusAdd = true;
+        }
+        else
+        {
+            var next = Form.Balls[Math.Min(index, Form.Balls.Count - 1)];
+            Focus.Pending = "pl-ball-" + next.Key.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return OnChanged.InvokeAsync();
+    }
+}

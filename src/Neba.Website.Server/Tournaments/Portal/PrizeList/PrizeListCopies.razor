@@ -1,0 +1,42 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Tournaments.PrizeList
+@using Neba.Website.Server.Time
+
+<ul class="pl-copies" aria-live="polite">
+    @foreach (var (label, copy) in Copies)
+    {
+        <li>
+            <strong>@label</strong>
+            @if (copy is null)
+            {
+                <span class="pl-hint">Not made yet</span>
+            }
+            else
+            {
+                <span class="pl-hint">Made @Made(copy).</span>
+                <AuthorizeView Policy="@TournamentAreas.ArtifactsPolicy">
+                    <a class="neba-link" href="@ArtifactFileEndpoint.Href(TournamentId, copy.ArtifactId)" target="_blank" rel="noopener">
+                        Open<span class="sr-only"> the @label, opens in a new tab</span>
+                    </a>
+                </AuthorizeView>
+                @if (copy.IsOutOfDate || IsDirty)
+                {
+                    <span class="pl-warn">Out of date: make the list again.</span>
+                }
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+    [Parameter] public SavedPrizeListCopyResponse? PublicCopy { get; set; }
+    [Parameter] public SavedPrizeListCopyResponse? UsbcCopy { get; set; }
+    [Parameter] public bool IsDirty { get; set; }
+
+    private IEnumerable<(string Label, SavedPrizeListCopyResponse? Copy)> Copies
+        => [("Public list", PublicCopy), ("USBC copy (staff only)", UsbcCopy)];
+
+    private static string Made(SavedPrizeListCopyResponse copy)
+        => EasternTime.From(copy.MadeAtUtc).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture);
+}

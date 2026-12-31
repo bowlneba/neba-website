@@ -85,6 +85,18 @@ internal static class TournamentAreas
         Permission = Permissions.ViewFines
     };
 
+    /// <summary>The value of <c>Permissions.ManagePrizeList.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string PrizeListPolicy = "Permission:Tournaments.ManagePrizeList";
+
+    public static readonly TournamentArea PrizeList = new()
+    {
+        Name = "Prize List",
+        Group = TournamentAreaGroups.WrapUp,
+        Path = "prize-list",
+        Icon = "emoji_events",
+        Permission = Permissions.ManagePrizeList
+    };
+
     public static readonly TournamentArea Reports = new()
     {
         Name = "Reports",
