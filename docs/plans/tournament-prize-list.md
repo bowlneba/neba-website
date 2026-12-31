@@ -4345,7 +4345,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 10. [x] **Add get and save prize list endpoints**
    The page's read and write calls, before the page.
    Files: Use cases `GetPrizeList` and `SavePrizeList`, contracts, `IPrizeListApi`, tests
-11. [ ] **Make the public and USBC prize lists**
+11. [x] **Make the public and USBC prize lists**
    The PDFs and their saved copies.
    Files: `PrizeListReports/` (content, document, writer), use case `MakePrizeList`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `Neba.Api.csproj` (embed the logo), `ApplicationConfiguration.cs`, tests
 12. [ ] **Add the prize list portal page**

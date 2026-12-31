@@ -21,7 +21,10 @@ internal static class ReportDocument
 
     public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-US");
 
-    public static readonly byte[] NebaLogo = LoadNebaLogo();
+    public static readonly byte[] NebaLogo = LoadLogo("neba-logo.png");
+
+    /// <summary>Marks the copy of a report that goes to USBC.</summary>
+    public static readonly byte[] UsbcLogo = LoadLogo("usbc-logo.png");
 
     // Once per process, however the first report is made.
     static ReportDocument() => QuestPDF.Settings.License = LicenseType.Community;
@@ -59,6 +62,11 @@ internal static class ReportDocument
 
     private static void Titles(ColumnDescriptor column, ReportHeading heading)
     {
+        if (heading.TopLogo is not null)
+        {
+            column.Item().AlignCenter().Height(36).Image(heading.TopLogo).FitArea();
+        }
+
         column.Item().AlignCenter().Text(heading.Title).FontSize(16).Bold();
         column.Item().AlignCenter().Text(heading.Subtitle).FontSize(11).SemiBold();
 
@@ -99,11 +107,11 @@ internal static class ReportDocument
         });
     }
 
-    private static byte[] LoadNebaLogo()
+    private static byte[] LoadLogo(string fileName)
     {
         using var stream = typeof(ReportDocument).Assembly
-            .GetManifestResourceStream("Neba.Api.Reports.Assets.neba-logo.png")
-            ?? throw new InvalidOperationException("The NEBA logo is not in the assembly.");
+            .GetManifestResourceStream($"Neba.Api.Reports.Assets.{fileName}")
+            ?? throw new InvalidOperationException($"{fileName} is not in the assembly.");
         using var bytes = new MemoryStream();
         stream.CopyTo(bytes);
 

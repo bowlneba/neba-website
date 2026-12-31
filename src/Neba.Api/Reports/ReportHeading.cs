@@ -7,10 +7,12 @@ namespace Neba.Api.Reports;
 /// <param name="PrintedAt">When the report was made, on Eastern time.</param>
 /// <param name="Version">A third line in a box, such as "Projected"; null prints none.</param>
 /// <param name="VersionDetail">Words after the box.</param>
+/// <param name="TopLogo">PNG bytes printed centered above the title; null prints none.</param>
 internal sealed record ReportHeading(
     string Title,
     string Subtitle,
     byte[]? Logo,
     DateTimeOffset PrintedAt,
     string? Version = null,
-    string? VersionDetail = null);
+    string? VersionDetail = null,
+    byte[]? TopLogo = null);
