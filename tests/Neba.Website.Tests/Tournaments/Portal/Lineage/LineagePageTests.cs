@@ -120,7 +120,7 @@ public sealed class LineagePageTests : IDisposable
     {
         // Arrange
         Answer(LineageResponseFactory.Create(
-            isFinal: false, finalsSource: "Projected", finalistCount: 32, teams: 40,
+            teams: 40, finalsSource: "Projected", finalistCount: 32, isFinal: false,
             squads: [LineageResponseFactory.Squad(source: "Projected")]));
 
         // Act
@@ -172,7 +172,7 @@ public sealed class LineagePageTests : IDisposable
     public void Save_ShouldSendTypedFinals_WhenAllowed()
     {
         // Arrange
-        Answer(LineageResponseFactory.Create(canTypeFinalsGames: true, finalsSource: "Typed", typedFinalsGames: 40));
+        Answer(LineageResponseFactory.Create(typedFinalsGames: 40, finalsSource: "Typed", canTypeFinalsGames: true));
         var sent = CaptureSaves();
         var cut = Render();
         Type(cut, 2, "48");
@@ -282,7 +282,7 @@ public sealed class LineagePageTests : IDisposable
 
     private static LineageResponse Estimate()
         => LineageResponseFactory.Create(
-            isFinal: false, finalsSource: "Projected", finalistCount: 32,
+            finalsSource: "Projected", finalistCount: 32, isFinal: false,
             squads: [LineageResponseFactory.Squad(source: "Projected")]);
 
     [Fact(DisplayName = "A final statement should be made official at once, with the squad choice")]

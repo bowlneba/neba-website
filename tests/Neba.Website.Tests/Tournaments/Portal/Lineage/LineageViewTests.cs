@@ -17,7 +17,7 @@ public sealed class LineageViewTests
     {
         // Arrange
         var lineage = LineageResponseFactory.Create(
-            isFinal: false, finalsSource: finalsSource,
+            finalsSource: finalsSource, isFinal: false,
             squads: [LineageResponseFactory.Squad(source: squadSource)]);
 
         // Act
@@ -32,7 +32,7 @@ public sealed class LineageViewTests
     {
         // Arrange
         var lineage = LineageResponseFactory.Create(
-            isFinal: false, teams: 20, squads: [LineageResponseFactory.Squad(source: "Projected")]);
+            teams: 20, isFinal: false, squads: [LineageResponseFactory.Squad(source: "Projected")]);
 
         // Act
         var why = LineageView.Why(lineage);

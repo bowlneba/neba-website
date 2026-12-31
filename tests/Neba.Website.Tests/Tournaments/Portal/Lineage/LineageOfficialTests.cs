@@ -18,7 +18,7 @@ public sealed class LineageOfficialTests : IDisposable
 
     private IRenderedComponent<LineageOfficial> Render(string? artifactId, bool differs, bool projected = false)
     {
-        var official = LineageResponseFactory.Official(artifactId: artifactId, includesProjection: projected);
+        var official = LineageResponseFactory.Official(includesProjection: projected, artifactId: artifactId);
 
         return _ctx.Render<LineageOfficial>(parameters => parameters
             .Add(c => c.TournamentId, TournamentId)
