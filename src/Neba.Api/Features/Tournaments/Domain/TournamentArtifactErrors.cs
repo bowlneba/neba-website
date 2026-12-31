@@ -16,6 +16,10 @@ internal static class TournamentArtifactErrors
     public static Error SquadNotInTournament
         => Error.Validation("TournamentArtifact.SquadNotInTournament", "That squad is not part of this tournament.");
 
+    public static Error UsbcCopyStaysStaffOnly
+        => Error.Validation("TournamentArtifact.UsbcCopyStaysStaffOnly",
+            "The USBC copy holds member IDs and cannot be public.");
+
     public static Error FileNotUploaded
         => Error.Validation("TournamentArtifact.FileNotUploaded", "Upload the file again.");
 

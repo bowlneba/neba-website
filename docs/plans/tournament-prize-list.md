@@ -4329,7 +4329,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 5. [x] **Suggest side prizes from the scores**
    Pure logic, reviewed against the roll call table.
    Files: `Domain/SidePrizeSuggester.cs` and its tests
-6. [ ] **Store prize lists and saved copies**
+6. [x] **Store prize lists and saved copies**
    One migration for the new tables and artifact columns.
    Files: Both new configurations, `TournamentArtifactConfiguration.cs`, the `TournamentArtifact` changes, `AppDbContext.cs`, `AuditingConfiguration.cs`, migration `AddTournamentPrizeList`, database and migration tests, `docs/go-live/v1.6.0.md`
    Go-live steps: the migration, and after the deploy check that each completed 2026 tournament has results recorded (`app.tournaments.results_recorded_at_utc`); sync the results of any that does not, or its prize page stays closed.

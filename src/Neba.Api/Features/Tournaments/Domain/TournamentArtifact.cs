@@ -49,6 +49,40 @@ public sealed class TournamentArtifact : AggregateRoot
     /// <summary>When the data behind a saved report changed; null while the copy is up to date.</summary>
     public DateTimeOffset? OutdatedAtUtc { get; private set; }
 
+    /// <summary>The prize list copy this is; null for any other file.</summary>
+    public PrizeListCopy? PrizeListCopy { get; private init; }
+
+    /// <summary>A hash of what a prize list copy was made from.</summary>
+    public string? SourceFingerprint { get; private set; }
+
+    /// <summary>Makes the first copy of a prize list, under the copy's name, category and audience.</summary>
+    public static TournamentArtifact CreateFromPrizeList(
+        TournamentId tournamentId, PrizeListCopy copy, StoredFile file, string fingerprint, DateTimeOffset addedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(copy);
+
+        return new()
+        {
+            Id = TournamentArtifactId.New(),
+            TournamentId = tournamentId,
+            PrizeListCopy = copy,
+            Name = copy.Title,
+            Category = copy.Category,
+            Audience = copy.Audience,
+            File = file,
+            SourceFingerprint = fingerprint,
+            AddedBy = ReportAuthor,
+            AddedAtUtc = addedAtUtc
+        };
+    }
+
+    /// <summary>Puts a newly made prize list copy in the place of the old one.</summary>
+    public void ReplacePrizeListFile(StoredFile file, string fingerprint, DateTimeOffset addedAtUtc)
+    {
+        ReplaceFile(file, addedAtUtc);
+        SourceFingerprint = fingerprint;
+    }
+
     /// <summary>Makes a new artifact from a stored file.</summary>
     public static ErrorOr<TournamentArtifact> Create(
         TournamentId tournamentId,
@@ -136,6 +170,11 @@ public sealed class TournamentArtifact : AggregateRoot
         if (details.SquadId is { } squadId && !tournamentSquadIds.Contains(squadId))
         {
             return TournamentArtifactErrors.SquadNotInTournament;
+        }
+
+        if (PrizeListCopy == Domain.PrizeListCopy.Usbc && details.Audience == ArtifactAudience.Public)
+        {
+            return TournamentArtifactErrors.UsbcCopyStaysStaffOnly;
         }
 
         Name = name;
