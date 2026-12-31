@@ -77,7 +77,7 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
 
     private Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
     {
-        var tournamentIds = tournaments.Select(t => t.Id).ToList();
+        var tournamentIds = tournaments.ConvertAll(t => t.Id);
 
         return db.TournamentPrizeLists.AsNoTracking()
             .Where(list => tournamentIds.Contains(list.TournamentId))
