@@ -100,12 +100,9 @@ public sealed class TournamentPrizeList : AggregateRoot
         }
 
         var share = Share(highSideCutTotal.Value, winners);
-        if (share > TournamentSidePrize.MaximumAmount)
-        {
-            return TournamentPrizeListErrors.ShareTooLarge;
-        }
-
-        return ErrorOrFactory.From<IReadOnlyCollection<SidePrizeDefinition>>(
+        return share > TournamentSidePrize.MaximumAmount
+            ? TournamentPrizeListErrors.ShareTooLarge
+            : ErrorOrFactory.From<IReadOnlyCollection<SidePrizeDefinition>>(
             [.. definitions.Select(d => d.Kind == SidePrizeKind.HighSideCut ? d with { Amount = share } : d)]);
     }
 
@@ -215,12 +212,9 @@ public sealed class TournamentPrizeList : AggregateRoot
             return TournamentPrizeListErrors.NoBalls;
         }
 
-        if (d.BallReason == BallPrizeReason.Raffle && type.TeamSize == 2)
-        {
-            return TournamentPrizeListErrors.NoRaffleInDoubles;
-        }
-
-        return Result.Success;
+        return d.BallReason == BallPrizeReason.Raffle && type.TeamSize == 2
+            ? TournamentPrizeListErrors.NoRaffleInDoubles
+            : Result.Success;
     }
 
     private static ErrorOr<Success> CheckMoney(SidePrizeDefinition d, SidePrizeFacts facts)
@@ -232,12 +226,9 @@ public sealed class TournamentPrizeList : AggregateRoot
         }
 
         // The same rule as the tax earnings page.
-        if (d.IsScholarship && !TournamentResult.AllowsScholarship(
-                facts.DatesOfBirth.GetValueOrDefault(d.BowlerId), facts.EndDate.Year))
-        {
-            return TournamentResultErrors.ScholarshipNotAllowed;
-        }
-
-        return Result.Success;
+        return d.IsScholarship && !TournamentResult.AllowsScholarship(
+                facts.DatesOfBirth.GetValueOrDefault(d.BowlerId), facts.EndDate.Year)
+            ? TournamentResultErrors.ScholarshipNotAllowed
+            : Result.Success;
     }
 }
