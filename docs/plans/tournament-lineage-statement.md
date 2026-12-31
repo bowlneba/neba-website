@@ -2450,7 +2450,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **11. Print and make the lineage statement official.** `LineagePdfEndpoint`, `Program.cs`, buttons and warning,
   `LineageOfficial`, their tests.
 - [x] **12. Test the lineage page end to end.** `tests/e2e/PortalLineage.spec.ts`.
-- [ ] **13. Load the 2026 lineage figures.** `data-migration/v1.6.0- Lineage 2026.linq`, `docs/go-live/v1.6.0.md`.
+- [x] **13. Load the 2026 lineage figures.** `data-migration/v1.6.0- Lineage 2026.linq`, `docs/go-live/v1.6.0.md`.
   Committed with `Lineage: null` rows; the product owner fills them in when running it.
 - [ ] **14. Document the lineage statement.** `docs/help/lineage.md` and screenshots (`help-documentation` skill),
   `docs/policies/README.md`, `docs/ubiquitous-language.md`, the design guide decision, `HelpDocName="lineage"`. After the page, so screenshots
