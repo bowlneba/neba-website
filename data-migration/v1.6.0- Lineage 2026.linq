@@ -36,37 +36,39 @@ const bool Commit = false;
 
 // Lineage = games x rate, BEFORE the donation comes off. Donation = null when there was none.
 // Leave Lineage null to skip a row. Fill the last four only when the script asks.
-record Row(int LegacyId, decimal Rate, decimal? Lineage, decimal? Donation = 50m,
-    int? Entries = null, int? GamesPerSquad = null, int? FinalsGames = null, int? NotFinished = null);
+// Paid = what the center was paid, also before the donation, only where it differs from Lineage. Not written.
+record Row(int TournamentId, decimal Rate, decimal? Lineage, decimal? Donation = 50m,
+    int? Entries = null, int? GamesPerSquad = null, int? FinalsGames = null, int? NotFinished = null, decimal? Paid = null);
 
 static readonly Row[] Rows =
 [
-    new(1050, 3.50m, Lineage: null),   // Grog Monster Sports Trios
-    new(1051, 3.50m, Lineage: null),   // East Coast Sports Investors Doubles
-    new(1052, 3.00m, Lineage: null),   // Bowl Winkles Pro Shop Open
-    new(1053, 4.00m, Lineage: null),   // Lia Cars Singles Open
-    new(1054, 4.00m, Lineage: null),   // JoPo Grips Special Cuts
-    new(1055, 4.00m, Lineage: null),   // KR Strikeforce Non-Champions
-    new(1056, 2.75m, Lineage: null),   // Buddies Pro Shop Open
-    new(1057, 3.00m, Lineage: null),   // Major Bowling Singles Open
-    new(1058, 4.00m, Lineage: null),   // Turbo Grips Over/Under 50 Doubles
-    new(1059, 4.00m, Lineage: null),   // Better Bowling Concepts Singles
-    new(1060, 3.00m, Lineage: null),   // Rip Callahan Memorial Singles Open
-    new(1061, 3.00m, Lineage: null),   // Ace Mitchell Doubles
-    new(1062, 3.00m, Lineage: null),   // Yankee Lanes (Keene) Singles
-    new(1063, 3.50m, Lineage: null),   // Tournament Sense Open
-    new(1064, 3.50m, Lineage: null),   // Dexter Bowling Singles
-    new(1070, 3.75m, Lineage: null),   // Old Mountain Lanes Special Cuts
-    new(1065, 3.75m, Lineage: null),   // I AM Bowling Baker Event
-    new(1066, 3.00m, Lineage: null),   // Yankee Lanes (Manchester) Singles
-    new(1067, 3.00m, Lineage: null),   // Many Stylessssss of Bowling Non-Champions
-    new(1068, 3.00m, Lineage: null),   // Storm Bowling Tournament of Champions
-    new(1069, 4.00m, Lineage: null),   // Cambridge Credit Counseling Invitational
+    new(1050, 3.50m, Lineage: 2751, Donation: null, Entries: 60 * 3, GamesPerSquad: 4, FinalsGames: 11 * 3 * 2),   // Grog Monster Sports Trios
+    new(1051, 3.50m, Lineage: 2485, Donation: null, Entries: 71 * 2, GamesPerSquad: 5, FinalsGames: 0),   // East Coast Sports Investors Doubles
+    new(1052, 3.00m, Lineage: 3342, Donation: 50, Entries: 204, GamesPerSquad: 5, FinalsGames: 47 * 2),   // Bowl Winkles Pro Shop Open
+    new(1053, 4.00m, Lineage: 3128, Donation: 50, Entries: 144, GamesPerSquad: 5, FinalsGames: 31 * 2),   // Lia Cars Singles Open
+    new(1054, 4.00m, Lineage: 1028, Donation: 50, Entries: 47, GamesPerSquad: 5, FinalsGames: 11 * 2, Paid: 1004),   // JoPo Grips Special Cuts (TD sheet had 16 match play games, not 22)
+    new(1055, 4.00m, Lineage: 3552, Donation: 50, Entries: 162, GamesPerSquad: 5, FinalsGames: 39 * 2, Paid: 3584),   // KR Strikeforce Non-Champions
+    new(1056, 2.75m, Lineage: 2675.75m, Donation: 50, Entries: 179, GamesPerSquad: 5, FinalsGames: 39 * 2),   // Buddies Pro Shop Open
+    new(1057, 3.00m, Lineage: 2649, Donation: 50, Entries: 161, GamesPerSquad: 5, FinalsGames: 39 * 2, Paid: 2673),   // Major Bowling Singles Open
+    new(1058, 4.00m, Lineage: 2096, Donation: null, Entries: 48 * 2, GamesPerSquad: 5, FinalsGames: 11 * 2 * 2),   // Turbo Grips Over/Under 50 Doubles
+    new(1059, 4.00m, Lineage: 2728, Donation: 50, Entries: 124, GamesPerSquad: 5, FinalsGames: 31 * 2),   // Better Bowling Concepts Singles
+    new(1060, 3.00m, Lineage: 2649, Donation: 50, Entries: 161, GamesPerSquad: 5, FinalsGames: 39 * 2, Paid: 2673),   // Rip Callahan Memorial Singles Open
+    new(1061, 3.00m, Lineage: 1908, Donation: null, Entries: 72 * 2, GamesPerSquad: 4, FinalsGames: 15 * 2 * 2),   // Ace Mitchell Doubles
+    new(1062, 3.00m, Lineage: 1854, Donation: 50, Entries: 139, GamesPerSquad: 4, FinalsGames: 31 * 2),   // Yankee Lanes (Keene) Singles
+    new(1063, 3.50m, Lineage: 2894.5m, Donation: 50, Entries: 153, GamesPerSquad: 5, FinalsGames: 31 * 2),   // Tournament Sense Open
+    new(1064, 3.50m, Lineage: 2425.50m, Donation: 50, Entries: 127, NotFinished: 4, GamesPerSquad: 5, FinalsGames: 31 * 2, Paid: 2453.50m),   // Dexter Bowling Singles
+    new(1070, 3.75m, Lineage: 506.25m, Donation: null, Entries: 25, GamesPerSquad: 5, FinalsGames: 5 * 2),   // Old Mountain Lanes Special Cuts
+    new(1065, 3.75m, Lineage: 1642.50m, Donation: 50, Entries: 33 * 5, GamesPerSquad: 12, FinalsGames: 42, Paid: 1657.50m),   // I AM Bowling Baker Event
+    new(1066, 3.00m, Lineage: 2256, Donation: 50, Entries: 138, GamesPerSquad: 5, FinalsGames: 31 * 2),   // Yankee Lanes (Manchester) Singles
+    new(1067, 3.00m, Lineage: 2331, Donation: null, Entries: 143, GamesPerSquad: 5, FinalsGames: 31 * 2),   // Many Stylessssss of Bowling Non-Champions
+    new(1068, 3.00m, Lineage: 1050, Donation: 50, Entries: 58, GamesPerSquad: 5, FinalsGames: 15 * 2 * 2),   // Storm Bowling Tournament of Champions
+    new(1069, 4.00m, Lineage: 2260, Donation: 50, Entries: 92, GamesPerSquad: 5, FinalsGames: 21 * 5),   // Cambridge Credit Counseling Invitational
 ];
 
 const int Baker = 500;
 
-class Facts
+// Public because the data context creates lazy-loading proxies, which must be able to subclass it.
+public class Facts
 {
     public string DomainId { get; set; }
     public string Name { get; set; }
@@ -90,12 +92,12 @@ void Main()
 
     foreach (var row in Rows)
     {
-        if (row.Lineage is not { } lineage) { skipped.Add(row.LegacyId); continue; }
+        if (row.Lineage is not { } lineage) { skipped.Add(row.TournamentId); continue; }
 
-        var facts = Read(row.LegacyId);
-        void Problem(string text) => problems.Add(new { row.LegacyId, Name = facts?.Name, Problem = text });
+        var facts = Read(row.TournamentId);
+        void Problem(string text) => problems.Add(new { row.TournamentId, Name = facts?.Name, Problem = text });
 
-        if (facts is null) { Problem("No website tournament has this LegacyId."); continue; }
+        if (facts is null) { Problem("No website tournament has this TournamentId."); continue; }
         if (facts.MadeOnWebsite) { Problem("A statement was made on the website. Left alone."); continue; }
 
         var exact = lineage / row.Rate;
@@ -150,13 +152,17 @@ void Main()
 
     ready.Select(r => new
     {
-        r.Row.LegacyId, r.Facts.Name, r.Entries, r.PerSquad, r.NotFinished, r.Qualifying, r.Finals, r.Total,
+        r.Row.TournamentId, r.Facts.Name, r.Entries, r.PerSquad, r.NotFinished, r.Qualifying, r.Finals, r.Total,
         r.Row.Rate, r.Row.Lineage, r.Row.Donation,
         // For information: a difference here means the website's scores disagree with the lineage entered.
         r.Facts.ScoredGames
     }).Dump("Ready to write");
     problems.Dump("Needs attention (not written)");
     skipped.Dump("Skipped: no Lineage amount");
+    Rows.Where(r => r.Paid is not null)
+        // Positive is overpaid, negative is underpaid.
+        .Select(r => new { r.TournamentId, r.Lineage, r.Paid, PaidLessLineage = r.Paid - r.Lineage })
+        .Dump("Paid differs from lineage (not written)");
 
     if (!Commit) { return; }
 
@@ -192,7 +198,7 @@ void Main()
     $"{ready.Count} written".Dump();
 }
 
-Facts Read(int legacyId) => Database.SqlQuery<Facts>($@"
+Facts Read(int tournamentId) => Database.SqlQuery<Facts>($@"
     select t.domain_id as ""DomainId"", t.name as ""Name"", t.tournament_type as ""TournamentType"",
         t.games_per_squad::int as ""GamesPerSquad"",
         -- Paid or scored, one for each bowler in each squad, as the website counts them.
@@ -218,4 +224,4 @@ Facts Read(int legacyId) => Database.SqlQuery<Facts>($@"
         exists (select 1 from app.tournament_lineages l
             where l.tournament_id = t.domain_id and l.official_artifact_id is not null) as ""MadeOnWebsite""
     from app.tournaments t
-    where t.legacy_id = {legacyId}").ToList().SingleOrDefault();
+    where t.id = {tournamentId}").ToList().SingleOrDefault();
