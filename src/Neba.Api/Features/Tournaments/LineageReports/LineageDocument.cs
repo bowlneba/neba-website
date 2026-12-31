@@ -100,44 +100,43 @@ internal static class LineageDocument
     private static void SquadTable(IContainer container, IReadOnlyList<LineageSheetSquad> squads)
         => container.Column(column =>
         {
-            column.Item().Table(table =>
-            {
-                table.ColumnsDefinition(columns =>
-                {
-                    columns.RelativeColumn(2);
-                    for (var i = 0; i < 4; i++)
-                    {
-                        columns.RelativeColumn();
-                    }
-                });
-
-                foreach (var title in (string[])["Squad", "Entries", "Games per squad", "Not finished", "Games"])
-                {
-                    table.Cell().BorderBottom(1).PaddingVertical(2).Text(title).Bold();
-                }
-
-                foreach (var squad in squads)
-                {
-                    string[] cells =
-                    [
-                        squad.StartsAt.ToString("ddd h:mm tt", ReportDocument.Culture),
-                        squad.Entries.ToString("N0", ReportDocument.Culture),
-                        squad.GamesPerSquad?.ToString("N0", ReportDocument.Culture) ?? Unknown,
-                        squad.GamesNotFinished.ToString("N0", ReportDocument.Culture),
-                        (squad.Games?.ToString("N0", ReportDocument.Culture) ?? Unknown)
-                            + (squad.IsProjected ? " *" : "")
-                    ];
-
-                    foreach (var cell in cells)
-                    {
-                        table.Cell().BorderBottom(0.5f).PaddingVertical(2).Text(cell);
-                    }
-                }
-            });
+            column.Item().Table(table => SquadRows(table, squads));
 
             if (squads.Any(q => q.IsProjected))
             {
                 column.Item().PaddingTop(4).Text("* Projected");
             }
         });
+
+    private static void SquadRows(TableDescriptor table, IReadOnlyList<LineageSheetSquad> squads)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.RelativeColumn(2);
+            for (var i = 0; i < 4; i++)
+            {
+                columns.RelativeColumn();
+            }
+        });
+
+        foreach (var title in (string[])["Squad", "Entries", "Games per squad", "Not finished", "Games"])
+        {
+            table.Cell().BorderBottom(1).PaddingVertical(2).Text(title).Bold();
+        }
+
+        foreach (var cell in squads.SelectMany(Cells))
+        {
+            table.Cell().BorderBottom(0.5f).PaddingVertical(2).Text(cell);
+        }
+    }
+
+    private static string[] Cells(LineageSheetSquad squad)
+        =>
+        [
+            squad.StartsAt.ToString("ddd h:mm tt", ReportDocument.Culture),
+            squad.Entries.ToString("N0", ReportDocument.Culture),
+            squad.GamesPerSquad?.ToString("N0", ReportDocument.Culture) ?? Unknown,
+            squad.GamesNotFinished.ToString("N0", ReportDocument.Culture),
+            (squad.Games?.ToString("N0", ReportDocument.Culture) ?? Unknown) + (squad.IsProjected ? " *" : "")
+        ];
 }
