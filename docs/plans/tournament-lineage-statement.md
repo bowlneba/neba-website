@@ -2434,7 +2434,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **2. Work out lineage games.** `Domain/Lineage/` (facts, games, calculator), `LineageFactsFactory`,
   `LineageSquadFactsFactory`, `LineageCalculatorTests`. The rules alone, with no database, are the part to review
   closest.
-- [ ] **3. Add the tournament lineage aggregate.** `TournamentLineage`, its ID, `LineageFigures`,
+- [x] **3. Add the tournament lineage aggregate.** `TournamentLineage`, its ID, `LineageFigures`,
   `TournamentLineageErrors`, two factories, `TournamentLineageTests`. What may be saved and made official.
 - [ ] **4. Add the tournament lineage table.** Configuration, `DbSet`, migration, its tests. Schema alone.
 - [ ] **5. Add the Manage Lineage permission.** Permission, role seeder, seeder tests. The endpoints need it.
