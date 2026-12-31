@@ -74,15 +74,16 @@ internal sealed class SavePrizeListCommandHandler(
             }
         }
 
+        var seasonId = await appDbContext.Tournaments
+            .Where(t => t.Id == command.TournamentId)
+            .Select(t => t.SeasonId)
+            .SingleAsync(cancellationToken);
+
         await appDbContext.SaveChangesAsync(cancellationToken);
 
-        if (tournament is not null)
-        {
-            // The season's stats show how much of its prize money was scholarship. The marks are saved, so a cancelled
-            // request must not leave the old figures.
-            await cache.RemoveByTagAsync(
-                CacheDescriptors.Stats.SeasonTag(tournament.SeasonId), token: CancellationToken.None);
-        }
+        // The season's stats show how much of its prize money was scholarship, from place and side prizes. The list is
+        // saved, so a cancelled request must not leave the old figures.
+        await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(seasonId), token: CancellationToken.None);
 
         return Result.Updated;
     }

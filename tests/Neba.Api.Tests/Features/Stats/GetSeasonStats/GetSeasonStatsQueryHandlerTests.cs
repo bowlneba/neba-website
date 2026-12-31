@@ -484,4 +484,44 @@ statsEligible: true, seasonId: season.Id);
         // Assert
         result.Value.ScholarshipPrizeMoney.ShouldBe(600m);
     }
+
+    [Fact(DisplayName = "Scholarship prize money should include SMART side prizes that count as earnings")]
+    public async Task HandleAsync_ShouldIncludeSmartSidePrizes()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = BowlerFactory.Bogus(2, 3113).ToList();
+        var season = SeasonFactory.Create(
+            startDate: new DateOnly(2025, 1, 1),
+            endDate: new DateOnly(2025, 12, 31));
+        var tournament = TournamentFactory.Create(
+            startDate: new DateOnly(2025, 6, 6),
+            endDate: new DateOnly(2025, 6, 7),
+            seasonId: season.Id,
+            status: TournamentStatus.Completed);
+        var list = TournamentPrizeListFactory.Create(tournament.Id);
+        var facts = SidePrizeFactsFactory.Create(
+            bowlerIds: bowlers.Select(bowler => bowler.Id).ToHashSet(),
+            datesOfBirth: new Dictionary<BowlerId, DateOnly?> { [bowlers[0].Id] = new DateOnly(2012, 1, 1) });
+        list.ReplaceSidePrizes(
+            [
+                SidePrizeDefinitionFactory.HighSideCut(bowlers[0].Id, isScholarship: true),
+                SidePrizeDefinitionFactory.Create(bowlerId: bowlers[1].Id)
+            ],
+            50m, facts, TournamentPrizeListFactory.ValidSavedAtUtc).IsError.ShouldBeFalse();
+
+        await _dbContext.Bowlers.AddRangeAsync(bowlers, ct);
+        await _dbContext.Seasons.AddAsync(season, ct);
+        await _dbContext.BowlerSeasonStats.AddAsync(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: bowlers[0].Id), ct);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        _dbContext.Add(list);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new GetSeasonStatsQuery { SeasonYear = 2025 }, ct);
+
+        // Assert
+        result.Value.ScholarshipPrizeMoney.ShouldBe(50m);
+    }
 }

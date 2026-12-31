@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.BackgroundJobs;
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
@@ -237,5 +238,25 @@ public sealed class SavePrizeListCommandHandlerTests(AppDbContextFixture fixture
         // Assert
         result.FirstError.ShouldBe(TournamentPrizeListErrors.NotInTournament);
         (await SavedListAsync()).ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "HandleAsync should clear the season's stats when only a side prize changes")]
+    public async Task HandleAsync_ShouldClearSeasonStats_WithoutPlaceMarks()
+    {
+        // Arrange
+        var youth = await AddBowlerAsync("Youth", born: new DateOnly(2012, 1, 1));
+        var tournament = await AddTournamentAsync([(youth, 250, 500m)]);
+        await _cache.SetAsync(
+            "season-stats", 1, tags: [CacheDescriptors.Stats.SeasonTag(_season.Id)],
+            token: TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await HandleAsync(SavePrizeListCommandFactory.Create(
+            tournament.Id, [SidePrizeDefinitionFactory.HighSideCut(youth.Id, isScholarship: true)], highSideCutTotal: 50m));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await _cache.TryGetAsync<int>("season-stats", token: TestContext.Current.CancellationToken))
+            .HasValue.ShouldBeFalse();
     }
 }
