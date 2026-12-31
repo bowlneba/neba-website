@@ -32,7 +32,6 @@ test('lineage help screenshots', async ({ page }) => {
   await page.getByRole('button', { name: 'Make official', exact: true }).click();
   await expect(page.getByText('This statement includes projected games')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Make official anyway' })).toBeInViewport({ ratio: 1 });
-  await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(dir, 'warning.png'), animations: 'disabled' });
   await page.getByRole('button', { name: 'Make official anyway' }).click();
 
