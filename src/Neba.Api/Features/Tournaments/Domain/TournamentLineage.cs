@@ -72,24 +72,13 @@ public sealed class TournamentLineage : AggregateRoot
     // The figures without their file. The writer needs them to print before anything is recorded.
     internal ErrorOr<LineageFigures> PrepareOfficial(LineageGames games, bool acceptsProjected, DateTimeOffset now)
     {
-        if (LineageRate is not { } rate)
+        return (LineageRate, games.QualifyingGames, games.FinalsGames) switch
         {
-            return TournamentLineageErrors.NoRate;
-        }
-
-        if (games.QualifyingGames is not { } qualifying)
-        {
-            return TournamentLineageErrors.SquadGamesUnknown;
-        }
-
-        if (games.FinalsGames is not { } finals)
-        {
-            return TournamentLineageErrors.FinalsGamesUnknown;
-        }
-
-        return !games.IsFinal && !acceptsProjected
-            ? TournamentLineageErrors.ProjectedNotAccepted
-            : new LineageFigures
+            (null, _, _) => TournamentLineageErrors.NoRate,
+            (_, null, _) => TournamentLineageErrors.SquadGamesUnknown,
+            (_, _, null) => TournamentLineageErrors.FinalsGamesUnknown,
+            _ when !games.IsFinal && !acceptsProjected => TournamentLineageErrors.ProjectedNotAccepted,
+            ({ } rate, { } qualifying, { } finals) => new LineageFigures
             {
                 Entries = games.Entries,
                 GamesPerSquad = games.GamesPerSquad,
@@ -101,7 +90,8 @@ public sealed class TournamentLineage : AggregateRoot
                 TrophyDonation = TrophyDonation,
                 IncludesProjection = !games.IsFinal,
                 MadeAtUtc = now
-            };
+            }
+        };
     }
 
     internal void RecordOfficial(LineageFigures figures, TournamentArtifactId artifactId)
