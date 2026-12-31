@@ -113,6 +113,49 @@ public sealed class PrizeListReaderTests(AppDbContextFixture fixture)
         result.FirstError.Type.ShouldBe(ErrorOr.ErrorType.NotFound);
     }
 
+    [Theory(DisplayName = "ReadFactsAsync should give the same facts as the full read")]
+    [InlineData(false, TestDisplayName = "Singles")]
+    [InlineData(true, TestDisplayName = "Tournament of Champions")]
+    public async Task ReadFactsAsync_ShouldMatchTheFullRead(bool isChampions)
+    {
+        // Arrange
+        var holder = await AddBowlerAsync("Holder");
+        var top = await AddBowlerAsync("Top");
+        var youth = await AddBowlerAsync("Youth", born: new DateOnly(2012, 1, 1));
+        await AddTournamentAsync([(holder, 250, 500m)], date: new DateOnly(2026, 3, 1));
+        var tournament = await AddTournamentAsync(
+            [(top, 250, 500m), (youth, 200, 0m)],
+            isChampions ? TournamentType.TournamentOfChampions : null,
+            finalists: [top]);
+        var expected = (await ReadAsync(tournament.Id)).ToFacts();
+
+        // Act
+        var facts = (await CreateReader().ReadFactsAsync(tournament.Id, TestContext.Current.CancellationToken)).Value;
+
+        // Assert
+        facts.TournamentType.ShouldBe(expected.TournamentType);
+        facts.Status.ShouldBe(expected.Status);
+        facts.ResultsRecordedAt.ShouldBe(expected.ResultsRecordedAt);
+        facts.EndDate.ShouldBe(expected.EndDate);
+        facts.TitleEligible.ShouldBe(expected.TitleEligible);
+        facts.BowlerIds.ShouldBe(expected.BowlerIds, ignoreOrder: true);
+        facts.FirstPlaceIds.ShouldBe(expected.FirstPlaceIds, ignoreOrder: true);
+        facts.UnusedEntryHolderIds.ShouldBe(expected.UnusedEntryHolderIds, ignoreOrder: true);
+        facts.UnusedEntryHolderIds.ShouldBe(isChampions ? [holder.Id] : [], ignoreOrder: true);
+        facts.DatesOfBirth.OrderBy(b => b.Key.ToString()).ShouldBe(expected.DatesOfBirth.OrderBy(b => b.Key.ToString()));
+    }
+
+    [Fact(DisplayName = "ReadFactsAsync should give not found for an unknown tournament")]
+    public async Task ReadFactsAsync_ShouldGiveNotFound()
+    {
+        // Arrange
+        // Act
+        var result = await CreateReader().ReadFactsAsync(TournamentId.New(), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.FirstError.Type.ShouldBe(ErrorOr.ErrorType.NotFound);
+    }
+
     [Fact(DisplayName = "ReadAsync should order qualifiers, count every game and suggest from them")]
     public async Task ReadAsync_ShouldReadSingles()
     {

@@ -31,7 +31,7 @@ internal sealed class SavePrizeListCommandHandler(
             return TournamentPrizeListErrors.Busy;
         }
 
-        var read = await reader.ReadAsync(command.TournamentId, cancellationToken);
+        var read = await reader.ReadFactsAsync(command.TournamentId, cancellationToken);
         if (read.IsError)
         {
             return read.Errors;
@@ -47,7 +47,7 @@ internal sealed class SavePrizeListCommandHandler(
         }
 
         var replaced = list.ReplaceSidePrizes(
-            command.SidePrizes, command.HighSideCutTotal, read.Value.ToFacts(), timeProvider.GetUtcNow());
+            command.SidePrizes, command.HighSideCutTotal, read.Value, timeProvider.GetUtcNow());
         if (replaced.IsError)
         {
             return replaced.Errors;
@@ -66,7 +66,7 @@ internal sealed class SavePrizeListCommandHandler(
             {
                 var set = tournament.SetResultScholarship(
                     mark.BowlerId, mark.IsScholarship,
-                    read.Value.Bowlers.GetValueOrDefault(mark.BowlerId)?.DateOfBirth);
+                    read.Value.DatesOfBirth.GetValueOrDefault(mark.BowlerId));
                 if (set.IsError)
                 {
                     return set.Errors;

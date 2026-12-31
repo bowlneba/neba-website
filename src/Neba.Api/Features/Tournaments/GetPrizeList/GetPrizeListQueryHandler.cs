@@ -21,8 +21,10 @@ internal sealed class GetPrizeListQueryHandler(AppDbContext appDbContext, PrizeL
         }
 
         var data = read.Value;
+        // Built on each access, so once here.
+        var minors = data.Minors;
         var suggestions = data.IsOpen
-            ? SidePrizeSuggester.Suggest(data.Suggestion, data.Minors)
+            ? SidePrizeSuggester.Suggest(data.Suggestion, minors)
             : new SidePrizeSuggestions([], []);
 
         // Until the first save the page shows what is suggested.
@@ -49,7 +51,7 @@ internal sealed class GetPrizeListQueryHandler(AppDbContext appDbContext, PrizeL
         PrizeBowlerDto Bowler(BowlerId id, bool removed) => new(
             id.ToString(),
             data.Bowlers[id].Name.ToDisplayName(),
-            data.Minors.Contains(id)
+            minors.Contains(id)
                 || (results.GetValueOrDefault(id)?.IsScholarship ?? false)
                 || savedPrizes.Any(p => p.BowlerId == id && p.IsScholarship),
             totals.TryGetValue(id, out var total) ? total : null,

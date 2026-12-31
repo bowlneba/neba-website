@@ -47,7 +47,7 @@ internal sealed record PrizeListData(
         Bowlers.ToDictionary(b => b.Key, b => b.Value.DateOfBirth));
 }
 
-/// <summary>Reads a tournament's prize list, for the page and the printed copies.</summary>
+/// <summary>Reads a tournament's prize list, for the page, the printed copies and the save's checks.</summary>
 internal sealed class PrizeListReader(
     AppDbContext appDbContext,
     QualifyingFieldReader fieldReader,
@@ -58,45 +58,16 @@ internal sealed class PrizeListReader(
 {
     public async Task<ErrorOr<PrizeListData>> ReadAsync(TournamentId id, CancellationToken cancellationToken)
     {
-        var found = await fieldReader.ReadTournamentAsync(id, cancellationToken);
+        var read = await ReadEligibilityAsync(id, cancellationToken);
 
-        if (found.IsError)
+        if (read.IsError)
         {
-            return found.Errors;
+            return read.Errors;
         }
 
-        var tournament = found.Value;
-
-        var header = await appDbContext.Tournaments
-            .AsNoTracking()
-            // A past tournament's center may have closed since.
-            .IgnoreQueryFilters([BowlingCenterConfiguration.QueryFilters.OpenCentersFilter])
-            .Where(t => t.Id == id)
-            .Select(t => new
-            {
-                t.Name,
-                CenterName = t.BowlingCenter != null ? t.BowlingCenter.Name : null,
-                t.EndDate,
-                t.TitleEligible,
-                t.ResultsRecordedAt,
-                t.EntryFee,
-                Results = t.Results
-                    .Select(r => new PrizeListResult(r.BowlerId, r.Place, r.PrizeMoney, r.Points, r.IsScholarship))
-                    .ToList(),
-                FinalistIds = t.Finalists.Select(f => f.BowlerId).ToList(),
-                Patterns = t.OilPatterns.Select(p => new { p.OilPattern.Name, p.OilPattern.Length }).ToList()
-            })
-            .SingleAsync(cancellationToken);
-
-        var field = await fieldReader.ReadFieldAsync(tournament, cancellationToken);
+        var (tournament, header, field, previousChampionsEnd, unused, tournamentBowlerIds) = read.Value;
+        var isChampions = tournament.TournamentType == TournamentType.TournamentOfChampions;
         var (order, sideCutNames, sideCutOnly) = await ReadQualifyingAsync(tournament, field, cancellationToken);
-
-        var previousChampionsEnd = await appDbContext.Tournaments
-            .AsNoTracking()
-            .Where(t => t.TournamentType == TournamentType.TournamentOfChampions
-                && t.Status != TournamentStatus.Cancelled
-                && t.EndDate < header.EndDate)
-            .MaxAsync(t => (DateOnly?)t.EndDate, cancellationToken);
 
         // The latest Champions on the website, which may still be to come.
         var titleCashAmount = await appDbContext.Tournaments
@@ -113,26 +84,9 @@ internal sealed class PrizeListReader(
                 tournament.TournamentType, titles[w], previousChampionsEnd, header.EndDate))]
             : [];
 
-        var isChampions = tournament.TournamentType == TournamentType.TournamentOfChampions;
-
-        // Holders of an entry who did not bowl this one.
-        HashSet<BowlerId> unused = [];
-        if (isChampions)
-        {
-            var holders = await titlesReader.LoadWinnersAsync(previousChampionsEnd, tournament.StartDate, cancellationToken);
-            unused = [.. holders.Except(header.Results.Select(r => r.BowlerId))];
-        }
-
         var heldEntries = header.TitleEligible && !isChampions
             ? await titlesReader.LoadHeldEntriesAsync(winners, previousChampionsEnd, header.EndDate, cancellationToken)
             : new Dictionary<BowlerId, HeldEntry>();
-
-        HashSet<BowlerId> tournamentBowlerIds =
-        [
-            .. header.Results.Select(r => r.BowlerId),
-            .. field.Bowlers.Keys.Select(ToBowlerId),
-            .. header.FinalistIds
-        ];
 
         var saved = await appDbContext.TournamentPrizeLists
             .AsNoTracking()
@@ -193,7 +147,128 @@ internal sealed class PrizeListReader(
             heldEntries);
     }
 
+    /// <summary>
+    /// What a save is checked against. Reads no scores for placing, finals cut, pins or titles held, so it is much
+    /// cheaper than <see cref="ReadAsync"/>.
+    /// </summary>
+    public async Task<ErrorOr<SidePrizeFacts>> ReadFactsAsync(TournamentId id, CancellationToken cancellationToken)
+    {
+        var read = await ReadEligibilityAsync(id, cancellationToken);
+
+        if (read.IsError)
+        {
+            return read.Errors;
+        }
+
+        var eligibility = read.Value;
+        var bowlerIds = eligibility.TournamentBowlerIds.Union(eligibility.UnusedEntryHolderIds).ToList();
+        var datesOfBirth = await appDbContext.Bowlers
+            .AsNoTracking()
+            .Where(b => bowlerIds.Contains(b.Id))
+            .Select(b => new { b.Id, b.DateOfBirth })
+            .ToDictionaryAsync(b => b.Id, b => b.DateOfBirth, cancellationToken);
+
+        var header = eligibility.Header;
+
+        return new SidePrizeFacts(
+            eligibility.Tournament.TournamentType,
+            eligibility.Tournament.Status,
+            header.ResultsRecordedAt,
+            header.EndDate,
+            header.TitleEligible,
+            eligibility.TournamentBowlerIds,
+            header.Results.Where(r => r.Place == 1).Select(r => r.BowlerId).ToHashSet(),
+            eligibility.UnusedEntryHolderIds,
+            datesOfBirth);
+    }
+
+    // Who the tournament's prizes can go to. A save and the full read must agree on this.
+    private async Task<ErrorOr<Eligibility>> ReadEligibilityAsync(
+        TournamentId id, CancellationToken cancellationToken)
+    {
+        var found = await fieldReader.ReadTournamentAsync(id, cancellationToken);
+
+        if (found.IsError)
+        {
+            return found.Errors;
+        }
+
+        var tournament = found.Value;
+
+        var header = await appDbContext.Tournaments
+            .AsNoTracking()
+            // A past tournament's center may have closed since.
+            .IgnoreQueryFilters([BowlingCenterConfiguration.QueryFilters.OpenCentersFilter])
+            .Where(t => t.Id == id)
+            // Three collections in one query would return every combination of their rows.
+            .AsSplitQuery()
+            .Select(t => new TournamentHeader
+            {
+                Name = t.Name,
+                CenterName = t.BowlingCenter != null ? t.BowlingCenter.Name : null,
+                EndDate = t.EndDate,
+                TitleEligible = t.TitleEligible,
+                ResultsRecordedAt = t.ResultsRecordedAt,
+                EntryFee = t.EntryFee,
+                Results = t.Results
+                    .Select(r => new PrizeListResult(r.BowlerId, r.Place, r.PrizeMoney, r.Points, r.IsScholarship))
+                    .ToList(),
+                FinalistIds = t.Finalists.Select(f => f.BowlerId).ToList(),
+                Patterns = t.OilPatterns
+                    .Select(p => new PatternRow(p.OilPattern.Name, p.OilPattern.Length))
+                    .ToList()
+            })
+            .SingleAsync(cancellationToken);
+
+        var field = await fieldReader.ReadFieldAsync(tournament, cancellationToken);
+
+        var previousChampionsEnd = await appDbContext.Tournaments
+            .AsNoTracking()
+            .Where(t => t.TournamentType == TournamentType.TournamentOfChampions
+                && t.Status != TournamentStatus.Cancelled
+                && t.EndDate < header.EndDate)
+            .MaxAsync(t => (DateOnly?)t.EndDate, cancellationToken);
+
+        var isChampions = tournament.TournamentType == TournamentType.TournamentOfChampions;
+
+        // Holders of an entry who did not bowl this one.
+        HashSet<BowlerId> unused = [];
+        if (isChampions)
+        {
+            var holders = await titlesReader.LoadWinnersAsync(previousChampionsEnd, tournament.StartDate, cancellationToken);
+            unused = [.. holders.Except(header.Results.Select(r => r.BowlerId))];
+        }
+
+        HashSet<BowlerId> tournamentBowlerIds =
+        [
+            .. header.Results.Select(r => r.BowlerId),
+            .. field.Bowlers.Keys.Select(ToBowlerId),
+            .. header.FinalistIds
+        ];
+
+        return new Eligibility(tournament, header, field, previousChampionsEnd, unused, tournamentBowlerIds);
+    }
+
     private static BowlerId ToBowlerId(Ulid id) => new(id.ToString());
+
+    private sealed record Eligibility(
+        QualifyingTournament Tournament, TournamentHeader Header, QualifyingField Field,
+        DateOnly? PreviousChampionsEnd, HashSet<BowlerId> UnusedEntryHolderIds, HashSet<BowlerId> TournamentBowlerIds);
+
+    private sealed record PatternRow(string Name, int Length);
+
+    private sealed record TournamentHeader
+    {
+        public required string Name { get; init; }
+        public required string? CenterName { get; init; }
+        public required DateOnly EndDate { get; init; }
+        public required bool TitleEligible { get; init; }
+        public required DateTimeOffset? ResultsRecordedAt { get; init; }
+        public required decimal EntryFee { get; init; }
+        public required List<PrizeListResult> Results { get; init; }
+        public required List<BowlerId> FinalistIds { get; init; }
+        public required List<PatternRow> Patterns { get; init; }
+    }
 
     // The seeding order, each bowler's side cut and who reached the finals only through one.
     private async Task<(IReadOnlyList<QualifyingPerformance> Order, Dictionary<BowlerId, string> SideCutNames,
@@ -231,7 +306,7 @@ internal sealed class PrizeListReader(
         }
 
         // No cut (no rule, no ratio) only means the roll call rule cannot apply.
-        var cut = await cutReader.ReadAsync(tournament, cancellationToken);
+        var cut = await cutReader.ReadAsync(tournament, field, sideCuts, cancellationToken);
         HashSet<BowlerId> sideCutOnly = cut.IsError
             ? []
             : [.. cut.Value.Cut.Pools.SelectMany(p => p.Bowlers)
