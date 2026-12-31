@@ -2437,7 +2437,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **3. Add the tournament lineage aggregate.** `TournamentLineage`, its ID, `LineageFigures`,
   `TournamentLineageErrors`, two factories, `TournamentLineageTests`. What may be saved and made official.
 - [x] **4. Add the tournament lineage table.** Configuration, `DbSet`, migration, its tests. Schema alone.
-- [ ] **5. Add the Manage Lineage permission.** Permission, role seeder, seeder tests. The endpoints need it.
+- [x] **5. Add the Manage Lineage permission.** Permission, role seeder, seeder tests. The endpoints need it.
 - [ ] **6. Read and print a lineage statement.** `LineageReader`, the lock, sheet, document, sheet builder, DI,
   reader and document tests. Shared by every use case.
 - [ ] **7. Add the lineage read and amounts endpoints.** `GetLineage`, `SetLineageAmounts`, `LineageResultSender`,
