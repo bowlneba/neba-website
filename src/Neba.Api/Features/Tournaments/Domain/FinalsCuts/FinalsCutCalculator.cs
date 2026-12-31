@@ -29,21 +29,6 @@ internal static class FinalsCutCalculator
         return run.Result();
     }
 
-    private sealed record Ranked(Ulid Id, int Total, int[] Games, int NameIndex);
-
-    // Total, then high game, then the next highest games, then name.
-    private static readonly Comparer<Ranked> ScoreOrder = Comparer<Ranked>.Create((x, y) =>
-    {
-        var byTotal = y.Total.CompareTo(x.Total);
-        if (byTotal != 0)
-        {
-            return byTotal;
-        }
-
-        var byGames = y.Games.AsSpan().SequenceCompareTo(x.Games.AsSpan());
-        return byGames != 0 ? byGames : x.NameIndex.CompareTo(y.NameIndex);
-    });
-
     private sealed class Pool(int ratio)
     {
         public int Ratio { get; } = ratio;
@@ -69,14 +54,14 @@ internal static class FinalsCutCalculator
         private readonly Dictionary<Ulid, int> _poolOf = [];
         private readonly HashSet<Ulid> _unknown = [];
         private readonly HashSet<Ulid> _qualified = [];
-        private readonly Dictionary<Ulid, Ranked> _best = [];
+        private Dictionary<Ulid, QualifyingPerformance> _best = [];
         private readonly HashSet<Ulid> _in = [];
         private readonly List<FinalsRollOff> _rollOffs = [];
-        private readonly List<Ranked> _atLarge = [];
+        private readonly List<QualifyingPerformance> _atLarge = [];
         private readonly List<FinalsSeed> _seeds = [];
-        private readonly List<Ranked> _cashers = [];
+        private readonly List<QualifyingPerformance> _cashers = [];
 
-        private List<Ranked> _order = [];
+        private List<QualifyingPerformance> _order = [];
         private int _entries;
         private int _held;
         private int? _fieldSize;
@@ -85,19 +70,16 @@ internal static class FinalsCutCalculator
         private int? _lineWithoutSideCuts;
         private int _finalistCount;
 
-        private bool IsProjected => _squads.Exists(squad => !IsScored(squad.Standings));
+        private bool IsProjected => _squads.Exists(squad => !QualifyingOrder.IsScored(squad.Standings));
 
         private bool TakesAtLargeSpots => _rules.SideCuts == FinalsSideCutMethod.TakeAtLargeSpots;
-
-        private static bool IsScored(SquadStandings standings)
-            => standings.Finished.Count > 0 && !standings.IsPartlyImported;
 
         private int SquadSpots(int entries) => Math.Max((int)decimal.Floor(entries / _field.SquadCutRatio), 1);
 
         public void HoldSpots()
         {
             _entries = _squads.Sum(squad => squad.Entries.Count);
-            _held = _squads.Where(s => !IsScored(s.Standings)).Sum(s => SquadSpots(s.Entries.Count));
+            _held = _squads.Where(s => !QualifyingOrder.IsScored(s.Standings)).Sum(s => SquadSpots(s.Entries.Count));
         }
 
         public void AssignPools()
@@ -147,26 +129,10 @@ internal static class FinalsCutCalculator
 
         public void RankBowlers()
         {
-            foreach (var standing in _squads.Where(s => IsScored(s.Standings)).SelectMany(s => s.Standings.Finished))
-            {
-                var ranked = new Ranked(
-                    standing.CompetitorId,
-                    standing.Total,
-                    [.. standing.Games.Select(game => game.Score).OrderDescending()],
-                    _nameIndex[standing.CompetitorId]);
-
-                if (!_best.TryGetValue(ranked.Id, out var other) || ScoreOrder.Compare(ranked, other) < 0)
-                {
-                    _best[ranked.Id] = ranked;
-                }
-
-                if (standing.Advances)
-                {
-                    _qualified.Add(standing.CompetitorId);
-                }
-            }
-
-            _order = [.. _best.Values.Order(ScoreOrder)];
+            _order = [.. QualifyingOrder.Rank(_squads.Select(s => s.Standings), _nameIndex)];
+            _best = _order.ToDictionary(r => r.Id);
+            _qualified.UnionWith(_squads.Where(s => QualifyingOrder.IsScored(s.Standings))
+                .SelectMany(s => s.Standings.Finished).Where(s => s.Advances).Select(s => s.CompetitorId));
             _in.UnionWith(_qualified);
         }
 
@@ -242,7 +208,7 @@ internal static class FinalsCutCalculator
         }
 
         // Places everyone on one score, and returns the at large spots left.
-        private int TakeScore(List<Ranked> tied, int remaining)
+        private int TakeScore(List<QualifyingPerformance> tied, int remaining)
         {
             var poolSpots = _pools
                 .Select((pool, index) => Math.Min(pool.Open, tied.Count(r => PoolOf(r.Id) == index)))
@@ -277,7 +243,7 @@ internal static class FinalsCutCalculator
             return 0;
         }
 
-        private void RollOffAtLarge(List<Ranked> tied, int remaining)
+        private void RollOffAtLarge(List<QualifyingPerformance> tied, int remaining)
         {
             // A side cut whose tied bowlers all fit its open spots takes them, and they leave the tie.
             var fitting = _pools
@@ -286,7 +252,7 @@ internal static class FinalsCutCalculator
                 .Select(x => x.index)
                 .ToHashSet();
 
-            var rolling = new List<Ranked>();
+            var rolling = new List<QualifyingPerformance>();
             foreach (var bowler in tied)
             {
                 if (PoolOf(bowler.Id) is { } pool && fitting.Contains(pool))
@@ -315,7 +281,7 @@ internal static class FinalsCutCalculator
             _atLargeCut = rolling[0].Total;
         }
 
-        private void TakeAtLarge(Ranked bowler)
+        private void TakeAtLarge(QualifyingPerformance bowler)
         {
             _in.Add(bowler.Id);
             _atLarge.Add(bowler);
@@ -326,14 +292,14 @@ internal static class FinalsCutCalculator
             }
         }
 
-        private void TakePoolSpot(Ranked bowler)
+        private void TakePoolSpot(QualifyingPerformance bowler)
         {
             _in.Add(bowler.Id);
             var alsoAtLarge = TakesAtLargeSpots && bowler.Total >= _lineWithoutSideCuts;
             AddToPool(bowler, alsoAtLarge ? FinalsPoolMark.AtLarge : FinalsPoolMark.SideCutOnly);
         }
 
-        private void AddToPool(Ranked bowler, FinalsPoolMark mark)
+        private void AddToPool(QualifyingPerformance bowler, FinalsPoolMark mark)
         {
             var pool = _pools[_poolOf[bowler.Id]];
             pool.Bowlers.Add(new(bowler.Id, bowler.Total, mark));
@@ -374,7 +340,7 @@ internal static class FinalsCutCalculator
         }
 
         // A spot in the finals order: one bowler, or the spots of one roll-off.
-        private sealed record Seat(Ranked? Bowler, FinalsRollOff? RollOff)
+        private sealed record Seat(QualifyingPerformance? Bowler, FinalsRollOff? RollOff)
         {
             public int Total => Bowler?.Total ?? RollOff!.Total;
             public int Count => RollOff?.Spots ?? 1;
@@ -529,7 +495,7 @@ internal static class FinalsCutCalculator
             var squads = _squads.ConvertAll(squad =>
             {
                 var standings = squad.Standings;
-                var scored = IsScored(standings);
+                var scored = QualifyingOrder.IsScored(standings);
 
                 return new FinalsCutSquadResult(
                     standings.SquadId,
@@ -571,7 +537,7 @@ internal static class FinalsCutCalculator
                 : [];
 
             var unbowled = _squads
-                .Where(squad => !IsScored(squad.Standings))
+                .Where(squad => !QualifyingOrder.IsScored(squad.Standings))
                 .SelectMany(squad => squad.Entries.Select(e => (e.CompetitorId, squad.Standings.SquadId)))
                 .GroupBy(x => x.CompetitorId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<SquadId>)[.. g.Select(x => x.SquadId)]);
@@ -586,7 +552,7 @@ internal static class FinalsCutCalculator
                 pools,
                 atLarge,
                 _rollOffs,
-                [.. _cashers.Order(ScoreOrder).Select(ToBowler)],
+                [.. _cashers.Order(QualifyingOrder.Comparer).Select(ToBowler)],
                 _seeds,
                 [.. outside],
                 _unknown.Count,
@@ -595,6 +561,6 @@ internal static class FinalsCutCalculator
                 unbowled);
         }
 
-        private static FinalsCutBowler ToBowler(Ranked ranked) => new(ranked.Id, ranked.Total);
+        private static FinalsCutBowler ToBowler(QualifyingPerformance ranked) => new(ranked.Id, ranked.Total);
     }
 }

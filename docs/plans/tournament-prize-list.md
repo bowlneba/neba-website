@@ -4320,7 +4320,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
    Endpoints and the portal area need the policy to exist.
    Files: `src/Neba.Api.Contracts/Security/Permission.cs`, `Security/Infrastructure/SecurityRoleSeeder.cs`, `docs/policies/README.md`, `docs/go-live/v1.6.0.md`, their tests
    Go-live step: after the deploy, tell Admins, Webmasters, Managers and Tournament Directors to sign in again to get `Tournaments.ManagePrizeList`.
-3. [ ] **Share the qualifying seeding order**
+3. [x] **Share the qualifying seeding order**
    The suggestions and the finals cut must rank bowlers the same way.
    Files: `Domain/QualifyingOrder.cs`, `Domain/FinalsCuts/FinalsCutCalculator.cs`; existing finals cut tests stay green
 4. [ ] **Add the tournament prize list aggregate**
