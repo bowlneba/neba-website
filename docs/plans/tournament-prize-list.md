@@ -4316,7 +4316,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 1. [x] **Add the prize list plan and mockups**
    So the work and its decisions are in the repo before any code. The USBC logo goes with them, since the mockup shows it.
    Files: `docs/plans/tournament-prize-list.md`, `docs/plans/mockups/tournament-prize-list/`, `src/Neba.Api/Reports/Assets/usbc-logo.png`
-2. [ ] **Add the manage prize list permission**
+2. [x] **Add the manage prize list permission**
    Endpoints and the portal area need the policy to exist.
    Files: `src/Neba.Api.Contracts/Security/Permission.cs`, `Security/Infrastructure/SecurityRoleSeeder.cs`, `docs/policies/README.md`, `docs/go-live/v1.6.0.md`, their tests
    Go-live step: after the deploy, tell Admins, Webmasters, Managers and Tournament Directors to sign in again to get `Tournaments.ManagePrizeList`.
