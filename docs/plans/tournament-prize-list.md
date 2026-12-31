@@ -121,7 +121,8 @@ A can win the high side cut after missing roll call if A did not get the ball. S
 - The Software money never includes the free entry, which is not 1099 income.
 - The split amount defaults to the entry fee of the latest Tournament of Champions on the website. Staff can change it.
 - In one-bowler events a youth winner's cash follows the place prize's SMART mark.
-- An unused entry is usually lost. Staff may pay it as cash, only on that Tournament of Champions' prize list. The Software does not hold it, so it counts in season winnings, and in 1099 totals unless marked SMART.
+- A paid registration uses the entry, even if the holder never bowls: it counts toward entries and cuts, with no refund. A refund deletes the registration, which leaves the entry unused.
+- An unused entry that is not paid out goes into that Tournament of Champions' prize fund. #318's money breakdown must count it there. Staff may pay it as cash, only on that Tournament of Champions' prize list. The Software does not hold it, so it counts in season winnings, and in 1099 totals unless marked SMART.
 - Tracking entries and using them at registration is #409 (v1.10.0).
 
 ### Permission

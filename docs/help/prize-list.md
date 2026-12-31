@@ -65,7 +65,9 @@ In singles, add that cash to the winner's first place money in the management so
 
 ### Unused entries
 
-Shown only on a Tournament of Champions. An unused entry is usually lost. Tick a bowler to pay it as cash.
+Shown only on a Tournament of Champions. Tick a bowler to pay an unused entry as cash. An entry that is not paid out goes into the Champions prize fund.
+
+A paid sign-up uses the entry, even if the bowler never bowls, so they are not listed. If you refund them and delete the sign-up, they are listed here, and the tournament director decides whether to pay the entry or leave it in the prize fund.
 
 ### SMART
 

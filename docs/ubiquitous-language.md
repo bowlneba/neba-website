@@ -1163,6 +1163,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - High side cut, unused entry and team entry cash count as 1099 earnings unless marked SMART
 - High qualifier money and singles entry cash are already inside the place money, so they are not counted again
 - Balls never count
+- An unused Champions entry that is not paid out goes into that Tournament of Champions' prize fund
 
 **In Code**: `TournamentSidePrize`, `SidePrizeKind`, `BallPrizeReason`; table `financial.tournament_side_prizes`
 

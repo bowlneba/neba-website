@@ -231,12 +231,21 @@ internal sealed class PrizeListReader(
 
         var isChampions = tournament.TournamentType == TournamentType.TournamentOfChampions;
 
-        // Holders of an entry who did not bowl this one.
+        // Holders who did not use their entry. A refund deletes the registration, so a refunded holder is one of them.
         HashSet<BowlerId> unused = [];
         if (isChampions)
         {
             var holders = await titlesReader.LoadWinnersAsync(previousChampionsEnd, tournament.StartDate, cancellationToken);
-            unused = [.. holders.Except(header.Results.Select(r => r.BowlerId))];
+            // A paid registration uses the entry even with no game bowled. Results, scores and finals places count too:
+            // a sync can skip the result of someone who bowled.
+            unused =
+            [
+                .. holders
+                    .Except(header.Results.Select(r => r.BowlerId))
+                    // Everyone with a paid registration or a score.
+                    .Except(field.Bowlers.Keys.Select(ToBowlerId))
+                    .Except(header.FinalistIds)
+            ];
         }
 
         HashSet<BowlerId> tournamentBowlerIds =

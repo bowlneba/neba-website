@@ -268,4 +268,38 @@ public sealed class PrizeListReaderTests(AppDbContextFixture fixture)
         data.HighSideCutTotal.ShouldBe(50m);
         data.SavedAtUtc.ShouldBe(TournamentPrizeListFactory.ValidSavedAtUtc);
     }
+
+    [Fact(DisplayName = "ReadAsync should not count a holder with a paid registration, scores or a finals place as unused")]
+    public async Task ReadAsync_ShouldNotListHoldersWhoUsedTheEntry()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var top = await AddBowlerAsync("Top");
+        var scored = await AddBowlerAsync("Scored");
+        var finalist = await AddBowlerAsync("Finalist");
+        var noShow = await AddBowlerAsync("NoShow");
+        var unpaid = await AddBowlerAsync("Unpaid");
+        var earlier = TournamentFactory.Create(startDate: new(2026, 3, 1), endDate: new(2026, 3, 1), seasonId: _season.Id);
+        _dbContext.Add(earlier);
+        _dbContext.AddRange(
+            HistoricalTournamentChampionFactory.Create(scored, earlier),
+            HistoricalTournamentChampionFactory.Create(finalist, earlier),
+            HistoricalTournamentChampionFactory.Create(noShow, earlier),
+            HistoricalTournamentChampionFactory.Create(unpaid, earlier));
+        await _dbContext.SaveChangesAsync(ct);
+        var tournament = await AddTournamentAsync(
+            [(top, 250, 500m)], TournamentType.TournamentOfChampions, finalists: [finalist]);
+        var squadId = tournament.Squads.Single().Id;
+        _dbContext.AddRange(
+            SquadScoreFactory.Create(squadId, scored.Id, 1, 180),
+            RegistrationFactory.Create(squadId, noShow.Id, legacyId: 1),
+            RegistrationFactory.Create(squadId, unpaid.Id, RegistrationStatus.Reserved, legacyId: 2, hasLane: false));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var data = await ReadAsync(tournament.Id);
+
+        // Assert
+        data.UnusedEntryHolderIds.ShouldBe([unpaid.Id]);
+    }
 }
