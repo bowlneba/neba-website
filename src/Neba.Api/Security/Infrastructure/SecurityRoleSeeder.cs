@@ -46,6 +46,7 @@ internal static class SecurityRoleSeeder
             Permissions.ViewScores,
             Permissions.PrintFinalsReports,
             Permissions.ManagePrizeList,
+            Permissions.ManageLineage,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -116,6 +117,7 @@ internal static class SecurityRoleSeeder
             Permissions.ViewScores,
             Permissions.PrintFinalsReports,
             Permissions.ManagePrizeList,
+            Permissions.ManageLineage,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -173,6 +175,7 @@ internal static class SecurityRoleSeeder
             Permissions.ViewScores,
             Permissions.PrintFinalsReports,
             Permissions.ManagePrizeList,
+            Permissions.ManageLineage,
 
             Permissions.MakeStageOfficial,
             Permissions.ManageFinale,

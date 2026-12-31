@@ -105,6 +105,10 @@ internal sealed class AppDbContext(
     internal DbSet<TournamentPrizeList> TournamentPrizeLists
         => Set<TournamentPrizeList>();
 
+    /// <summary>Each tournament's lineage amounts and official figures.</summary>
+    internal DbSet<TournamentLineage> TournamentLineages
+        => Set<TournamentLineage>();
+
     internal DbSet<BowlerTaxProfile> BowlerTaxProfiles
         => Set<BowlerTaxProfile>();
 
@@ -166,6 +170,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new TournamentArtifactConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentPrizeListConfiguration());
+        modelBuilder.ApplyConfiguration(new TournamentLineageConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentSidePrizeConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
@@ -290,6 +295,9 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<TournamentResultId>()
             .HaveConversion<UlidTypedIdConverter<TournamentResultId>>();
+
+        configurationBuilder.Properties<TournamentLineageId>()
+            .HaveConversion<UlidTypedIdConverter<TournamentLineageId>>();
 
         configurationBuilder.Properties<TournamentPrizeListId>()
             .HaveConversion<UlidTypedIdConverter<TournamentPrizeListId>>();

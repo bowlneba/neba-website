@@ -23,7 +23,9 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             .Include(t => t.Finalists)
             .Include(t => t.Matches).ThenInclude(m => m.Competitors).ThenInclude(c => c.Scores)
             .AsSplitQuery()
-            .Where(t => t.SeasonId == season.Id)
+            // Only a tournament bowled to its end counts, so one still being bowled, or cancelled, adds nothing.
+            .Where(t => t.SeasonId == season.Id
+                && (t.Status == TournamentStatus.Completed || t.Status == TournamentStatus.Truncated))
             .ToListAsync(ct);
 
         var sideCash = await ReadSideCashAsync(tournaments, ct);
@@ -75,14 +77,10 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
 
     private Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
     {
-        // Not a cancelled one, which counts as finished.
-        var finishedIds = tournaments
-            .Where(t => t.Status == TournamentStatus.Completed || t.Status == TournamentStatus.Truncated)
-            .Select(t => t.Id)
-            .ToList();
+        var tournamentIds = tournaments.ConvertAll(t => t.Id);
 
         return db.TournamentPrizeLists.AsNoTracking()
-            .Where(list => finishedIds.Contains(list.TournamentId))
+            .Where(list => tournamentIds.Contains(list.TournamentId))
             .SelectMany(list => list.SidePrizes
                 .Where(prize => prize.CountsAsEarnings)
                 .Select(prize => new SideCashRow(prize.BowlerId, list.TournamentId, prize.Amount!.Value)))
@@ -112,6 +110,7 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
         // Baker: five bowlers share a game, so there is no score for each bowler. The Software's rows stand.
         var scored = tournaments.Where(t => t.TournamentType != TournamentType.Baker).ToList();
         var scoredIds = scored.Select(t => t.Id).ToHashSet();
+        var bakerIds = tournaments.Where(t => t.TournamentType == TournamentType.Baker).Select(t => t.Id).ToHashSet();
         var read = await ReadQualifyingAsync(scored, ct);
 
         stops.AddRange(MissingScores(scored, read));
@@ -120,7 +119,7 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             read.Select(q => (q.BowlerId, q.TournamentId, q.Games)),
             old.Where(q => scoredIds.Contains(q.TournamentId)).Select(q => (q.BowlerId, q.TournamentId, q.Games))));
 
-        return [.. read, .. old.Where(q => !scoredIds.Contains(q.TournamentId))];
+        return [.. read, .. old.Where(q => bakerIds.Contains(q.TournamentId))];
     }
 
     private async Task<List<QualifyingRow>> ReadQualifyingAsync(List<Tournament> tournaments, CancellationToken ct)
@@ -188,9 +187,7 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             // The sync skips a whole tournament that has any round robin row, so the Software's rows are all there is.
             var hasRoundRobin = software.Exists(m => m.IsRoundRobin);
 
-            // Until a tournament is finished the website's copy may lag the Software's, so it is not read or checked.
-            if (tournament.TournamentType.TeamSize == 1 && tournament.IsFinished
-                && tournament.Matches.Count > 0 && !hasRoundRobin)
+            if (tournament.TournamentType.TeamSize == 1 && tournament.Matches.Count > 0 && !hasRoundRobin)
             {
                 var read = FromMatches(tournament).ToList();
                 stops.AddRange(FewerGames(
@@ -201,7 +198,6 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
                 rows.AddRange(read);
             }
             else if (tournament.TournamentType.TeamSize > 1
-                || !tournament.IsFinished
                 || hasRoundRobin
                 || software.Count == 0)
             {

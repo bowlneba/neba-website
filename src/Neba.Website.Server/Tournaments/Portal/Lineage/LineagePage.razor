@@ -1,0 +1,114 @@
+@page "/tournaments/{Id}/portal/lineage"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Tournaments.Lineage
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = TournamentAreas.LineagePolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Lineage - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Lineage" HelpDocName="lineage" />
+
+<DelayedSkeleton IsLoading="@IsLoading" Label="Loading the lineage statement">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_isRefused)
+        {
+            <NebaAlert Severity="NotifySeverity.Warning" Title="No Access" Dismissible="false"
+                       Message="You no longer have access to the lineage statement. Sign in again, or ask an admin." />
+        }
+        else if (_isCancelled)
+        {
+            <p class="mgmt-sheet mgmt-pad">This tournament was cancelled, so it has no lineage statement.</p>
+        }
+        else if (_loadError is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadError" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_lineage is not null)
+        {
+            <p class="ln-state">
+                <span class="ln-badge @(_lineage.IsFinal ? "ln-final" : "ln-estimate")">@(_lineage.IsFinal ? "Final" : "Estimate")</span>
+                <span class="ln-why">@LineageView.Why(_lineage)</span>
+            </p>
+
+            <div class="ln-split">
+                <LineageStatement Lineage="@_lineage" Tournament="@(_tournament!)" />
+
+                <div class="ln-stack">
+                    <section class="mgmt-sheet mgmt-pad" aria-labelledby="ln-amounts">
+                        <h2 id="ln-amounts">Amounts</h2>
+                        <div class="ln-row">
+                            <label>
+                                Lineage rate
+                                <input class="neba-input" type="text" inputmode="decimal" disabled="@IsBusy"
+                                       @bind:get="_rate" @bind:set="@(text => Edit(ref _rate, text))" @bind:event="oninput" />
+                            </label>
+                            <label>
+                                Trophy donation
+                                <input class="neba-input" type="text" inputmode="decimal" disabled="@IsBusy"
+                                       @bind:get="_donation" @bind:set="@(text => Edit(ref _donation, text))" @bind:event="oninput" />
+                            </label>
+                            @if (_lineage.CanTypeFinalsGames)
+                            {
+                                <label>
+                                    Finals games
+                                    <input class="neba-input" type="text" inputmode="numeric" disabled="@IsBusy"
+                                       @bind:get="_finals" @bind:set="@(text => Edit(ref _finals, text))" @bind:event="oninput" />
+                                </label>
+                            }
+                            <button type="button" class="neba-btn neba-btn-secondary"
+                                    disabled="@(!_isDirty || IsBusy)" @onclick="SaveAsync">
+                                @(_isSaving ? "Saving..." : "Save amounts")
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="mgmt-sheet mgmt-pad" aria-label="Print and make official">
+                        <div class="ln-row ln-center">
+                            <label class="ln-check">
+                                <input type="checkbox" @bind="_includeSquads" />
+                                Include games by squad
+                            </label>
+                            @if (_isDirty)
+                            {
+                                <button type="button" class="neba-btn neba-btn-secondary" disabled>@PrintLabel</button>
+                            }
+                            else
+                            {
+                                <a class="neba-btn neba-btn-secondary" target="_blank" rel="noopener"
+                                   href="@LineagePdfEndpoint.Href(_tournament!.Id, _includeSquads)">@PrintLabel</a>
+                            }
+                            <button type="button" class="neba-btn neba-btn-primary" aria-describedby="ln-why"
+                                    disabled="@(OfficialBlocked is not null)" @onclick="StartOfficialAsync">
+                                @(_isMaking ? "Making..." : "Make official")
+                            </button>
+                        </div>
+                        <p class="ln-hint" id="ln-why">@OfficialBlocked</p>
+                    </section>
+
+                    @if (_actionError is not null)
+                    {
+                        <NebaAlert Severity="NotifySeverity.Error" Title="@_actionErrorTitle" Message="@_actionError"
+                                   Dismissible="false" />
+                    }
+
+                    @if (_lineage.Official is { } official)
+                    {
+                        <LineageOfficial TournamentId="@(_tournament!.Id)" Official="@official" Lineage="@_lineage" />
+                    }
+
+                    <LineageSquads Squads="@_lineage.Squads" />
+                </div>
+            </div>
+            <ConfirmActionModal IsOpen="@_isWarning" Title="This statement includes projected games"
+                                Message="@WarningText" ConfirmLabel="Make official anyway" BusyLabel="Making..."
+                                ConfirmButtonClass="neba-btn-primary" IsBusy="@_isMaking"
+                                OnConfirm="@(() => MakeAsync(acceptsProjected: true))"
+                                OnCancel="@(() => _isWarning = false)" />
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<DirtyFormGuard IsDirty="@_isDirty" />

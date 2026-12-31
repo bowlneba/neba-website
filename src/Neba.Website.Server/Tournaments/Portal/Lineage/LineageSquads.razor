@@ -1,0 +1,36 @@
+@using Neba.Api.Contracts.Tournaments.Lineage
+
+<section class="mgmt-sheet mgmt-pad" aria-labelledby="ln-squads">
+    <h2 id="ln-squads">Games by squad</h2>
+    @if (Squads.Count == 0)
+    {
+        <p>This tournament has no squads yet.</p>
+    }
+    else
+    {
+        <table class="neba-table neba-data-table ln-squad-table">
+            <thead>
+                <tr>
+                    <th scope="col">Squad</th><th scope="col">Entries</th><th scope="col">Games</th>
+                    <th scope="col">Games each</th><th scope="col">Not finished</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var squad in Squads)
+                {
+                    <tr @key="squad.SquadId" class="@(squad.Source == "Projected" ? "ln-projected" : null)">
+                        <td>@LineageView.SquadStart(squad.StartsAt)@(squad.Source == "Projected" ? " (projected)" : "")</td>
+                        <td>@squad.Entries</td>
+                        <td>@LineageView.Count(squad.Games)</td>
+                        <td>@LineageView.Count(squad.GamesPerSquad)</td>
+                        <td>@squad.GamesNotFinished</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyCollection<LineageSquadResponse> Squads { get; set; } = [];
+}

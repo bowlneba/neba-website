@@ -308,21 +308,31 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         build.Stops.ShouldHaveSingleItem().ShouldContain("fewer match play games");
     }
 
-    [Fact(DisplayName = "BuildAsync should keep the Software match play of an unfinished tournament the website is short on")]
-    public async Task BuildAsync_ShouldKeepSoftwareMatchPlay_WhenUnfinishedTournamentIsShort()
+    [Theory(DisplayName = "BuildAsync should leave out a tournament that was not completed")]
+    [InlineData(false, false, TestDisplayName = "Still open")]
+    [InlineData(false, true, TestDisplayName = "Still open, Baker")]
+    [InlineData(true, false, TestDisplayName = "Cancelled")]
+    public async Task BuildAsync_ShouldLeaveOut_TournamentNotCompleted(bool isCancelled, bool isBaker)
     {
-        // Arrange
-        var winner = await AddBowlerAsync();
-        var loser = await AddBowlerAsync();
-        var tournament = await AddTournamentAsync([winner, loser], finished: false, arrange: Final(winner, loser));
-        var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 600, games: 3), false);
+        // Arrange - a completed tournament, then one that has scores on the website and rows in the Software.
+        var bowler = await AddBowlerAsync();
+        await AddTournamentAsync([bowler]);
+        var other = await AddTournamentAsync(
+            [bowler], type: isBaker ? TournamentType.Baker : TournamentType.Singles, finished: false,
+            arrange: isCancelled ? t => t.CancelTournament().IsError.ShouldBeFalse() : null);
+        var old = Software(
+            [QualifyingRowFactory.Create(bowler.Id, other.Id, score: 999)],
+            [SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, other.Id, score: 600, games: 3), false)]);
 
         // Act
-        var build = await BuildAsync(
-            Software(matchPlay: [old]));
+        var build = await BuildAsync(old);
 
         // Assert
-        For(build, winner).MatchPlayPinfall.ShouldBe(600);
+        var row = For(build, bowler);
+        row.TotalTournaments.ShouldBe(1);
+        row.TotalGames.ShouldBe(2);
+        row.TotalPinfall.ShouldBe(410);
+        row.MatchPlayGames.ShouldBe(0);
         build.Stops.ShouldBeEmpty();
     }
 
@@ -343,16 +353,14 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "BuildAsync should keep the Software match play where the website has nothing to read")]
-    [InlineData(true, false, true, TestDisplayName = "Team tournament")]
-    [InlineData(false, true, true, TestDisplayName = "Round robin only")]
-    [InlineData(false, false, false, TestDisplayName = "Tournament not finished")]
-    public async Task BuildAsync_ShouldKeepSoftwareMatchPlay_WhenWebsiteRecordsNone(
-        bool isTeam, bool isRoundRobin, bool finished)
+    [InlineData(true, false, TestDisplayName = "Team tournament")]
+    [InlineData(false, true, TestDisplayName = "Round robin only")]
+    public async Task BuildAsync_ShouldKeepSoftwareMatchPlay_WhenWebsiteRecordsNone(bool isTeam, bool isRoundRobin)
     {
         // Arrange
         var bowler = await AddBowlerAsync();
         var tournament = await AddTournamentAsync(
-            [bowler], type: isTeam ? TournamentType.Doubles : TournamentType.Singles, finished: finished);
+            [bowler], type: isTeam ? TournamentType.Doubles : TournamentType.Singles);
         var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, tournament.Id, score: 215), isRoundRobin);
 
         // Act

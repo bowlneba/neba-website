@@ -167,6 +167,26 @@ public sealed class TournamentAreaCatalogTests
         TournamentAreas.PrizeListPolicy.ShouldBe(Permissions.ManagePrizeList.PolicyName);
     }
 
+    [Theory(DisplayName = "Lineage should show to its permission holder, team events included, between Fines and Prize List")]
+    [InlineData(false, TestDisplayName = "Singles")]
+    [InlineData(true, TestDisplayName = "Team")]
+    public void Create_ShouldShowLineageByPermission(bool isTeamEvent)
+    {
+        // Arrange
+        var catalog = TournamentAreaCatalog.Create();
+
+        // Act
+        var visible = catalog.VisibleTo(User(Permissions.ManageLineage), isTeamEvent);
+        var all = catalog.VisibleTo(User([.. Permissions.List])).ToList();
+
+        // Assert
+        visible.ShouldContain(TournamentAreas.Lineage);
+        TournamentAreas.Lineage.Group.ShouldBe(TournamentAreaGroups.Money);
+        all.IndexOf(TournamentAreas.Lineage).ShouldBe(all.IndexOf(TournamentAreas.Fines) + 1);
+        all.IndexOf(TournamentAreas.Lineage).ShouldBe(all.IndexOf(TournamentAreas.PrizeList) - 1);
+        TournamentAreas.LineagePolicy.ShouldBe(Permissions.ManageLineage.PolicyName);
+    }
+
     [Theory(DisplayName = "Reports should come last, show to its permission holder, and not for a team tournament")]
     [InlineData(false, true, TestDisplayName = "Singles")]
     [InlineData(true, false, TestDisplayName = "Team")]

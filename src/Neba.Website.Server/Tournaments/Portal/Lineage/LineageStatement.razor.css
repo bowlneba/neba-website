@@ -1,0 +1,8 @@
+.ln-paper { background: #fff; color: #1f2937; border: 1px solid var(--neba-border); box-shadow: var(--neba-shadow-ambient); padding: 1.6rem 1.75rem; }
+.ln-paper-sub { color: #5b6472; margin: 0 0 1rem; font-size: .85rem; }
+.ln-lines { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ln-lines th, .ln-lines td { padding: .4rem .5rem; border-bottom: 1px solid #d4d4d4; font-weight: 400; }
+.ln-lines th { text-align: left; }
+.ln-lines td { text-align: right; }
+.ln-sum th, .ln-sum td { font-weight: 700; border-bottom: 2px solid #1f2937; }
+.ln-owed th, .ln-owed td { font: 800 1.3rem var(--neba-font-display); border: 0; padding-top: .7rem; }

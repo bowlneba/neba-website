@@ -1,0 +1,31 @@
+@using Neba.Api.Contracts.Tournaments.Lineage
+
+<section class="mgmt-sheet mgmt-pad ln-official" aria-labelledby="ln-official">
+    <h2 id="ln-official">Official statement</h2>
+    <p>
+        Made @LineageView.Made(Official.MadeAtUtc). @LineageView.Count(Official.TotalGames) games,
+        <strong>@LineageView.Money(Official.AmountOwed)</strong> to the center.
+        @if (Official.ArtifactId is { } artifactId)
+        {
+            <a class="neba-link" href="@ArtifactFileEndpoint.Href(TournamentId, artifactId)" target="_blank"
+               rel="noopener">Open PDF</a>
+        }
+    </p>
+    @if (Official.IncludesProjection)
+    {
+        <p class="ln-projected-note">Made while some games were still projected.</p>
+    }
+    @if (Lineage.OfficialDiffers)
+    {
+        <p class="ln-differs" role="status">
+            The figures are now @LineageView.Count(Lineage.TotalGames) games and
+            @LineageView.Money(Lineage.AmountOwed). Make it official again to replace the saved copy.
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public OfficialLineageResponse Official { get; set; } = default!;
+    [Parameter, EditorRequired] public LineageResponse Lineage { get; set; } = default!;
+}

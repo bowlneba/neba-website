@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231010808_AddTournamentPrizeList";
+    public override string LastMigrationId => "20261231190117_AddTournamentLineage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3791,6 +3791,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentLineage", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<decimal?>("LineageRate")
+                    .HasPrecision(4, 2)
+                    .HasColumnType("numeric(4,2)")
+                    .HasColumnName("lineage_rate");
+
+                b.Property<string>("TournamentId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("tournament_id")
+                    .IsFixedLength();
+
+                b.Property<decimal?>("TrophyDonation")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("trophy_donation");
+
+                b.Property<int?>("TypedFinalsGames")
+                    .HasColumnType("integer")
+                    .HasColumnName("typed_finals_games");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tournament_lineages");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tournament_lineages_domain_id");
+
+                b.HasIndex("TournamentId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_lineages_tournament_id");
+
+                b.ToTable("tournament_lineages", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournament_lineages_lineage_rate", "lineage_rate > 0");
+
+                        t.HasCheckConstraint("ck_tournament_lineages_trophy_donation", "trophy_donation >= 0");
+
+                        t.HasCheckConstraint("ck_tournament_lineages_typed_finals_games", "typed_finals_games >= 0");
+                    });
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>
             {
                 b.Property<int>("tournament_id")
@@ -5284,6 +5341,82 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_tournament_finalists_tournaments_tournament_id");
 
                 b.Navigation("Bowler");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentLineage", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                    .WithMany()
+                    .HasForeignKey("TournamentId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_lineages_tournaments_tournament_id");
+
+                b.OwnsOne("Neba.Api.Features.Tournaments.Domain.LineageFigures", "Official", b1 =>
+                    {
+                        b1.Property<int>("TournamentLineagedb_id")
+                            .HasColumnType("integer")
+                            .HasColumnName("id");
+
+                        b1.Property<string>("ArtifactId")
+                            .HasMaxLength(26)
+                            .HasColumnType("character(26)")
+                            .HasColumnName("official_artifact_id")
+                            .IsFixedLength();
+
+                        b1.Property<int>("Entries")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_entries");
+
+                        b1.Property<int>("FinalsGames")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_finals_games");
+
+                        b1.Property<int>("GamesNotFinished")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_games_not_finished");
+
+                        b1.Property<int?>("GamesPerSquad")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_games_per_squad");
+
+                        b1.Property<bool>("IncludesProjection")
+                            .HasColumnType("boolean")
+                            .HasColumnName("official_includes_projection");
+
+                        b1.Property<DateTimeOffset>("MadeAtUtc")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("official_made_at_utc");
+
+                        b1.Property<int>("QualifyingGames")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_qualifying_games");
+
+                        b1.Property<decimal>("Rate")
+                            .HasPrecision(4, 2)
+                            .HasColumnType("numeric(4,2)")
+                            .HasColumnName("official_rate");
+
+                        b1.Property<int>("TotalGames")
+                            .HasColumnType("integer")
+                            .HasColumnName("official_total_games");
+
+                        b1.Property<decimal?>("TrophyDonation")
+                            .HasPrecision(6, 2)
+                            .HasColumnType("numeric(6,2)")
+                            .HasColumnName("official_trophy_donation");
+
+                        b1.HasKey("TournamentLineagedb_id");
+
+                        b1.ToTable("tournament_lineages", "app");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TournamentLineagedb_id")
+                            .HasConstraintName("fk_tournament_lineages_tournament_lineages_id");
+                    });
+
+                b.Navigation("Official");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>

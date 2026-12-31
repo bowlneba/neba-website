@@ -26,6 +26,7 @@ import { handleArtifactsRequest, mockArtifactTournament } from './mock-artifacts
 import { handleFinesRequest, mockFineTournament } from './mock-fines';
 import { handleReportsRequest, mockReportTournament } from './mock-reports';
 import { handlePrizeListRequest, mockPrizeListTournament } from './mock-prize-list';
+import { handleLineageRequest, mockLineageTournament } from './mock-lineage';
 import { handleTaxPayRequest } from './mock-tax-pay';
 export * from './mock-tax-pay';
 export * from './mock-tin-matching';
@@ -3516,7 +3517,7 @@ function resolveTournamentDetailRoute(pathname: string): object | null {
   if (tournamentId === MOCK_TOURNAMENT_ID) return MOCK_TOURNAMENT_DETAIL;
   const fineTournament =
     mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId) ?? mockReportTournament(tournamentId)
-    ?? mockPrizeListTournament(tournamentId);
+    ?? mockPrizeListTournament(tournamentId) ?? mockLineageTournament(tournamentId);
   if (fineTournament) return { ...MOCK_TOURNAMENT_DETAIL, ...fineTournament, sponsors: [], winners: [] };
   if (EXTRA_TOURNAMENT_DETAILS.has(tournamentId)) return EXTRA_TOURNAMENT_DETAILS.get(tournamentId) ?? null;
   const created = createdTournaments.get(tournamentId);
@@ -3779,6 +3780,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledPrizeList) return;
+
+  const handledLineage = await handleLineageRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+  });
+  if (handledLineage) return;
 
   // Before the filing and reporting mocks: the latter also matches /tax-years/{year}/...
   const handledPay = await handleTaxPayRequest(req, res, requestUrl, {

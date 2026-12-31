@@ -26,6 +26,7 @@ using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Contracts.Stats;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.Lineage;
 using Neba.Api.Contracts.Tournaments.PrizeList;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Contracts.Tournaments.TournamentReports;
@@ -208,6 +209,15 @@ internal static class ApiServicesConfiguration
                 // Circuit breaker sampling duration must be at least double the attempt timeout.
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
                 // A save or a make that timed out may still be running.
+                DisableUnsafeRetries(options);
+            });
+            services.RegisterApiEndpoint<ILineageApi>(resilience: options =>
+            {
+                // Making it official builds and uploads a PDF, and may wait on another save.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(70);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
                 DisableUnsafeRetries(options);
             });
             services.RegisterApiEndpoint<IBowlersApi>(resilience: DisableUnsafeRetries);

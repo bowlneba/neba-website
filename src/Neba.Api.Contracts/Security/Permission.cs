@@ -483,6 +483,12 @@ public sealed class Permissions
     public static readonly Permissions ManagePrizeList = new("Tournaments.ManagePrizeList", "Manage Prize List");
 
     /// <summary>
+    /// Permission to see and make a tournament's lineage statement. Held by Admin, Webmaster, Manager and Tournament
+    /// Director.
+    /// </summary>
+    public static readonly Permissions ManageLineage = new("Tournaments.ManageLineage", "Manage Lineage");
+
+    /// <summary>
     /// Permissions that let a caller look an address up.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =
