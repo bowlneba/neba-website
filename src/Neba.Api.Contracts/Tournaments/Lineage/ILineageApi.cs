@@ -13,4 +13,14 @@ public interface ILineageApi
     [Put("/tournaments/{tournamentId}/lineage")]
     Task<IApiResponse> SetLineageAmountsAsync(
         string tournamentId, [Body] SetLineageAmountsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the figures and the PDF as the official statement.</summary>
+    [Put("/tournaments/{tournamentId}/lineage/official")]
+    Task<IApiResponse> MakeLineageOfficialAsync(
+        string tournamentId, [Body] MakeLineageOfficialRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Prints the live figures; stores nothing.</summary>
+    [Get("/tournaments/{tournamentId}/lineage/pdf")]
+    Task<IApiResponse<HttpContent>> PrintLineageAsync(
+        string tournamentId, [Query] bool? includeSquads = null, CancellationToken cancellationToken = default);
 }

@@ -2442,7 +2442,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
   reader and document tests. Shared by every use case.
 - [x] **7. Add the lineage read and amounts endpoints.** `GetLineage`, `SetLineageAmounts`, `LineageResultSender`,
   contracts and `ILineageApi` (those two methods), `LineageResponseFactory`, tests.
-- [ ] **8. Add the lineage print and official endpoints.** `LineageWriter`, `PrintLineage`, `MakeLineageOfficial`,
+- [x] **8. Add the lineage print and official endpoints.** `LineageWriter`, `PrintLineage`, `MakeLineageOfficial`,
   the other two Refit methods, DI, tests. Saving a file is its own review.
 - [ ] **9. Mock the lineage routes.** `tests/e2e/mock-api/mock-api-server.ts`. Before the page calls them.
 - [ ] **10. Show the lineage page.** (Leave `HelpDocName` off the header until commit 14.) Area, catalog, client registration, `LineageView` (reading parts), the page with
