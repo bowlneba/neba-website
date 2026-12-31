@@ -9,7 +9,7 @@ Records a tournament's side prizes and prints the list of every prize paid, from
 
 You need `Tournaments.ManagePrizeList`. Admins, webmasters, managers and tournament directors have it. Opening the finished files from this page also needs `Tournaments.ViewArtifacts`. See [`docs/policies/README.md`](../policies/README.md).
 
-The tournament must be completed and its results must have arrived from the management software. If they have not, send them again from the management software with **Sync Tournament Results**.
+The tournament must be completed (or cut short) and its results must have arrived from the management software. If they have not, send them again from the management software with **Sync Tournament Results**.
 
 ## Where each figure comes from
 
@@ -47,13 +47,21 @@ One prize across all side cuts. The page suggests the best score among side cut 
 
 Singles events give one to the first bowler out of the money and one by raffle. Draw the raffle yourself and choose the winner here. A tie for first out goes to the higher game. Click **Add a ball** for any other. Click **Remove** to drop a row; a row with no bowler stops the save.
 
-The website has no record of roll call. If a finalist missed it, check the first out ball and the high side cut.
+The website has no record of roll call, so check the first out ball if a side cut finalist missed it:
+
+| How the absent bowler made the finals | Who takes their spot | Who gets the first out ball |
+| --- | --- | --- |
+| Squad cut or at large | The first at large bowler out | The absent bowler |
+| Side cut, and that side cut has a next bowler | The next bowler in the side cut | The first at large bowler out |
+| Side cut, with no one left in it | The first at large bowler out | The bowler right behind them |
+
+An absent side cut bowler who did not get the ball can still win the high side cut. Check that section too.
 
 ### Tournament of Champions entry
 
 Shown on tournaments that earn a title. Each winner gets an entry to the next Tournament of Champions. A winner who already holds one is ticked **Paid as cash instead of an entry**; change the amount if needed.
 
-In singles, add that cash to the winner's first place money in the management software. The list shows it on its own line. In team events, the website is the only record of the cash.
+In singles, add that cash to the winner's first place money in the management software, then send the results again with **Sync Tournament Results**. The list shows the cash on its own line and takes it off the place money, so check the winner's money under **Place prizes** before you make the list. In team events, the website is the only record of the cash.
 
 ### Unused entries
 
@@ -61,7 +69,7 @@ Shown only on a Tournament of Champions. An unused entry is usually lost. Tick a
 
 ### SMART
 
-A tick shows beside each cash prize of a bowler under 18 on the tournament's last day, already ticked. SMART money is not 1099 earnings. See [Earnings](1099-earnings.md#scholarship-smart-money).
+A tick shows beside each cash prize of a bowler under 18 on the tournament's last day, already ticked. High qualifier money, and singles entry cash, follow the bowler's tick under **Place prizes**. SMART money is not 1099 earnings. See [Earnings](1099-earnings.md#scholarship-smart-money).
 
 ![The place prizes, with a SMART tick](images/prize-list/places.png)
 
@@ -77,7 +85,7 @@ Each partner gets the high qualifier amount. Nothing is suggested.
 ## Save, then make the list
 
 1. Click **Save**. This keeps what you entered.
-2. Click **Make prize list**. This prints both files from what is saved and keeps them with the tournament.
+2. Click **Make prize list**. This makes both files from what is saved and keeps them with the tournament.
 
 ![The two copies after they are made](images/prize-list/copies.png)
 
@@ -94,6 +102,9 @@ Delete any old 2026 printout that staff uploaded by hand: open **Artifacts**, th
 | "This tournament was cancelled, so no prizes can be entered." | Nothing to enter |
 | "Enter an amount above 0, up to $9,999.99, with at most 2 decimals." | Fix the amount |
 | "... is no longer in this tournament's records. Take them off." | A sync removed the bowler. Remove their prize, then save |
+| "... is recorded with less than $75." | The bowler's money in the management software does not include the high qualifier amount. Fix it there, then sync the results |
+| "Choose the bowler for this ball, or remove it." | Pick a bowler, or click **Remove** |
+| "... already has a ball for this reason." | Change the reason or the bowler |
 | **Make prize list** is off, "Save before making the list." | Click **Save** |
 | "Someone else is saving or making this list. Try again." | Wait a moment |
 | "Not saved. Try again." | Your entries are still on the page. Click **Save** again |

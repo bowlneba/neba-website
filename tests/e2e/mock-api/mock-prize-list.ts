@@ -58,11 +58,12 @@ function listFor(id: string): object | null {
     highSideCutTotal: state?.highSideCutTotal,
     defaultTitleEntryCash: 100,
     sidePrizes: state?.sidePrizes ?? [],
-    suggestions: closed || doubles ? [] : [
+    suggestions: closed ? [] : doubles ? [prize('TitleEntryCash', 5, { amount: 100 })] : [
       prize('TitleEntryCash', 1, { amount: 100 }),
       prize('HighQualifier', 2, { amount: 75 }),
       prize('Ball', 5, { ballReason: 'FirstOut' }),
       prize('HighSideCut', 6),
+      prize('HighSideCut', 7, { isScholarship: true }),
     ],
     sideCutCandidates: doubles ? [] : [
       { bowlerId: bowlerId(6), total: 1042, sideCutName: 'Senior' },

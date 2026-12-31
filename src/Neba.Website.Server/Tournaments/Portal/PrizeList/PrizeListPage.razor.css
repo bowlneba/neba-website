@@ -7,6 +7,7 @@
 .pl ::deep fieldset > * { clear: both; }
 
 .pl ::deep .pl-hint { color: var(--neba-text-muted); font-size: 0.84375rem; }
+.pl ::deep fieldset > p.pl-hint { margin: 0.5rem 0; }
 .pl ::deep .pl-line { display: flex; flex-wrap: wrap; gap: 0.625rem 1rem; align-items: flex-end; padding: 0.625rem 0; border-top: 1px solid var(--neba-border); }
 .pl ::deep .pl-line:first-of-type { border-top: 0; }
 .pl ::deep .pl-field { display: grid; gap: 0.1875rem; font-size: 0.84375rem; font-weight: 600; }
@@ -33,7 +34,7 @@
 .pl-actions { display: flex; flex-wrap: wrap; gap: 0.625rem 0.875rem; align-items: center; padding: 0.875rem 0; border-top: 2px solid var(--neba-blue-700); }
 .pl-actions .pl-hint { color: var(--neba-text-muted); font-size: 0.84375rem; }
 .pl ::deep .pl-copies { margin: 0; padding: 0; list-style: none; }
-.pl ::deep .pl-copies li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--neba-border); }
+.pl ::deep .pl-copies li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--neba-border); }
 
 .dark .pl ::deep .pl-warn { color: var(--neba-gold); }
 .dark .pl ::deep .pl-link { color: var(--neba-blue-300); }
