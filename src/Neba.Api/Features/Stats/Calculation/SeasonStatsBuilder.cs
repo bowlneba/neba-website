@@ -26,7 +26,8 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             .Where(t => t.SeasonId == season.Id)
             .ToListAsync(ct);
 
-        var websiteBowlers = await ReadParticipantsAsync(tournaments, ct);
+        var sideCash = await ReadSideCashAsync(tournaments, ct);
+        var websiteBowlers = await ReadParticipantsAsync(tournaments, sideCash, ct);
         var old = await software.ReadAsync(season, websiteBowlers, ct);
         var stops = new List<string>();
 
@@ -41,19 +42,21 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
         var participants = qualifying.Select(q => q.BowlerId)
             .Concat(matchPlay.Select(m => m.BowlerId))
             .Concat(results.Select(r => r.BowlerId))
+            .Concat(sideCash.Select(c => c.BowlerId))
             .Distinct()
             .ToList();
         var bowlers = await ReadBowlersAsync(participants, ct);
         var memberships = await ReadMembershipsAsync(participants, ct);
 
         var computed = BowlerSeasonStatsCalculator.Compute(season.EndDate, new SeasonStatsInput(
-            seasonTournaments, qualifying, matchPlay, results, bowlers, memberships, old.Credits, old.CupResults));
+            seasonTournaments, qualifying, matchPlay, results, bowlers, memberships, old.Credits, old.CupResults, sideCash));
 
         return new SeasonStatsBuild(computed, stops, old.UnmappedBowlers);
     }
 
     // Everyone the website can count, so the Software's details are read for each of them.
-    private async Task<List<BowlerId>> ReadParticipantsAsync(List<Tournament> tournaments, CancellationToken ct)
+    private async Task<List<BowlerId>> ReadParticipantsAsync(
+        List<Tournament> tournaments, List<SideCashRow> sideCash, CancellationToken ct)
     {
         var squadIds = tournaments.SelectMany(t => t.Squads).Select(s => s.Id).ToList();
         var scored = await db.SquadScores.AsNoTracking()
@@ -65,7 +68,21 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
         return [.. tournaments.SelectMany(t => t.Results).Select(r => r.BowlerId)
             .Concat(tournaments.SelectMany(t => t.Finalists).Select(f => f.BowlerId))
             .Concat(scored)
+            // An unused entry holder may have no other row in the season.
+            .Concat(sideCash.Select(c => c.BowlerId))
             .Distinct()];
+    }
+
+    private Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
+    {
+        var finishedIds = tournaments.Where(t => t.IsFinished).Select(t => t.Id).ToList();
+
+        return db.TournamentPrizeLists.AsNoTracking()
+            .Where(list => finishedIds.Contains(list.TournamentId))
+            .SelectMany(list => list.SidePrizes
+                .Where(prize => prize.CountsAsEarnings)
+                .Select(prize => new SideCashRow(prize.BowlerId, list.TournamentId, prize.Amount!.Value)))
+            .ToListAsync(ct);
     }
 
     private async Task<List<BowlerFacts>> ReadBowlersAsync(List<BowlerId> ids, CancellationToken ct)

@@ -42,6 +42,7 @@ internal static class BowlerSeasonStatsCalculator
         var memberships = input.Memberships;
         var credits = input.Credits;
         var cupResults = input.CupResults;
+        var sideCash = input.SideCash;
 
         var eligibleSeasonTournaments = seasonTournaments.Where(t => t.StatsEligible).ToList();
         var eligibleTournamentIds = eligibleSeasonTournaments.Select(t => t.Id).ToHashSet();
@@ -66,12 +67,14 @@ internal static class BowlerSeasonStatsCalculator
         var bowlerIds = qualifyingStats.Select(q => q.BowlerId)
             .Concat(matchPlayStats.Select(m => m.BowlerId))
             .Concat(results.Select(r => r.BowlerId))
+            .Concat(sideCash.Select(c => c.BowlerId))
             .Distinct()
             .ToList();
 
         var qualifyingByBowlerId = qualifyingStats.GroupBy(q => q.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
         var matchPlayByBowlerId = matchPlayStats.GroupBy(m => m.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
         var resultsByBowlerId = results.GroupBy(r => r.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
+        var sideCashByBowlerId = sideCash.GroupBy(c => c.BowlerId).ToDictionary(g => g.Key, g => g.Sum(c => c.Amount));
         var bowlerById = bowlers.ToDictionary(b => b.BowlerId);
         var membershipsByBowlerId = memberships.GroupBy(m => m.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
         var creditsByBowlerId = credits.GroupBy(c => c.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
@@ -158,7 +161,8 @@ internal static class BowlerSeasonStatsCalculator
             var youthOfTheYearPoints = awardPoints.YouthOfTheYearPoints;
             var isYouth = awardPoints.YouthOfTheYearPoints > 0;
 
-            var tournamentWinnings = bowlerResults.Sum(r => r.PrizeMoney);
+            // Side cash adds to winnings only: no cash, finals or tournament count.
+            var tournamentWinnings = bowlerResults.Sum(r => r.PrizeMoney) + sideCashByBowlerId.GetValueOrDefault(bowlerId);
             var cupEarnings = cupResultsByBowlerId.GetValueOrDefault(bowlerId, [])
                 .Where(c => c.CupEnd.Year == seasonEndDate.Year)
                 .Sum(c => c.Payout);

@@ -203,4 +203,38 @@ public sealed class TournamentPrizeListTests
         // Assert
         result.IsError.ShouldBe(refused);
     }
+
+    [Theory(DisplayName = "ReplaceSidePrizes should raise SidePrizeCashChanged only when counted cash changes")]
+    [InlineData("HighSideCut", true, TestDisplayName = "Counted cash added")]
+    [InlineData("HighQualifier", false, TestDisplayName = "Cash a result holds")]
+    [InlineData("Ball", false, TestDisplayName = "No money")]
+    public void ReplaceSidePrizes_ShouldRaiseEvent_WhenCountedCashChanges(string kind, bool raises)
+    {
+        // Arrange
+        var list = TournamentPrizeListFactory.Create();
+        var definition = SidePrizeDefinitionFactory.Create(SidePrizeKind.FromName(kind), bowlerId: Alex);
+
+        // Act
+        var result = list.ReplaceSidePrizes([definition], 50m, SidePrizeFactsFactory.Create(bowlerIds: Both), Now);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        list.DomainEvents.OfType<SidePrizeCashChanged>().Any().ShouldBe(raises);
+    }
+
+    [Fact(DisplayName = "Saving the same side cash again should raise nothing")]
+    public void ReplaceSidePrizes_ShouldNotRaise_WhenUnchanged()
+    {
+        // Arrange
+        var list = TournamentPrizeListFactory.CreateSaved(
+            [SidePrizeDefinitionFactory.HighSideCut(Alex)], highSideCutTotal: 50m);
+        list.ClearDomainEvents();
+
+        // Act
+        list.ReplaceSidePrizes(
+            [SidePrizeDefinitionFactory.HighSideCut(Alex)], 50m, SidePrizeFactsFactory.Create(bowlerIds: Both), Now);
+
+        // Assert
+        list.DomainEvents.ShouldBeEmpty();
+    }
 }

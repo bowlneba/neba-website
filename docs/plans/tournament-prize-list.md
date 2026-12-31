@@ -4333,7 +4333,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
    One migration for the new tables and artifact columns.
    Files: Both new configurations, `TournamentArtifactConfiguration.cs`, the `TournamentArtifact` changes, `AppDbContext.cs`, `AuditingConfiguration.cs`, migration `AddTournamentPrizeList`, database and migration tests, `docs/go-live/v1.6.0.md`
    Go-live steps: the migration, and after the deploy check that each completed 2026 tournament has results recorded (`app.tournaments.results_recorded_at_utc`); sync the results of any that does not, or its prize page stays closed.
-7. [ ] **Count side prize cash in season winnings**
+7. [x] **Count side prize cash in season winnings**
    The season figures must be ready before anything can save a side prize. The aggregate starts raising `SidePrizeCashChanged` here.
    Files: `SidePrizeCashChanged`, the raise in `TournamentPrizeList`, `RegenerateOnSidePrizeCashChanged`, the season winnings changes, tests
 8. [ ] **Count side prize cash in 1099 earnings**

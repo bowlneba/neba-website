@@ -80,6 +80,8 @@ public sealed class TournamentPrizeList : AggregateRoot
             next.Add(created.Value);
         }
 
+        var before = WinningsCash();
+
         // Rows that stay keep their id, so change history reads as an edit and no unique key is reused.
         _sidePrizes.RemoveAll(old => !definitions.Any(d => Same(old, d)));
         foreach (var (definition, created) in definitions.Zip(next))
@@ -98,11 +100,22 @@ public sealed class TournamentPrizeList : AggregateRoot
         SavedAtUtc = now;
         HighSideCutTotal = winners > 0 ? highSideCutTotal : null;
 
+        if (!before.SequenceEqual(WinningsCash()))
+        {
+            AddDomainEvent(new SidePrizeCashChanged { TournamentId = TournamentId });
+        }
+
         return Result.Success;
     }
 
     private static bool Same(TournamentSidePrize prize, SidePrizeDefinition d)
         => prize.BowlerId == d.BowlerId && prize.Kind == d.Kind && prize.BallReason == d.BallReason;
+
+    private List<(string Bowler, int Kind, decimal Amount)> WinningsCash()
+        => [.. _sidePrizes
+            .Where(p => p.CountsAsEarnings)
+            .Select(p => (p.BowlerId.ToString(), p.Kind.Value, p.Amount ?? 0m))
+            .Order()];
 
     private static ErrorOr<Success> Check(IReadOnlyCollection<SidePrizeDefinition> definitions, SidePrizeFacts facts)
     {

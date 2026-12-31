@@ -132,6 +132,30 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
     private static SeasonStatsResult For(SeasonStatsBuild build, Bowler bowler)
         => build.Results.Single(r => r.BowlerId == bowler.Id);
 
+    [Fact(DisplayName = "BuildAsync should count side cash in winnings, scholarship included")]
+    public async Task BuildAsync_ShouldCountSideCash()
+    {
+        // Arrange
+        var bowler = await AddBowlerAsync(dateOfBirth: new DateOnly(2012, 1, 1));
+        var tournament = await AddTournamentAsync([bowler]);
+        var list = TournamentPrizeListFactory.Create(tournament.Id);
+        list.ReplaceSidePrizes(
+            [SidePrizeDefinitionFactory.HighSideCut(bowler.Id, isScholarship: true)],
+            50m,
+            SidePrizeFactsFactory.Create(
+                bowlerIds: new HashSet<BowlerId> { bowler.Id },
+                datesOfBirth: new Dictionary<BowlerId, DateOnly?> { [bowler.Id] = bowler.DateOfBirth }),
+            TournamentPrizeListFactory.ValidSavedAtUtc).IsError.ShouldBeFalse();
+        await _dbContext.AddAsync(list, TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var build = await BuildAsync(Software());
+
+        // Assert
+        For(build, bowler).TournamentWinnings.ShouldBe(150m);
+    }
+
     [Fact(DisplayName = "BuildAsync should read tournaments from the website, linked to the Software or not")]
     public async Task BuildAsync_ShouldReadWebsiteTournaments_LinkedOrNot()
     {
