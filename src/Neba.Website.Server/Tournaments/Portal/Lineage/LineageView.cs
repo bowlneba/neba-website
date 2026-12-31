@@ -60,7 +60,8 @@ internal static class LineageView
         }
         else if (projected > 0)
         {
-            parts.Add("squad".ToQuantity(projected) + " without all scores");
+            // Teams means Baker, which has no scores: its squad is projected only until it starts.
+            parts.Add("squad".ToQuantity(projected) + (lineage.Teams is null ? " without all scores" : " not started"));
         }
 
         if (lineage.FinalsSource == "Projected")

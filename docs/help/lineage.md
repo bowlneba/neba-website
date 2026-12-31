@@ -23,8 +23,8 @@ The badge at the top says **Estimate** while any figure is still projected or un
 | --- | --- |
 | Entries | Each bowler who paid or has scores, once for each squad |
 | Qualifying games per squad | The tournament's games per squad |
-| Less games not finished | Games a bowler entered for but has no score for, once the squad has scores |
-| Qualifying games | The scores. A squad counts every entry and shows **(projected)** until at least one bowler has all their games. A Baker squad has no scores to wait for: it counts once it has started |
+| Less games not finished | Games a bowler entered for but has no score for, once at least one bowler in the squad has all their games |
+| Qualifying games | The scores. A squad counts every entry and shows **(projected)** until at least one bowler has all their games. A Baker squad has no scores to wait for: its games come from the paid entries, and show **(projected)** until it starts |
 | Finals games | The match play scores. Before the finals are done, the number of finalists gives the games. The Masters has no projection |
 | Lineage rate, trophy donation | You |
 
@@ -32,13 +32,13 @@ The badge at the top says **Estimate** while any figure is still projected or un
 
 **Baker.** A game is one team on one lane, so games come from the paid entries: 5 bowlers to a team, rounded up in each squad.
 
-**Cut short.** Finals count only the games bowled. A squad with no scores counts 0, as long as another squad has scores. A squad that stopped before anyone finished all its games still counts every game it entered for, so check that figure.
+**Cut short.** Finals count only the games bowled. A squad with no scores counts 0, as long as another squad has scores. A squad that stopped before anyone finished all its games still counts every game it entered for, so check that figure. A cut-short Baker tournament counts every squad, bowled or not, so check it too.
 
 ## Set the amounts
 
 1. Enter the **Lineage rate**: the price of one game for one bowler.
 2. Check the **Trophy donation**. It starts at $50. Empty the box if the center gives none.
-3. A **Finals games** box shows when the website does not have the full finals scores, such as for team events. Enter the number from the score sheets.
+3. A **Finals games** box shows when the website cannot work out the finals games, such as for some team events, or when the tournament is over and the finals scores are not all in. Enter the number from the score sheets, and only after the finals are bowled. A typed number counts as in: the statement can turn **Final**, and **Make official** then gives no warning.
 4. Click **Save amounts**.
 
 ![The amounts, with the print and official buttons](images/lineage/amounts.png)
@@ -58,6 +58,8 @@ The official statement is the record of what the center is paid.
 3. If the statement is an estimate, a warning says so. Click **Make official anyway** only if the center is to be paid this amount now.
 
 ![The warning for an estimate](images/lineage/warning.png)
+
+The saved PDF is never marked **Estimate**, even when some games are projected.
 
 The page then shows **Official statement**, with the date, games, amount and **Open PDF**. The PDF is kept with the tournament's [artifacts](tournament-artifacts.md) for staff only.
 

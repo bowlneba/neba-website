@@ -27,6 +27,20 @@ public sealed class LineageViewTests
         why.ShouldBe(expected);
     }
 
+    [Fact(DisplayName = "Why should say a Baker squad has not started")]
+    public void Why_ShouldSayNotStarted_WhenBaker()
+    {
+        // Arrange
+        var lineage = LineageResponseFactory.Create(
+            isFinal: false, teams: 20, squads: [LineageResponseFactory.Squad(source: "Projected")]);
+
+        // Act
+        var why = LineageView.Why(lineage);
+
+        // Assert
+        why.ShouldBe("1 squad not started.");
+    }
+
     [Fact(DisplayName = "Why should say a tournament has no squads")]
     public void Why_ShouldSayNoSquads_WhenNoneExist()
     {
