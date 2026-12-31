@@ -80,7 +80,7 @@ internal sealed class LineageReader(AppDbContext appDbContext, FinalsCutReader c
             .SelectMany(t => t.Finalists)
             .CountAsync(cancellationToken);
 
-        var bowled = matches.Sum(m => m.Competitors.Sum(c => c.Games));
+        var bowled = matches.SelectMany(m => m.Competitors).Sum(c => c.Games);
 
         Ulid? Winner(MatchBracketSide? side, int round) => matches
             .Where(m => m.BracketSide == side && m.Round == round)
