@@ -2447,7 +2447,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **9. Mock the lineage routes.** `tests/e2e/mock-api/mock-api-server.ts`. Before the page calls them.
 - [x] **10. Show the lineage page.** (Leave `HelpDocName` off the header until commit 14.) Area, catalog, client registration, `LineageView` (reading parts), the page with
   amounts, `LineageStatement`, `LineageSquads`, styles, bUnit and catalog tests.
-- [ ] **11. Print and make the lineage statement official.** `LineagePdfEndpoint`, `Program.cs`, buttons and warning,
+- [x] **11. Print and make the lineage statement official.** `LineagePdfEndpoint`, `Program.cs`, buttons and warning,
   `LineageOfficial`, their tests.
 - [ ] **12. Test the lineage page end to end.** `tests/e2e/PortalLineage.spec.ts`.
 - [ ] **13. Load the 2026 lineage figures.** `data-migration/v1.6.0- Lineage 2026.linq`, `docs/go-live/v1.6.0.md`.

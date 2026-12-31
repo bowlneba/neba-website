@@ -24,6 +24,7 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
     private string _rate = string.Empty;
     private string _donation = string.Empty;
     private string _finals = string.Empty;
+    private bool _includeSquads;
     private string? _loadError;
     private string? _actionError;
     private string _actionErrorTitle = string.Empty;
@@ -31,6 +32,8 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
     private bool _isCancelled;
     private bool _isDirty;
     private bool _isSaving;
+    private bool _isMaking;
+    private bool _isWarning;
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
 
@@ -45,6 +48,21 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
     public string Id { get; set; } = string.Empty;
 
     private bool IsLoading => _lineage is null && _loadError is null && !_isRefused && !_isCancelled;
+
+    private bool IsBusy => _isSaving || _isMaking;
+
+    private string PrintLabel => _lineage is { IsFinal: true } ? "Print" : "Print estimate";
+
+    private string? OfficialBlocked => true switch
+    {
+        _ when IsBusy => "Working...",
+        _ when _isDirty => "Save the amounts before you print or make it official.",
+        _ => LineageView.Blocked(_lineage!)
+    };
+
+    private string WarningText
+        => LineageView.Why(_lineage!) + " The center may be paid this amount. If the games change, you will need "
+            + "to make it official again.";
 
     // Blazor can reuse the page for another tournament. The load cancels the one before it.
     /// <inheritdoc />
@@ -67,7 +85,8 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
         var token = _work.Token;
 
         (_tournament, _lineage, _loadError, _actionError) = (null, null, null, null);
-        (_isRefused, _isCancelled, _isDirty, _isSaving) = (false, false, false, false);
+        (_isRefused, _isCancelled, _isDirty, _isSaving, _isMaking, _isWarning) =
+            (false, false, false, false, false, false);
 
         if (previous is not null)
         {
@@ -183,6 +202,60 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
         }
 
         _isSaving = false;
+    }
+
+    private Task StartOfficialAsync()
+    {
+        if (_lineage!.IsFinal)
+        {
+            return MakeAsync(acceptsProjected: false);
+        }
+
+        _isWarning = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task MakeAsync(bool acceptsProjected)
+    {
+        var id = Id;
+        var request = new MakeLineageOfficialRequest
+        {
+            TournamentId = id,
+            IncludeSquads = _includeSquads,
+            AcceptsProjected = acceptsProjected
+        };
+
+        _actionError = null;
+        _isMaking = true;
+        var made = await Executor.ExecuteAsync(Api, "MakeLineageOfficial",
+            ct => LineageApi.MakeLineageOfficialAsync(id, request, ct), CancellationToken.None);
+
+        if (_isDisposed || id != Id)
+        {
+            return;
+        }
+
+        _isWarning = false;
+
+        if (made.IsError)
+        {
+            ShowActionError("Not Made Official", made.FirstError, "The statement could not be made. Try again.");
+
+            // The data may have changed since the page was read.
+            if (!_isRefused && made.FirstError.Type == ErrorType.Conflict)
+            {
+                await ReadAsync(_work!.Token);
+                _isWarning = !acceptsProjected && _lineage is { IsFinal: false };
+            }
+        }
+        else
+        {
+            Toasts.Show("Statement Made Official", "The PDF is saved with the tournament's artifacts.",
+                NotifySeverity.Success);
+            await ReadAsync(_work!.Token);
+        }
+
+        _isMaking = false;
     }
 
     private static bool IsRefusal(Error error)

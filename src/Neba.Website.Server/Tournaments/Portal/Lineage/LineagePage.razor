@@ -59,10 +59,33 @@
                                 </label>
                             }
                             <button type="button" class="neba-btn neba-btn-secondary"
-                                    disabled="@(!_isDirty || _isSaving)" @onclick="SaveAsync">
+                                    disabled="@(!_isDirty || IsBusy)" @onclick="SaveAsync">
                                 @(_isSaving ? "Saving..." : "Save amounts")
                             </button>
                         </div>
+                    </section>
+
+                    <section class="mgmt-sheet mgmt-pad" aria-label="Print and make official">
+                        <div class="ln-row ln-center">
+                            <label class="ln-check">
+                                <input type="checkbox" @bind="_includeSquads" />
+                                Include games by squad
+                            </label>
+                            @if (_isDirty)
+                            {
+                                <button type="button" class="neba-btn neba-btn-secondary" disabled>@PrintLabel</button>
+                            }
+                            else
+                            {
+                                <a class="neba-btn neba-btn-secondary" target="_blank" rel="noopener"
+                                   href="@LineagePdfEndpoint.Href(_tournament!.Id, _includeSquads)">@PrintLabel</a>
+                            }
+                            <button type="button" class="neba-btn neba-btn-primary" aria-describedby="ln-why"
+                                    disabled="@(OfficialBlocked is not null)" @onclick="StartOfficialAsync">
+                                @(_isMaking ? "Making..." : "Make official")
+                            </button>
+                        </div>
+                        <p class="ln-hint" id="ln-why">@OfficialBlocked</p>
                     </section>
 
                     @if (_actionError is not null)
@@ -71,9 +94,19 @@
                                    Dismissible="false" />
                     }
 
+                    @if (_lineage.Official is { } official)
+                    {
+                        <LineageOfficial TournamentId="@(_tournament!.Id)" Official="@official" Lineage="@_lineage" />
+                    }
+
                     <LineageSquads Squads="@_lineage.Squads" />
                 </div>
             </div>
+            <ConfirmActionModal IsOpen="@_isWarning" Title="This statement includes projected games"
+                                Message="@WarningText" ConfirmLabel="Make official anyway" BusyLabel="Making..."
+                                ConfirmButtonClass="neba-btn-primary" IsBusy="@_isMaking"
+                                OnConfirm="@(() => MakeAsync(acceptsProjected: true))"
+                                OnCancel="@(() => _isWarning = false)" />
         }
     </ChildContent>
 </DelayedSkeleton>

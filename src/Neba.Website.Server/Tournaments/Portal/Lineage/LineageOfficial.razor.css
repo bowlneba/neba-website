@@ -1,0 +1,3 @@
+.ln-official { border-left: 4px solid var(--neba-blue-700); }
+.ln-differs { background: var(--neba-gold-light); color: var(--neba-on-gold); border-radius: var(--neba-radius); padding: .5rem .75rem; margin: .6rem 0 0; }
+.ln-official h2 { font: 700 1.05rem/1.3 var(--neba-font-display); margin: 0 0 .6rem; }

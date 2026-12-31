@@ -262,4 +262,117 @@ public sealed class LineagePageTests : IDisposable
         // Assert
         cut.Find(".ln-badge").TextContent.ShouldBe("Final");
     }
+
+    private static AngleSharp.Dom.IElement? Named(IRenderedComponent<LineagePage> cut, string selector, string text)
+        => cut.FindAll(selector).SingleOrDefault(element => element.TextContent.Trim() == text);
+
+    private static AngleSharp.Dom.IElement Official(IRenderedComponent<LineagePage> cut)
+        => Named(cut, "button", "Make official")!;
+
+    private List<MakeLineageOfficialRequest> CaptureMakes()
+    {
+        var sent = new List<MakeLineageOfficialRequest>();
+        _api.Setup(api => api.MakeLineageOfficialAsync(Id, It.IsAny<MakeLineageOfficialRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, MakeLineageOfficialRequest request, CancellationToken _) => sent.Add(request))
+            .Returns(Task.FromResult(_responses.Accepted()));
+
+        return sent;
+    }
+
+    private static LineageResponse Estimate()
+        => LineageResponseFactory.Create(
+            isFinal: false, finalsSource: "Projected", finalistCount: 32,
+            squads: [LineageResponseFactory.Squad(source: "Projected")]);
+
+    [Fact(DisplayName = "A final statement should be made official at once, with the squad choice")]
+    public void Official_ShouldSendAtOnce_WhenFinal()
+    {
+        // Arrange
+        var sent = CaptureMakes();
+        var cut = Render();
+        cut.Find("input[type=checkbox]").Change(true);
+
+        // Act
+        Official(cut).Click();
+
+        // Assert
+        var request = sent.ShouldHaveSingleItem();
+        request.AcceptsProjected.ShouldBeFalse();
+        request.IncludeSquads.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "An estimate should warn first, and send that projected games are accepted")]
+    public void Official_ShouldWarnFirst_WhenEstimate()
+    {
+        // Arrange
+        Answer(Estimate());
+        var sent = CaptureMakes();
+        var cut = Render();
+        Official(cut).Click();
+        sent.ShouldBeEmpty();
+        cut.Markup.ShouldContain("This statement includes projected games");
+
+        // Act
+        Named(cut, "button", "Make official anyway")!.Click();
+
+        // Assert
+        sent.ShouldHaveSingleItem().AcceptsProjected.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A conflict for games that became projected should read again and warn")]
+    public async Task Official_ShouldReloadAndWarn_WhenConflict()
+    {
+        // Arrange
+        var conflict = await _responses.ProblemWriteAsync(HttpStatusCode.Conflict, "The games changed.");
+        _api.Setup(api => api.MakeLineageOfficialAsync(Id, It.IsAny<MakeLineageOfficialRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(conflict));
+        var cut = Render();
+        Answer(Estimate());
+
+        // Act
+        await Official(cut).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("The games changed.");
+        cut.Find(".ln-badge").TextContent.ShouldBe("Estimate");
+        Named(cut, "button", "Make official anyway").ShouldNotBeNull();
+    }
+
+    [Theory(DisplayName = "Make official should be off with its reason")]
+    [InlineData(false, true, true, "Set and save the lineage rate first.", TestDisplayName = "No rate")]
+    [InlineData(true, false, true, "The tournament has no number of games per squad.", TestDisplayName = "No games per squad")]
+    [InlineData(true, true, false, "Enter and save the finals games first.", TestDisplayName = "No finals games")]
+    public void Official_ShouldBeOff_WhenSomethingIsMissing(bool hasRate, bool hasQualifying, bool hasFinals, string reason)
+    {
+        // Arrange
+        Answer(LineageResponseFactory.Create(
+            lineageRate: hasRate ? 3.50m : null,
+            qualifyingGames: hasQualifying ? 498 : null,
+            finalsGames: hasFinals ? 62 : null,
+            isFinal: false));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        Official(cut).HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("#ln-why").TextContent.ShouldBe(reason);
+    }
+
+    [Fact(DisplayName = "Unsaved amounts should turn off print and make official")]
+    public void Edit_ShouldTurnOffPrintAndOfficial()
+    {
+        // Arrange
+        var cut = Render();
+        Named(cut, "a", "Print")!.GetAttribute("href")!.ShouldEndWith("/lineage/print?includeSquads=false");
+
+        // Act
+        Type(cut, 0, "4");
+
+        // Assert
+        Named(cut, "a", "Print").ShouldBeNull();
+        Named(cut, "button", "Print")!.HasAttribute("disabled").ShouldBeTrue();
+        Official(cut).HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("#ln-why").TextContent.ShouldBe("Save the amounts before you print or make it official.");
+    }
 }

@@ -3,6 +3,7 @@ using System.Globalization;
 using Humanizer;
 
 using Neba.Api.Contracts.Tournaments.Lineage;
+using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Tournaments.Portal.Lineage;
 
@@ -39,6 +40,9 @@ internal static class LineageView
 
     public static string SquadStart(DateTimeOffset starts) => starts.ToString("ddd h:mm tt", Culture);
 
+    public static string Made(DateTimeOffset madeAtUtc)
+        => EasternTime.From(madeAtUtc).ToString("MMM d, yyyy 'at' h:mm tt", Culture);
+
     // "1 squad not bowled, finals not decided."
     public static string Why(LineageResponse lineage)
     {
@@ -71,4 +75,13 @@ internal static class LineageView
     // "Finals games (projected, 32 finalists)" while the games come from the finalist count.
     public static string FinalsLabel(int? finalists)
         => finalists is { } count ? $"Finals games (projected, {"finalist".ToQuantity(count)})" : "Finals games";
+
+    // Why Make official is off; null when it is not.
+    public static string? Blocked(LineageResponse lineage) => lineage switch
+    {
+        { LineageRate: null } => "Set and save the lineage rate first.",
+        { QualifyingGames: null } => "The tournament has no number of games per squad.",
+        { FinalsGames: null } => "Enter and save the finals games first.",
+        _ => null
+    };
 }
