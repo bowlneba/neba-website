@@ -7,9 +7,13 @@ import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 export const MOCK_LINEAGE_TOURNAMENT_ID = '01JX0000000000000000031600';
 
 const writableId = (index: number) => `01JX000000000000000003161${index}`;
-const WRITABLE_IDS = new Set(E2E_PROJECT_NAMES.map((_, index) => writableId(index)));
+// Its own, because a /__mock/fail override is keyed by path and would break the saving test beside it.
+const failingId = (index: number) => `01JX000000000000000003163${index}`;
+const WRITABLE_IDS = new Set(E2E_PROJECT_NAMES.flatMap((_, index) => [writableId(index), failingId(index)]));
 
 export const mockWritableLineageTournament = (projectName: string) => writableId(e2eProjectIndex(projectName));
+
+export const mockFailingLineageTournament = (projectName: string) => failingId(e2eProjectIndex(projectName));
 
 const squad = (n: number, startsAt: string, entries: number, notFinished: number, source = 'Bowled') => ({
   squadId: `01JX000000000000000003162${n}`, startsAt, entries, gamesPerSquad: 5, gamesNotFinished: notFinished,
