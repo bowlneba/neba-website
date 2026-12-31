@@ -70,6 +70,16 @@ test('saves, makes the list, and marks it out of date after a change', async ({ 
   await expect(make(page)).toBeDisabled();
 });
 
+test('stops a save while a ball has no bowler', async ({ page }) => {
+  await open(page, PAGE);
+
+  await save(page).click();
+
+  await expect(group(page, 'Bowling balls')).toContainText('Choose the bowler for this ball, or remove it.');
+  await expect(page.getByText('The prize list was saved.')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Not saved yet.' })).toBeVisible();
+});
+
 test('keeps the input and says so when a save fails', async ({ page }) => {
   const id = mockFailingPrizeListTournament('save', test.info().project.name);
   const api = `/tournaments/${id}/prize-list`;

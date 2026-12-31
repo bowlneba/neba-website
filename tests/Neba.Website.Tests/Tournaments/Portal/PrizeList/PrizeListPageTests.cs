@@ -128,6 +128,38 @@ public sealed class PrizeListPageTests : IDisposable
         Legends(cut).ShouldBe(["High qualifier", "Bowling balls", "Tournament of Champions entry", "Place prizes"]);
     }
 
+    [Fact(DisplayName = "An unused entry paid as cash should start at the entry fee and be saved with its SMART mark")]
+    public async Task Save_ShouldSendUnusedEntryCash_WhenTicked()
+    {
+        // Arrange
+        var holder = PrizeBowlerResponseFactory.Create(
+            bowlerId: "01JSTX1234567890ABCDEFGH2K", name: "Jo Bennett", mayTakeScholarship: true);
+        Answer(PrizeListResponseFactory.Create(
+            savedAtUtc: PrizeListResponseFactory.ValidSavedAtUtc, unusedEntryHolders: [holder]));
+        SavePrizeListRequest? sent = null;
+        _api.Setup(api => api.SavePrizeListAsync(Id, It.IsAny<SavePrizeListRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, SavePrizeListRequest request, CancellationToken _) => sent = request)
+            .Returns(() => Task.FromResult<IApiResponse>(_responses.Accepted()));
+        var cut = Render();
+        var id = "#pl-unused-" + holder.BowlerId;
+        cut.FindAll(id).ShouldBeEmpty();
+
+        // Act
+        await cut.FindAll("label.pl-tick")
+            .Single(label => label.TextContent.Contains("Paid as cash", StringComparison.Ordinal))
+            .QuerySelector("input")!.ChangeAsync(new ChangeEventArgs { Value = true });
+        var amount = cut.Find(id).GetAttribute("value");
+        await Button(cut, "Save").ClickAsync();
+
+        // Assert
+        amount.ShouldBe("150");
+        var prize = sent.ShouldNotBeNull().PrizeList.SidePrizes
+            .Single(p => p.Kind == SidePrizeKind.UnusedEntry.Value);
+        prize.BowlerId.ShouldBe(holder.BowlerId);
+        prize.Amount.ShouldBe(150m);
+        prize.IsScholarship.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "A load that fails should say so and offer to try again")]
     public void Render_ShouldOfferRetry_WhenLoadFails()
     {
