@@ -144,6 +144,7 @@ test.describe('Earnings', () => {
     const sources = await controlled(page, first);
     await expect(sources).toContainText(MOCK_TAX_TOP_EARNER_TOURNAMENT);
     await expect(sources).toContainText(mockTaxSeriesName(MOCK_TAX_CURRENT_YEAR));
+    await expect(sources).toContainText('high side cut');
 
     const second = bowler(page, MOCK_TAX_SECOND_EARNER);
     await second.focus();

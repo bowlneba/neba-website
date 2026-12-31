@@ -25,6 +25,9 @@
 .pl ::deep .pl-table th, .pl ::deep .pl-table td { padding: 0.5rem 0.625rem 0.5rem 0; border-bottom: 1px solid var(--neba-border); text-align: left; vertical-align: top; }
 .pl ::deep .pl-table th { color: var(--neba-text-muted); font-size: 0.8125rem; }
 .pl ::deep .pl-table small { display: block; color: var(--neba-text-muted); }
+.pl ::deep .pl-table .pl-tick { display: flex; }
+/* "Winner" is wider than neba-data-table's default first column on a phone. */
+.pl ::deep .pl-cuts { --neba-data-table-first-col: 4rem; }
 .pl ::deep .pl-table tr.pl-on { background: rgb(62 79 217 / 0.09); }
 
 .pl-actions { display: flex; flex-wrap: wrap; gap: 0.625rem 0.875rem; align-items: center; padding: 0.875rem 0; border-top: 2px solid var(--neba-blue-700); }

@@ -230,7 +230,10 @@ function bowlerSources(year: number, id: string): object | null {
       ? [{ seriesId: seriesId(year), seriesName: mockTaxSeriesName(year), payoutDate: `${year}-11-15`,
           position: 1 + (found.index % 6), amount: found.seriesPayouts }]
       : [],
-    sidePrizeEarnings: [],
+    sidePrizeEarnings: found?.index === 0
+      ? [{ tournamentId: tournamentId(year, 0), tournamentName: TOURNAMENTS[0][0], endDate: `${year}-${TOURNAMENTS[0][1]}`,
+          kind: 'HighSideCut', amount: 50, isScholarship: false }]
+      : [],
   };
 }
 

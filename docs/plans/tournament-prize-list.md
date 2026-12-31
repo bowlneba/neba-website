@@ -4354,7 +4354,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 13. [x] **Show side prizes on the earnings page**
    So a 1099 total can be traced to its parts.
    Files: `Management/TaxReporting/Earnings/BowlerEarningsSources.razor` and its tests
-14. [ ] **Add prize list browser tests**
+14. [x] **Add prize list browser tests**
    Real browser and HTTP behaviour: saving, leaving unsaved, phone width.
    Files: `tests/e2e/mock-api/mock-prize-list.ts`, `mock-api-server.ts`, `PortalPrizeList.spec.ts`, `TaxEarnings.spec.ts`
 15. [ ] **Add prize list help and terms**
