@@ -27,11 +27,9 @@ internal sealed class PrintLineageQueryHandler(
         }
 
         // Printing stores nothing.
-        var sheet = LineageSheetBuilder.Build(
-            await headingReader.ReadAsync(query.TournamentId, cancellationToken), read.Value.Games,
-            saved?.LineageRate, saved is null ? TournamentLineage.DefaultTrophyDonation : saved.TrophyDonation,
-            query.IncludeSquads, isEstimate: !read.Value.Games.IsFinal,
-            TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance));
+        var sheet = LineageSheetBuilder.ForPrint(
+            await headingReader.ReadAsync(query.TournamentId, cancellationToken), read.Value.Games, saved,
+            query.IncludeSquads, TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance));
 
         return new LineageFileDto(
             LineageDocument.Generate(sheet), $"lineage-{read.Value.StartDate:yyyy-MM-dd}.pdf");

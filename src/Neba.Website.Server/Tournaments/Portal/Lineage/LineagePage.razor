@@ -42,20 +42,20 @@
                         <div class="ln-row">
                             <label>
                                 Lineage rate
-                                <input class="neba-input" type="text" inputmode="decimal" value="@_rate"
-                                       @oninput="@(e => Edit(ref _rate, e))" />
+                                <input class="neba-input" type="text" inputmode="decimal" disabled="@IsBusy"
+                                       @bind:get="_rate" @bind:set="@(text => Edit(ref _rate, text))" @bind:event="oninput" />
                             </label>
                             <label>
                                 Trophy donation
-                                <input class="neba-input" type="text" inputmode="decimal" value="@_donation"
-                                       @oninput="@(e => Edit(ref _donation, e))" />
+                                <input class="neba-input" type="text" inputmode="decimal" disabled="@IsBusy"
+                                       @bind:get="_donation" @bind:set="@(text => Edit(ref _donation, text))" @bind:event="oninput" />
                             </label>
                             @if (_lineage.CanTypeFinalsGames)
                             {
                                 <label>
                                     Finals games
-                                    <input class="neba-input" type="text" inputmode="numeric" value="@_finals"
-                                           @oninput="@(e => Edit(ref _finals, e))" />
+                                    <input class="neba-input" type="text" inputmode="numeric" disabled="@IsBusy"
+                                       @bind:get="_finals" @bind:set="@(text => Edit(ref _finals, text))" @bind:event="oninput" />
                                 </label>
                             }
                             <button type="button" class="neba-btn neba-btn-secondary"

@@ -123,6 +123,12 @@ void Main()
             : row.Entries is null ? facts.BakerTeams
             : (int)Math.Ceiling(entries.Value / 5m);
         var qualifying = total - finals.Value;
+        if (qualifying < 0)
+        {
+            Problem($"Finals games ({finals}) are more than the total ({total}). Check Lineage, Rate or FinalsGames.");
+            continue;
+        }
+
         var notFinished = (units * perSquad.Value) - qualifying;
         var math = $"{units} x {perSquad} - {qualifying} qualifying ({total} total - {finals} finals) = {notFinished}";
 

@@ -144,9 +144,9 @@ public sealed partial class LineagePage : ComponentBase, IDisposable
         _finals = _lineage.TypedFinalsGames?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
-    private void Edit(ref string field, ChangeEventArgs args)
+    private void Edit(ref string field, string? text)
     {
-        field = args.Value?.ToString() ?? string.Empty;
+        field = text ?? string.Empty;
         _isDirty = true;
         _actionError = null;
     }

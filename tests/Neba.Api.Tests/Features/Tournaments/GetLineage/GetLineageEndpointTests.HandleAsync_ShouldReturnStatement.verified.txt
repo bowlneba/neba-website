@@ -1,7 +1,9 @@
 ﻿{
   LineageRate: 3.50,
   TrophyDonation: 50.0,
+  TypedFinalsGames: 48,
   Entries: 100,
+  Teams: 20,
   GamesPerSquad: 5,
   GamesNotFinished: 2,
   QualifyingGames: 498,
@@ -27,13 +29,14 @@
   Official: {
     Entries: 100,
     GamesPerSquad: 5,
-    QualifyingGames: 500,
+    GamesNotFinished: 2,
+    QualifyingGames: 498,
     FinalsGames: 62,
-    TotalGames: 562,
+    TotalGames: 560,
     Rate: 3.50,
     TrophyDonation: 50.0,
-    Lineage: 1967.00,
-    AmountOwed: 1917.00,
+    Lineage: 1960.00,
+    AmountOwed: 1910.00,
     IncludesProjection: false,
     MadeAtUtc: DateTimeOffset_2,
     ArtifactId: 01JZ8K3M4N5P6Q7R8S9T0V1W4A

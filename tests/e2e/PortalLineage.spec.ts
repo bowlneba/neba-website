@@ -69,6 +69,18 @@ test('saves the rate, then makes the estimate official through the warning', asy
   await expect(official.getByRole('link', { name: 'Open PDF' })).toBeVisible();
 });
 
+test('refuses an amount that is not a plain number', async ({ page }) => {
+  const id = mockFailingLineageTournament(test.info().project.name);
+  await page.request.post(`${MOCK_API}/__mock/lineage/reset?id=${id}`);
+  await open(page, pageFor(id));
+
+  await rate(page).fill('3,50');
+  await save(page).click();
+
+  await expect(page.getByRole('alert')).toContainText('Enter numbers only.');
+  await expect(rate(page)).toHaveValue('3,50');
+});
+
 test('keeps the input and says so when a save fails', async ({ page }) => {
   const id = mockFailingLineageTournament(test.info().project.name);
   const api = `/tournaments/${id}/lineage`;

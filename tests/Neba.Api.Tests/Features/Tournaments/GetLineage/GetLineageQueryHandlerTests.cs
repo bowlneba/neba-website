@@ -163,13 +163,14 @@ public sealed class GetLineageQueryHandlerTests(AppDbContextFixture fixture)
     {
         // Arrange
         var tournament = await AddTournamentAsync();
-        await AddLineageAsync(tournament, Figures(), saveFile: false);
+        await AddLineageAsync(tournament, Figures(qualifying: 9), saveFile: false);
 
         // Act
         var result = await HandleAsync(tournament.Id);
 
         // Assert
         result.Value.Official!.ArtifactId.ShouldBeNull();
+        result.Value.OfficialDiffers.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Loaded figures, which have no file, should never differ")]

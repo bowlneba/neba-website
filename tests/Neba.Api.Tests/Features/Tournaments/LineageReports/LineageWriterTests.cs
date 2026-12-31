@@ -34,6 +34,7 @@ public sealed class LineageWriterTests(AppDbContextFixture fixture)
         SeasonFactory.Create(startDate: new DateOnly(2026, 1, 1), endDate: new DateOnly(2026, 12, 31));
     private readonly FusionCache _cache = new(new FusionCacheOptions());
     private readonly List<string> _uploaded = [];
+    private readonly List<string> _deleted = [];
     private readonly List<DeleteStoredFilesJob> _jobs = [];
 
     public async ValueTask InitializeAsync()
@@ -93,6 +94,11 @@ public sealed class LineageWriterTests(AppDbContextFixture fixture)
             .Callback<string, string, Stream, string, IDictionary<string, string>, CancellationToken>(
                 (_, path, _, _, _, _) => _uploaded.Add(path))
             .Returns(Task.CompletedTask);
+
+        storage
+            .Setup(s => s.DeleteAsync(TournamentArtifactFiles.Container, It.IsAny<string>(), CancellationToken.None))
+            .Callback<string, string, CancellationToken>((_, path, _) => _deleted.Add(path))
+            .ReturnsAsync(true);
 
         var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         scheduler
@@ -255,5 +261,44 @@ public sealed class LineageWriterTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.Code.ShouldBe(TournamentErrors.TournamentNotFound(id).Code);
+    }
+
+    [Fact(DisplayName = "A failed save should delete the file just uploaded")]
+    public async Task MakeAsync_ShouldDeleteUpload_WhenSaveFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await AddTournamentAsync();
+        await _dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE app.tournament_lineages ADD CONSTRAINT test_refuse CHECK (official_total_games IS NULL)", ct);
+
+        try
+        {
+            // Act
+            await Should.ThrowAsync<DbUpdateException>(() => MakeAsync(tournament.Id));
+
+            // Assert
+            _deleted.ShouldHaveSingleItem().ShouldBe(_uploaded.ShouldHaveSingleItem());
+        }
+        finally
+        {
+            await _dbContext.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE app.tournament_lineages DROP CONSTRAINT test_refuse", ct);
+        }
+    }
+
+    [Fact(DisplayName = "Making it official should clear the tournament's cached pages")]
+    public async Task MakeAsync_ShouldClearTournamentCache()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await AddTournamentAsync();
+        await _cache.SetAsync("cached", "old", tags: [$"neba:tournaments:{tournament.Id}"], token: ct);
+
+        // Act
+        (await MakeAsync(tournament.Id)).IsError.ShouldBeFalse();
+
+        // Assert
+        (await _cache.TryGetAsync<string>("cached", token: ct)).HasValue.ShouldBeFalse();
     }
 }

@@ -27,17 +27,17 @@ internal sealed class GetLineageQueryHandler(AppDbContext appDbContext, LineageR
         var official = saved?.Official;
         var donationNow = saved is null ? TournamentLineage.DefaultTrophyDonation : saved.TrophyDonation;
 
-        // Loaded figures have no file and are never compared. The amount covers a changed rate or donation.
-        var differs = official?.ArtifactId is not null
-            && (games.TotalGames != official.TotalGames
-                || Owed(games.TotalGames, saved!.LineageRate, donationNow) != official.AmountOwed);
-
         // Staff may have deleted the saved PDF; then there is no file to open.
         if (official?.ArtifactId is { } artifactId
             && !await appDbContext.TournamentArtifacts.AnyAsync(a => a.Id == artifactId, cancellationToken))
         {
             official = official with { ArtifactId = null };
         }
+
+        // Loaded figures and a deleted PDF are never compared: there is no file to replace. The amount covers a changed rate or donation.
+        var differs = official?.ArtifactId is not null
+            && (games.TotalGames != official.TotalGames
+                || Owed(games.TotalGames, saved!.LineageRate, donationNow) != official.AmountOwed);
 
         return new LineageDto
         {

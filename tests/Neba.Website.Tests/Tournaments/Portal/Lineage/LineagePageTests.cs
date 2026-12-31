@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.Lineage;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
@@ -374,5 +375,86 @@ public sealed class LineagePageTests : IDisposable
         Named(cut, "button", "Print")!.HasAttribute("disabled").ShouldBeTrue();
         Official(cut).HasAttribute("disabled").ShouldBeTrue();
         cut.Find("#ln-why").TextContent.ShouldBe("Save the amounts before you print or make it official.");
+    }
+
+    [Fact(DisplayName = "Typed finals games should be dropped once the website can work them out")]
+    public void Save_ShouldDropTypedFinals_WhenTypingIsNotAllowed()
+    {
+        // Arrange
+        Answer(LineageResponseFactory.Create(typedFinalsGames: 40, canTypeFinalsGames: false));
+        var sent = CaptureSaves();
+        var cut = Render();
+        Type(cut, 0, "4");
+
+        // Act
+        Save(cut).Click();
+
+        // Assert
+        sent.ShouldHaveSingleItem().Amounts.TypedFinalsGames.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "The amount boxes should be off while a save runs")]
+    public void Save_ShouldTurnOffBoxes_WhileSaving()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _api.Setup(api => api.SetLineageAmountsAsync(Id, It.IsAny<SetLineageAmountsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+        var cut = Render();
+        Type(cut, 0, "4");
+
+        // Act
+        Save(cut).Click();
+
+        // Assert
+        cut.FindAll("input.neba-input").ShouldAllBe(box => box.HasAttribute("disabled"));
+        pending.SetResult(_responses.Accepted());
+        cut.WaitForAssertion(() => cut.FindAll("input.neba-input[disabled]").ShouldBeEmpty());
+    }
+
+    [Fact(DisplayName = "A refused save should say access was lost")]
+    public void Save_ShouldSayRefused_WhenForbidden()
+    {
+        // Arrange
+        _api.Setup(api => api.SetLineageAmountsAsync(Id, It.IsAny<SetLineageAmountsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(_responses.FailedWrite(HttpStatusCode.Forbidden)));
+        var cut = Render();
+        Type(cut, 0, "4");
+
+        // Act
+        Save(cut).Click();
+
+        // Assert
+        cut.Markup.ShouldContain("You no longer have access to the lineage statement.");
+    }
+
+    [Fact(DisplayName = "A failed make should say so and not read again")]
+    public void Official_ShouldShowError_WhenItFails()
+    {
+        // Arrange
+        _api.Setup(api => api.MakeLineageOfficialAsync(Id, It.IsAny<MakeLineageOfficialRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(_responses.FailedWrite(HttpStatusCode.InternalServerError)));
+        var cut = Render();
+
+        // Act
+        Official(cut).Click();
+
+        // Assert
+        cut.Markup.ShouldContain("The statement could not be made. Try again.");
+        _api.Verify(api => api.GetLineageAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact(DisplayName = "A tournament that cannot load should say so")]
+    public void Render_ShouldSayUnable_WhenTournamentFails()
+    {
+        // Arrange
+        _tournaments.Setup(api => api.GetTournamentAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(_responses.Failed<TournamentDetailResponse>(HttpStatusCode.InternalServerError)));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
     }
 }

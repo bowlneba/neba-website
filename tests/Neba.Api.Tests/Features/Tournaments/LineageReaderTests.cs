@@ -162,6 +162,7 @@ public sealed class LineageReaderTests(AppDbContextFixture fixture)
         // Assert
         games.FinalistCount.ShouldBe(4);
         games.FinalsGames.ShouldBe(6);
+        games.FinalsSource.ShouldBe(LineageSource.Projected);
     }
 
     [Fact(DisplayName = "The cut rules should give the finalist count before match play")]
@@ -279,5 +280,44 @@ public sealed class LineageReaderTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.Code.ShouldBe(TournamentErrors.TournamentNotFound(id).Code);
+    }
+
+    [Fact(DisplayName = "A decided final missing a score should let staff type the finals games")]
+    public async Task ReadAsync_ShouldAllowTyping_WhenScoresAreMissing()
+    {
+        // Arrange
+        var tournament = NewTournament();
+        var (first, second) = (NewBowler(), NewBowler());
+        Seed(tournament, first, second);
+        Play(tournament, null, 2, 1, (first, true, false, 1), (second, false, false, 0));
+
+        // Act
+        var games = await ReadGamesAsync(tournament);
+
+        // Assert
+        games.FinalsSource.ShouldNotBe(LineageSource.Bowled);
+        games.CanTypeFinalsGames.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "There should be no finalist count for a team event, an empty field or a partial bracket")]
+    [InlineData("Doubles", false, TestDisplayName = "Team event with no bracket")]
+    [InlineData("Singles", false, TestDisplayName = "Cut cannot be worked out with no entries")]
+    [InlineData("Singles", true, TestDisplayName = "Bracket larger than the finalist list")]
+    public async Task ReadAsync_ShouldGiveNoFinalistCount(string type, bool partialBracket)
+    {
+        // Arrange
+        var tournament = NewTournament(TournamentType.FromName(type));
+        if (partialBracket)
+        {
+            var (first, second) = (NewBowler(), NewBowler());
+            Seed(tournament, first, second);
+            Play(tournament, null, 4, 1, (first, true, false, 1), (second, false, false, 1));
+        }
+
+        // Act
+        var games = await ReadGamesAsync(tournament);
+
+        // Assert
+        games.FinalistCount.ShouldBeNull();
     }
 }

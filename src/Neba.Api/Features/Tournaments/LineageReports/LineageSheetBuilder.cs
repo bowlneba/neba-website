@@ -1,3 +1,4 @@
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.Lineage;
 
 namespace Neba.Api.Features.Tournaments.LineageReports;
@@ -5,6 +6,15 @@ namespace Neba.Api.Features.Tournaments.LineageReports;
 /// <summary>Builds the printed statement, for both the estimate and the official copy.</summary>
 internal static class LineageSheetBuilder
 {
+    /// <summary>The live figures: the saved amounts, marked an estimate while any game is projected.</summary>
+    public static LineageSheet ForPrint(
+        TournamentReportHeading heading, LineageGames games, TournamentLineage? saved, bool includeSquads,
+        DateTimeOffset printedAt)
+        => Build(
+            heading, games, saved?.LineageRate,
+            saved is null ? TournamentLineage.DefaultTrophyDonation : saved.TrophyDonation,
+            includeSquads, isEstimate: !games.IsFinal, printedAt);
+
     public static LineageSheet Build(
         TournamentReportHeading heading, LineageGames games, decimal? rate, decimal? donation,
         bool includeSquads, bool isEstimate, DateTimeOffset printedAt)

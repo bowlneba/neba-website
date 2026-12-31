@@ -38,8 +38,10 @@ public sealed class GetLineageEndpointTests
     {
         // Arrange
         var official = LineageFiguresFactory.Create(
-            artifactId: new TournamentArtifactId(LineageResponseFactory.ValidArtifactId));
-        var endpoint = CreateEndpoint(LineageDtoFactory.Create(official: official, officialDiffers: true));
+            gamesNotFinished: 2, artifactId: new TournamentArtifactId(LineageResponseFactory.ValidArtifactId));
+        var endpoint = CreateEndpoint(LineageDtoFactory.Create(
+            typedFinalsGames: 48, games: LineageGamesFactory.Create(squads: [LineageGamesFactory.Squad(teams: 20)]),
+            official: official, officialDiffers: true));
 
         // Act
         await endpoint.HandleAsync(Request(), TestContext.Current.CancellationToken);

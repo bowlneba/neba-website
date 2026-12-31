@@ -14,12 +14,14 @@ public sealed class TournamentLineageTests
     private static LineageGames Games(
         int? squadGames = 100, int? finals = 14, LineageSource squadSource = LineageSource.Bowled,
         LineageSource finalsSource = LineageSource.Bowled)
-        => new(
+        => LineageGamesFactory.Create(
+            squads:
             [
-                new LineageSquadGames(
-                    SquadId.New(), Now, Entries: 20, GamesPerSquad: 5, GamesNotFinished: 0, squadGames, squadSource)
+                LineageGamesFactory.Squad(
+                    squadId: SquadId.New(), startsAtUtc: Now, entries: 20, gamesNotFinished: 0, games: squadGames,
+                    source: squadSource)
             ],
-            finals, finalsSource, CanTypeFinalsGames: false, FinalistCount: null);
+            finalsGames: finals, finalsSource: finalsSource, finalistCount: null);
 
     [Fact(DisplayName = "Create should give a $50 donation and no rate")]
     public void Create_ShouldDefaultDonation()

@@ -5,6 +5,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.Lineage;
 using Neba.Api.Features.Tournaments.LineageReports;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
 
 using QuestPDF.Fluent;
 
@@ -19,16 +20,14 @@ public sealed class LineageDocumentTests
     private static readonly TournamentReportHeading Heading = new(
         "Sample Open Singles", "Sample Lanes", new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 18), null);
 
-    private static readonly LineageGames Games = new(
+    private static readonly LineageGames Games = LineageGamesFactory.Create(
+        squads:
         [
-            new LineageSquadGames(
-                SquadId.New(), new DateTimeOffset(2026, 10, 17, 14, 0, 0, TimeSpan.Zero), Entries: 100,
-                GamesPerSquad: 5, GamesNotFinished: 2, Games: 498, LineageSource.Bowled),
-            new LineageSquadGames(
-                SquadId.New(), new DateTimeOffset(2026, 10, 18, 14, 0, 0, TimeSpan.Zero), Entries: 10,
-                GamesPerSquad: 5, GamesNotFinished: 0, Games: 50, LineageSource.Projected)
-        ],
-        FinalsGames: 62, LineageSource.Projected, CanTypeFinalsGames: false, FinalistCount: 32);
+            LineageGamesFactory.Squad(),
+            LineageGamesFactory.Squad(
+                squadId: SquadId.New(), startsAtUtc: new DateTimeOffset(2026, 10, 18, 14, 0, 0, TimeSpan.Zero),
+                entries: 10, gamesNotFinished: 0, games: 50, source: LineageSource.Projected)
+        ]);
 
     private static LineageSheet Sheet(
         decimal? rate = 3.50m, decimal? donation = 50m, bool includeSquads = false, bool isEstimate = true,
@@ -144,5 +143,24 @@ public sealed class LineageDocumentTests
 
         // Assert
         subtitle.ShouldBe("Sample Lanes - October 17 - October 18, 2026 - Lineage Statement");
+    }
+
+    [Theory(DisplayName = "A printed copy should take the saved amounts, or the default donation, and say if it is an estimate")]
+    [InlineData(true, TestDisplayName = "Saved")]
+    [InlineData(false, TestDisplayName = "Nothing saved")]
+    public void ForPrint_ShouldUseSavedAmounts(bool isSaved)
+    {
+        // Arrange
+        var saved = isSaved
+            ? TournamentLineageFactory.CreateWithAmounts(TournamentId.New(), 4m, 25m)
+            : null;
+
+        // Act
+        var sheet = LineageSheetBuilder.ForPrint(Heading, Games, saved, includeSquads: false, PrintedAt);
+
+        // Assert
+        sheet.Rate.ShouldBe(isSaved ? 4m : null);
+        sheet.TrophyDonation.ShouldBe(isSaved ? 25m : 50m);
+        sheet.IsEstimate.ShouldBeTrue();
     }
 }
