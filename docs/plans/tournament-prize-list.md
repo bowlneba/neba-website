@@ -4351,7 +4351,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 12. [x] **Add the prize list portal page**
    Staff can now use the endpoints.
    Files: `TournamentAreas.cs`, `TournamentAreaCatalog.cs`, `ApiServicesConfiguration.cs`, `Tournaments/Portal/PrizeList/`, bUnit tests
-13. [ ] **Show side prizes on the earnings page**
+13. [x] **Show side prizes on the earnings page**
    So a 1099 total can be traced to its parts.
    Files: `Management/TaxReporting/Earnings/BowlerEarningsSources.razor` and its tests
 14. [ ] **Add prize list browser tests**

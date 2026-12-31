@@ -1,4 +1,5 @@
 @using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings
+@using Neba.Api.Contracts.Tournaments.PrizeList
 
 <div class="srcs">
     <DelayedSkeleton IsLoading="@(Sources.State == EarningsLoadState.Loading)" Label="Loading this bowler's earnings">
@@ -15,7 +16,9 @@
                     <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
                 </div>
             }
-            else if (Sources.Earnings.TournamentEarnings.Count == 0 && Sources.Earnings.SeriesPayoutEarnings.Count == 0)
+            else if (Sources.Earnings.TournamentEarnings.Count == 0
+                && Sources.Earnings.SidePrizeEarnings.Count == 0
+                && Sources.Earnings.SeriesPayoutEarnings.Count == 0)
             {
                 <p class="mgmt-muted">No earnings this year.</p>
             }
@@ -60,6 +63,20 @@
                             <span class="mgmt-muted mgmt-small" role="status">Not saved yet.</span>
                         </div>
                     }
+                }
+
+                if (Sources.Earnings.SidePrizeEarnings.Count > 0)
+                {
+                    <h2 class="src-head">Side prizes</h2>
+                    <ul class="src-list">
+                        @foreach (var prize in Sources.Earnings.SidePrizeEarnings)
+                        {
+                            <li @key="(prize.TournamentId, prize.Kind)">
+                                <span>@prize.TournamentName<span class="mgmt-muted mgmt-small">@SidePrizeNote(prize)</span></span>
+                                <b class="src-amount">@TaxEarningsDisplay.Money(prize.Amount)</b>
+                            </li>
+                        }
+                    </ul>
                 }
 
                 if (Sources.Earnings.SeriesPayoutEarnings.Count > 0)
@@ -120,6 +137,18 @@
     private static string TournamentNote(TournamentEarningResponse tournament)
         => " ended " + TaxEarningsDisplay.Date(tournament.EndDate) + ", " + tournament.Place.ToOrdinal() + " place"
             + (tournament.IsScholarship ? ", scholarship, not counted" : string.Empty);
+
+    private static string SidePrizeNote(SidePrizeEarningResponse prize)
+        => " ended " + TaxEarningsDisplay.Date(prize.EndDate) + ", " + SidePrizeName(prize.Kind)
+            + (prize.IsScholarship ? ", scholarship, not counted" : string.Empty);
+
+    private static string SidePrizeName(string kind) => kind switch
+    {
+        SidePrizeKindNames.HighSideCut => "high side cut",
+        SidePrizeKindNames.UnusedEntry => "unused Tournament of Champions entry",
+        SidePrizeKindNames.TitleEntryCash => "title entry cash",
+        _ => "side prize"
+    };
 
     private static string PayoutNote(SeriesPayoutEarningResponse payout)
         => " paid " + TaxEarningsDisplay.Date(payout.PayoutDate) + ", " + payout.Position.ToOrdinal() + " position";

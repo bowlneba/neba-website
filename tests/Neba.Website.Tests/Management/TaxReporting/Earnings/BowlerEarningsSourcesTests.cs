@@ -57,6 +57,47 @@ public sealed class BowlerEarningsSourcesTests : IDisposable
         items[1].QuerySelector(".src-amount")!.TextContent.ShouldBe("$750.50");
     }
 
+    [Fact(DisplayName = "Side prizes should list between the two, each saying what it was for")]
+    public void Sources_ShouldListSidePrizes()
+    {
+        // Arrange
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(sidePrizeEarnings:
+        [
+            SidePrizeEarningResponseFactory.Create(kind: "HighSideCut"),
+            SidePrizeEarningResponseFactory.Create(kind: "UnusedEntry"),
+            SidePrizeEarningResponseFactory.Create(kind: "TitleEntryCash", isScholarship: true)
+        ]);
+
+        // Act
+        var cut = RenderSources(Loaded(earnings));
+
+        // Assert
+        cut.FindAll("h2").Select(heading => heading.TextContent)
+            .ShouldBe(["Tournaments", "Side prizes", "Series payouts"]);
+        cut.FindAll(".src-list")[1].QuerySelectorAll("li > span").Select(item => item.TextContent).ShouldBe(
+        [
+            "Sample Open ended Jun 7, 2026, high side cut",
+            "Sample Open ended Jun 7, 2026, unused Tournament of Champions entry",
+            "Sample Open ended Jun 7, 2026, title entry cash, scholarship, not counted"
+        ]);
+    }
+
+    [Fact(DisplayName = "Side prizes alone should not read as no earnings")]
+    public void Sources_ShouldShowSidePrizes_WhenNothingElse()
+    {
+        // Arrange
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(
+            tournamentEarnings: [], seriesPayoutEarnings: [],
+            sidePrizeEarnings: [SidePrizeEarningResponseFactory.Create()]);
+
+        // Act
+        var cut = RenderSources(Loaded(earnings));
+
+        // Assert
+        cut.Markup.ShouldNotContain("No earnings this year.");
+        cut.Find(".src-amount").TextContent.ShouldBe("$50.00");
+    }
+
     [Theory(DisplayName = "The scholarship box should show only to staff who can file, for a bowler who may take it")]
     [InlineData(true, true, 1, TestDisplayName = "Editor, youth bowler")]
     [InlineData(true, false, 0, TestDisplayName = "Editor, adult bowler")]
