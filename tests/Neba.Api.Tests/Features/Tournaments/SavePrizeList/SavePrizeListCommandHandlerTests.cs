@@ -259,4 +259,21 @@ public sealed class SavePrizeListCommandHandlerTests(AppDbContextFixture fixture
         (await _cache.TryGetAsync<int>("season-stats", token: TestContext.Current.CancellationToken))
             .HasValue.ShouldBeFalse();
     }
+
+    [Fact(DisplayName = "HandleAsync should ask for a reload when a marked result is gone")]
+    public async Task HandleAsync_ShouldReturnResultRemoved()
+    {
+        // Arrange
+        var bowler = await AddBowlerAsync("Solo");
+        var removed = await AddBowlerAsync("Removed", born: new DateOnly(2012, 1, 1));
+        var tournament = await AddTournamentAsync([(bowler, 250, 500m)]);
+
+        // Act
+        var result = await HandleAsync(SavePrizeListCommandFactory.Create(
+            tournament.Id, [], placeMarks: [new(removed.Id, true)]));
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentPrizeListErrors.ResultRemoved);
+        (await SavedListAsync()).ShouldBeNull();
+    }
 }

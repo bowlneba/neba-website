@@ -68,4 +68,7 @@ internal static class TournamentPrizeListErrors
         code: "TournamentPrizeList.ShareTooLarge",
         description: "Each winner's share, rounded up to a whole dollar, cannot be more than $9,999.");
 
+    public static readonly Error ResultRemoved = Error.Conflict(
+        code: "TournamentPrizeList.ResultRemoved",
+        description: "A result you marked SMART is no longer in this tournament. Reload the page and try again.");
 }

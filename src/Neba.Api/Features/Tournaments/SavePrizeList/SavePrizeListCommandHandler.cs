@@ -69,7 +69,10 @@ internal sealed class SavePrizeListCommandHandler(
                     read.Value.DatesOfBirth.GetValueOrDefault(mark.BowlerId));
                 if (set.IsError)
                 {
-                    return set.Errors;
+                    // A bare 404 would repeat on every retry, since the page still holds the removed row.
+                    return set.FirstError == TournamentResultErrors.NotFound
+                        ? TournamentPrizeListErrors.ResultRemoved
+                        : set.Errors;
                 }
             }
         }
