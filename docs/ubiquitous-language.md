@@ -1146,6 +1146,38 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ---
 
+### Lineage
+
+**Definition**: What NEBA pays a bowling center for the games bowled in a Tournament: total games times the Lineage Rate. The Total to Center is Lineage less the Trophy Donation, never below $0. A Baker game is one team on one lane.
+
+**In Code**: `TournamentLineage`, `LineageCalculator`; `GET`/`PUT /tournaments/{id}/lineage`, `GET /tournaments/{id}/lineage/pdf`
+
+---
+
+### Lineage Rate
+
+**Definition**: The price of one game for one bowler, set for each Tournament.
+
+**In Code**: `TournamentLineage.LineageRate`
+
+---
+
+### Trophy Donation
+
+**Definition**: What a bowling center gives back toward trophies, taken off the Lineage. It starts at $50 and staff may change or clear it.
+
+**In Code**: `TournamentLineage.TrophyDonation`
+
+---
+
+### Official Lineage Statement
+
+**Definition**: The Lineage figures staff marked as the record for a Tournament, with a staff-only PDF. It keeps its own figures when scores, rate or donation later change, until it is made official again.
+
+**In Code**: `TournamentLineage.Official` (`LineageFigures`); `PUT /tournaments/{id}/lineage/official`
+
+---
+
 ### Prize List
 
 **Definition**: The printed record of every prize a completed Tournament paid. It has a public copy and a staff-only USBC copy, which adds USBC IDs and leaves out bowling balls.

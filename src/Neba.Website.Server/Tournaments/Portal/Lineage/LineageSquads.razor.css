@@ -1,1 +1,8 @@
 .ln-projected td { color: var(--neba-text-muted); font-style: italic; }
+
+/* The first column is a day and time, wider than neba-data-table's default on a phone. */
+.ln-squad-table { --neba-data-table-first-col: 8rem; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 768px) {
+    .ln-squad-table th:not(:first-child), .ln-squad-table td:not(:first-child) { text-align: right; }
+}
