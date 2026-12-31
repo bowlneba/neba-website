@@ -4348,7 +4348,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 11. [x] **Make the public and USBC prize lists**
    The PDFs and their saved copies.
    Files: `PrizeListReports/` (content, document, writer), use case `MakePrizeList`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `Neba.Api.csproj` (embed the logo), `ApplicationConfiguration.cs`, tests
-12. [ ] **Add the prize list portal page**
+12. [x] **Add the prize list portal page**
    Staff can now use the endpoints.
    Files: `TournamentAreas.cs`, `TournamentAreaCatalog.cs`, `ApiServicesConfiguration.cs`, `Tournaments/Portal/PrizeList/`, bUnit tests
 13. [ ] **Show side prizes on the earnings page**

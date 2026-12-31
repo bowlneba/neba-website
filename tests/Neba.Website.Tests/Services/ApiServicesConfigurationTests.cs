@@ -258,6 +258,8 @@ public sealed class ApiServicesConfigurationTests
     [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/outstanding-fines", TestDisplayName = "Outstanding fines")]
     [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/registered-bowlers", TestDisplayName = "Registered bowlers")]
     [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/squads/01JSTX1234567890ABCDEFGHJK/registrations", TestDisplayName = "A squad's registrations")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/prize-list", TestDisplayName = "A prize list")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/prize-list/saved-copies", TestDisplayName = "Its copies")]
     public async Task ExceptionRedactor_ShouldClearBody_ForPrivateDataPaths(string path)
     {
         // Arrange

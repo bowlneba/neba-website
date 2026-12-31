@@ -1,0 +1,117 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Tournaments.PrizeList
+
+<fieldset>
+    <legend>High side cut</legend>
+    <div class="pl-field pl-amount">
+        <label for="pl-cut-total"><span class="sr-only">High side cut </span>Total prize</label>
+        <input @ref="_fields[TotalId]" id="pl-cut-total" class="neba-input" type="text" inputmode="decimal" autocomplete="off"
+               @bind="Form.SideCutTotal" @bind:event="oninput" @bind:after="OnChanged.InvokeAsync"
+               aria-invalid="@(Problems.ContainsKey(TotalId) ? "true" : null)"
+               aria-describedby="@(Problems.ContainsKey(TotalId) ? "pl-cut-total-problem" : null)" />
+        @if (Problems.TryGetValue(TotalId, out var totalProblem))
+        {
+            <p class="pl-problem" id="pl-cut-total-problem">@totalProblem</p>
+        }
+    </div>
+    <p class="pl-hint">Side cut bowlers out of the money. Tick the winner; tick more than one for a tie.</p>
+
+    @if (Form.SideCuts.Count == 0)
+    {
+        <p>No side cut bowler finished out of the money.</p>
+    }
+    else
+    {
+        <table class="pl-table neba-data-table">
+            <thead>
+                <tr><th scope="col">Winner</th><th scope="col">Bowler</th><th scope="col">Score</th><th scope="col">Side cut</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Form.SideCuts)
+                {
+                    var name = Form.Name(row.BowlerId);
+                    var id = "pl-cut-" + row.BowlerId;
+
+                    <tr @key="row.BowlerId" class="@(row.IsSelected ? "pl-on" : null)">
+                        <td>
+                            <input @ref="_fields[id]" type="checkbox" @bind="row.IsSelected" @bind:after="OnChanged.InvokeAsync"
+                                   aria-label="@(name + " wins high side cut")" />
+                        </td>
+                        <td>
+                            @name
+                            @if (Form.MayTakeScholarship(row.BowlerId))
+                            {
+                                <small>Under 18</small>
+                                <label class="pl-tick">
+                                    <input type="checkbox" @bind="row.IsScholarship" @bind:after="OnChanged.InvokeAsync" />
+                                    SMART<span class="sr-only"> for @name's high side cut share</span>
+                                </label>
+                            }
+                            @if (Problems.TryGetValue(id, out var problem))
+                            {
+                                <small class="pl-problem">@problem</small>
+                            }
+                        </td>
+                        <td>@row.Score?.ToString("N0", CultureInfo.InvariantCulture)</td>
+                        <td>@row.SideCutName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <div aria-live="polite">
+        @if (Form.SplitText is { } split)
+        {
+            <p class="pl-split">@split</p>
+        }
+    </div>
+
+    @if (_isPicking)
+    {
+        <div class="pl-field pl-wide">
+            <label for="pl-cut-other"><span class="sr-only">High side cut winner, </span>Someone else</label>
+            <NebaAutocomplete Id="pl-cut-other" TValue="string" TItem="PrizeBowlerResponse"
+                              Value="@null" ValueChanged="AddAsync"
+                              Items="@Others"
+                              DisplayText="@(bowler => bowler.Name)"
+                              ItemValue="@(bowler => bowler.BowlerId)"
+                              EmptyLabel="Choose a bowler" />
+        </div>
+    }
+    else
+    {
+        <p><button type="button" class="pl-link" @onclick="() => _isPicking = true">Someone else</button></p>
+    }
+</fieldset>
+
+@code {
+    private const string TotalId = "pl-cut-total";
+
+    private readonly Dictionary<string, ElementReference> _fields = new(StringComparer.Ordinal);
+    private bool _isPicking;
+
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Problems { get; set; } = default!;
+    [Parameter, EditorRequired] public PrizeListFocus Focus { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    private IEnumerable<PrizeBowlerResponse> Others
+        => Form.Bowlers.Where(bowler => !bowler.IsRemoved && Form.SideCuts.All(row => row.BowlerId != bowler.BowlerId));
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.TakeAsync(_fields);
+
+    private Task AddAsync(string? bowlerId)
+    {
+        if (bowlerId is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        Form.AddSideCutWinner(bowlerId);
+        _isPicking = false;
+        Focus.Pending = "pl-cut-" + bowlerId;
+
+        return OnChanged.InvokeAsync();
+    }
+}

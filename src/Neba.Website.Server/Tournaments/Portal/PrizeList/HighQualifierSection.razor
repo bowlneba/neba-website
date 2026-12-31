@@ -1,0 +1,96 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Tournaments.PrizeList
+
+<fieldset>
+    <legend>High qualifier</legend>
+    <div class="pl-line">
+        @for (var i = 0; i < Form.HighQualifierIds.Count; i++)
+        {
+            var index = i;
+            var id = "pl-hq-" + index.ToString(CultureInfo.InvariantCulture);
+
+            <div class="pl-field pl-wide" @ref="_fields[id]" tabindex="-1">
+                <label for="@id"><span class="sr-only">High qualifier </span>@Label(index)</label>
+                <NebaAutocomplete Id="@id" TValue="string" TItem="PrizeBowlerResponse"
+                                  Value="@Form.HighQualifierIds[index]"
+                                  ValueChanged="@(value => ChooseAsync(index, value))"
+                                  Items="@Choices(index)"
+                                  DisplayText="@Display"
+                                  ItemValue="@(bowler => bowler.BowlerId)"
+                                  EmptyLabel="Choose a bowler"
+                                  Invalid="@Problems.ContainsKey(id)"
+                                  DescribedBy="@(Problems.ContainsKey(id) ? id + "-problem" : null)" />
+                @if (Problems.TryGetValue(id, out var problem))
+                {
+                    <p class="pl-problem" id="@(id + "-problem")">@problem</p>
+                }
+            </div>
+        }
+        <div class="pl-field pl-amount">
+            <label for="pl-hq-amount"><span class="sr-only">High qualifier </span>Amount</label>
+            <input @ref="_fields[AmountId]" id="pl-hq-amount" class="neba-input" type="text" inputmode="decimal"
+                   autocomplete="off" @bind="Form.HighQualifierAmount" @bind:event="oninput" @bind:after="OnChanged.InvokeAsync"
+                   aria-invalid="@(Problems.ContainsKey(AmountId) ? "true" : null)"
+                   aria-describedby="@(Problems.ContainsKey(AmountId) ? "pl-hq-amount-problem pl-hq-hint" : "pl-hq-hint")" />
+            @if (Problems.TryGetValue(AmountId, out var amountProblem))
+            {
+                <p class="pl-problem" id="pl-hq-amount-problem">@amountProblem</p>
+            }
+        </div>
+    </div>
+    <p class="pl-hint" id="pl-hq-hint">
+        The management software adds $75 to @(Form.IsTeamEvent ? "each bowler's" : "this bowler's") money.
+        If you change the amount, change their money there too.
+    </p>
+    <div aria-live="polite">
+        @foreach (var warning in Form.HighQualifierWarnings)
+        {
+            <p class="pl-warn">@warning</p>
+        }
+    </div>
+</fieldset>
+
+@code {
+    private const string AmountId = "pl-hq-amount";
+
+    private readonly Dictionary<string, ElementReference> _fields = new(StringComparer.Ordinal);
+
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Problems { get; set; } = default!;
+    [Parameter, EditorRequired] public PrizeListFocus Focus { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.TakeAsync(_fields);
+
+    private string Label(int index)
+    {
+        if (Form.HighQualifierIds.Count == 1)
+        {
+            return "Bowler";
+        }
+
+        if (Form.HighQualifierIds.Count == 2)
+        {
+            return index == 0 ? "Bowler" : "Partner";
+        }
+
+        return "Bowler " + (index + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    // A bowler already chosen for another box is left out.
+    private IEnumerable<PrizeBowlerResponse> Choices(int index)
+        => Form.Bowlers.Where(bowler => bowler.BowlerId == Form.HighQualifierIds[index]
+            || (!bowler.IsRemoved && !Form.HighQualifierIds.Contains(bowler.BowlerId)));
+
+    private static string Display(PrizeBowlerResponse bowler)
+        => bowler.QualifyingTotal is { } total
+            ? bowler.Name + " (" + total.ToString("N0", CultureInfo.InvariantCulture) + ")"
+            : bowler.Name;
+
+    private Task ChooseAsync(int index, string? bowlerId)
+    {
+        Form.HighQualifierIds[index] = bowlerId;
+
+        return OnChanged.InvokeAsync();
+    }
+}

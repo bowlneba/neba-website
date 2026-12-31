@@ -26,6 +26,7 @@ using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Contracts.Stats;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.PrizeList;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.Website.Server.Account.Session;
@@ -90,7 +91,8 @@ internal static class ApiServicesConfiguration
             || path.Equals("/fines", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/fines/", StringComparison.OrdinalIgnoreCase)
             || IsTournamentFines(path)
-            || IsSquadRegistrations(path);
+            || IsSquadRegistrations(path)
+            || IsPrizeList(path);
     }
 
     // Names beside fines, notes and waive reasons. IFinesApi writes these addresses, so their case is known.
@@ -100,6 +102,10 @@ internal static class ApiServicesConfiguration
     // Names, and who has not paid.
     private static bool IsSquadRegistrations(string path)
         => path.Split('/') is ["", "tournaments", _, "squads", _, "registrations"];
+
+    // Names beside money and SMART marks.
+    private static bool IsPrizeList(string path)
+        => path.Split('/') is ["", "tournaments", _, "prize-list", ..];
 
     // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat the private value.
     private static bool IsClientProblem(ApiException exception)
@@ -192,6 +198,16 @@ internal static class ApiServicesConfiguration
                 // Circuit breaker sampling duration must be at least double the attempt timeout.
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
                 // A save that timed out may still be running.
+                DisableUnsafeRetries(options);
+            });
+            services.RegisterApiEndpoint<IPrizeListApi>(resilience: options =>
+            {
+                // Making the list builds and uploads two PDFs, and may wait on another save.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(70);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
+                // A save or a make that timed out may still be running.
                 DisableUnsafeRetries(options);
             });
             services.RegisterApiEndpoint<IBowlersApi>(resilience: DisableUnsafeRetries);

@@ -1,0 +1,62 @@
+@using System.Globalization
+
+<fieldset>
+    <legend>Place prizes</legend>
+    <table class="pl-table neba-data-table">
+        <thead>
+            <tr>
+                <th scope="col">Place</th>
+                <th scope="col">Bowler</th>
+                <th scope="col">Money</th>
+                <th scope="col">Qualifying</th>
+                <th scope="col">Points</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Form.Places)
+            {
+                var bowlerId = row.Place.BowlerId;
+                var titleCash = Form.TitleCashInPlaceMoney(bowlerId);
+
+                <tr @key="bowlerId">
+                    <td>@row.Place.Place</td>
+                    <td>
+                        @row.Place.Name
+                        @if (Form.HighQualifierCash(bowlerId) is var high && high > 0)
+                        {
+                            <small>High qualifier @PrizeListForm.Money(high) on its own line</small>
+                        }
+                        @if (titleCash is { } cash)
+                        {
+                            <small>Entry cash @PrizeListForm.Money(cash) on its own line</small>
+                        }
+                        else if (GetsEntry(row))
+                        {
+                            <small>Tournament of Champions entry</small>
+                        }
+                        @if (Form.MayTakeScholarship(bowlerId) || row.Place.IsScholarship)
+                        {
+                            <label class="pl-tick">
+                                <input type="checkbox" @bind="row.IsScholarship" @bind:after="OnChanged.InvokeAsync" />
+                                SMART (under 18)<span class="sr-only"> for @row.Place.Name's place prize</span>
+                            </label>
+                        }
+                    </td>
+                    <td>@PrizeListForm.Money(Form.PlaceMoney(row))</td>
+                    <td>@row.Place.QualifyingTotal?.ToString("N0", CultureInfo.InvariantCulture)</td>
+                    <td>@row.Place.Points</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    private bool GetsEntry(PlaceRow row)
+        => Form.Response.TitleEligible
+            && row.Place.Place == 1
+            && !Form.TitleLines.Any(line => line.BowlerId == row.Place.BowlerId && line.IsCash);
+}

@@ -1,0 +1,89 @@
+@page "/tournaments/{Id}/portal/prize-list"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Time
+@attribute [Authorize(Policy = TournamentAreas.PrizeListPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Prize List - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Prize List" HelpDocName="prize-list" />
+
+<DelayedSkeleton IsLoading="@IsLoading" Label="Loading the prize list">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_isRefused)
+        {
+            <NebaAlert Severity="NotifySeverity.Warning" Title="No Access" Dismissible="false"
+                       Message="You no longer have access to this prize list. Sign in again, or ask an admin." />
+        }
+        else if (_loadError is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadError" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_form is not null)
+        {
+            <div class="pl">
+                @if (!_form.Response.IsOpen)
+                {
+                    <p>@ClosedReason</p>
+                    @if (_form.Response.PublicCopy is not null || _form.Response.UsbcCopy is not null)
+                    {
+                        <PrizeListCopies TournamentId="@_tournamentId" PublicCopy="@_form.Response.PublicCopy"
+                                         UsbcCopy="@_form.Response.UsbcCopy" />
+                    }
+                }
+                else
+                {
+                    <p class="pl-saved" role="status">@SavedText</p>
+
+                    <fieldset class="pl-all" disabled="@IsBusy">
+                        <HighQualifierSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+
+                        @if (_form.ShowsHighSideCut)
+                        {
+                            <HighSideCutSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                        }
+                        @if (_form.ShowsBalls)
+                        {
+                            <BallsSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                        }
+                        @if (_form.ShowsTitleEntry)
+                        {
+                            <TitleEntrySection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                        }
+                        @if (_form.ShowsUnusedEntry)
+                        {
+                            <UnusedEntrySection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                        }
+                        <PlacePrizesTable Form="@_form" OnChanged="Changed" />
+                    </fieldset>
+
+                    @if (_actionError is not null)
+                    {
+                        <NebaAlert Severity="NotifySeverity.Error" Title="@_actionErrorTitle" Message="@_actionError"
+                                   Dismissible="false" />
+                    }
+
+                    <div class="pl-actions">
+                        <button type="button" class="neba-btn neba-btn-primary" disabled="@(!CanSave)" @onclick="SaveAsync">
+                            @(_isSaving ? "Saving..." : "Save")
+                        </button>
+                        <button type="button" class="neba-btn neba-btn-secondary" disabled="@(MakeBlocked is not null)"
+                                aria-describedby="pl-make-why" @onclick="MakeAsync">
+                            @(_isMaking ? "Making..." : "Make prize list")
+                        </button>
+                        <span class="pl-hint" id="pl-make-why">@MakeBlocked</span>
+                    </div>
+
+                    <PrizeListCopies TournamentId="@_tournamentId" PublicCopy="@_form.Response.PublicCopy"
+                                     UsbcCopy="@_form.Response.UsbcCopy" IsDirty="@_isDirty" />
+                }
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<DirtyFormGuard IsDirty="@_isDirty" />

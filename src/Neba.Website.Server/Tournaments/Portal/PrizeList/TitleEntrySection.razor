@@ -1,0 +1,84 @@
+@using System.Globalization
+
+<fieldset>
+    <legend>Tournament of Champions entry</legend>
+    <p class="pl-hint">Each winner gets an entry to the next Tournament of Champions. A winner who already holds one is paid cash instead.</p>
+
+    @foreach (var line in Form.TitleLines)
+    {
+        var name = Form.Name(line.BowlerId);
+        var id = "pl-title-" + line.BowlerId;
+        var cashId = CashId(id);
+
+        <div @key="line.BowlerId" class="pl-line">
+            <div class="pl-who">
+                <strong>@name</strong><br />
+                <span class="pl-hint">@Why(line)</span>
+            </div>
+            <label class="pl-tick">
+                <input @ref="_fields[cashId]" type="checkbox" @bind="line.IsCash" @bind:after="OnChanged.InvokeAsync" />
+                Paid as cash instead of an entry<span class="sr-only"> for @name</span>
+            </label>
+            @if (line.IsCash)
+            {
+                <div class="pl-field pl-amount">
+                    <label for="@id">Amount<span class="sr-only"> of title entry cash</span> for @name</label>
+                    <input @ref="_fields[id]" id="@id" class="neba-input" type="text" inputmode="decimal" autocomplete="off"
+                           @bind="line.Amount" @bind:event="oninput" @bind:after="OnChanged.InvokeAsync"
+                           aria-invalid="@(Problems.ContainsKey(id) ? "true" : null)"
+                           aria-describedby="@(Problems.ContainsKey(id) ? id + "-problem" : null)" />
+                </div>
+                @if (Form.IsTeamEvent && Form.MayTakeScholarship(line.BowlerId))
+                {
+                    <label class="pl-tick">
+                        <input type="checkbox" @bind="line.IsScholarship" @bind:after="OnChanged.InvokeAsync" />
+                        SMART<span class="sr-only"> for @name's title entry cash</span>
+                    </label>
+                }
+            }
+            @if (Problems.TryGetValue(id, out var problem))
+            {
+                <p class="pl-problem pl-full" id="@(id + "-problem")">@problem</p>
+            }
+        </div>
+    }
+
+    @if (!Form.IsTeamEvent && Form.TitleLines.Any(line => line.IsCash))
+    {
+        <p class="pl-hint">Cash also goes into the winner's first place money in the management software.</p>
+    }
+</fieldset>
+
+@code {
+    private readonly Dictionary<string, ElementReference> _fields = new(StringComparer.Ordinal);
+
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Problems { get; set; } = default!;
+    [Parameter, EditorRequired] public PrizeListFocus Focus { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A stale line can show a problem with no amount box; its checkbox takes the focus.
+        if (Focus.Pending is { } id && !_fields.ContainsKey(id) && _fields.ContainsKey(CashId(id)))
+        {
+            Focus.Pending = CashId(id);
+        }
+
+        return Focus.TakeAsync(_fields);
+    }
+
+    private static string Why(CashLine line)
+    {
+        if (line.IsStale)
+        {
+            return "No longer a first place winner of this tournament.";
+        }
+
+        return line.EarlierTitleName is { } title && line.EarlierTitleEndDate is { } won
+            ? "Won the " + title + " on " + won.ToString("MMMM d", CultureInfo.InvariantCulture) + ", so already holds an entry."
+            : "No earlier title since the last Tournament of Champions.";
+    }
+
+    private static string CashId(string id) => id + "-cash";
+}

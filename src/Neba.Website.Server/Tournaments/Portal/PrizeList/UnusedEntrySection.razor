@@ -1,0 +1,61 @@
+<fieldset>
+    <legend>Unused entries</legend>
+    <p class="pl-hint">These bowlers held an entry and did not bowl. An unused entry is usually lost. Tick one to pay it as cash.</p>
+
+    @foreach (var line in Form.UnusedLines)
+    {
+        var name = Form.Name(line.BowlerId);
+        var id = "pl-unused-" + line.BowlerId;
+        var cashId = CashId(id);
+
+        <div @key="line.BowlerId" class="pl-line">
+            <div class="pl-who"><strong>@name</strong></div>
+            <label class="pl-tick">
+                <input @ref="_fields[cashId]" type="checkbox" @bind="line.IsCash" @bind:after="OnChanged.InvokeAsync" />
+                Paid as cash<span class="sr-only"> to @name</span>
+            </label>
+            @if (line.IsCash)
+            {
+                <div class="pl-field pl-amount">
+                    <label for="@id">Amount<span class="sr-only"> of unused entry cash</span> for @name</label>
+                    <input @ref="_fields[id]" id="@id" class="neba-input" type="text" inputmode="decimal" autocomplete="off"
+                           @bind="line.Amount" @bind:event="oninput" @bind:after="OnChanged.InvokeAsync"
+                           aria-invalid="@(Problems.ContainsKey(id) ? "true" : null)"
+                           aria-describedby="@(Problems.ContainsKey(id) ? id + "-problem" : null)" />
+                </div>
+                @if (Form.MayTakeScholarship(line.BowlerId))
+                {
+                    <label class="pl-tick">
+                        <input type="checkbox" @bind="line.IsScholarship" @bind:after="OnChanged.InvokeAsync" />
+                        SMART<span class="sr-only"> for @name's unused entry</span>
+                    </label>
+                }
+            }
+            @if (Problems.TryGetValue(id, out var problem))
+            {
+                <p class="pl-problem pl-full" id="@(id + "-problem")">@problem</p>
+            }
+        </div>
+    }
+</fieldset>
+
+@code {
+    private readonly Dictionary<string, ElementReference> _fields = new(StringComparer.Ordinal);
+
+    [Parameter, EditorRequired] public PrizeListForm Form { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Problems { get; set; } = default!;
+    [Parameter, EditorRequired] public PrizeListFocus Focus { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Focus.Pending is { } id && !_fields.ContainsKey(id) && _fields.ContainsKey(CashId(id)))
+        {
+            Focus.Pending = CashId(id);
+        }
+
+        return Focus.TakeAsync(_fields);
+    }
+
+    private static string CashId(string id) => id + "-cash";
+}
