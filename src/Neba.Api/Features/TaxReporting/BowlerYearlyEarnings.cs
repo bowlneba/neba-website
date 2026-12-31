@@ -15,4 +15,7 @@ internal sealed record BowlerYearlyEarnings
     public required IReadOnlyCollection<TournamentEarningRow> Tournaments { get; init; }
 
     public required IReadOnlyCollection<SeriesPayoutEarningRow> SeriesPayouts { get; init; }
+
+    /// <summary>Side prizes that count as earnings, scholarship ones included.</summary>
+    public required IReadOnlyCollection<SidePrizeEarningRow> SidePrizes { get; init; }
 }

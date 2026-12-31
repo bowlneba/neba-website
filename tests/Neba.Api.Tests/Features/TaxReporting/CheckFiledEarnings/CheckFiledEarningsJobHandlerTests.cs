@@ -11,6 +11,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.TaxReporting;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.TaxReporting.CheckFiledEarnings;
 
@@ -90,6 +91,29 @@ public sealed class CheckFiledEarningsJobHandlerTests(AppDbContextFixture fixtur
         // Assert
         saved.EarningsChangedAtUtc.ShouldNotBeNull();
         _alerts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A side prize recorded after a return was sent should flag it")]
+    public async Task ExecuteAsync_ShouldFlag_WhenSidePrizeIsAdded()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await FiledAsync(ct);
+        await using (var db = fixture.CreateDbContext())
+        {
+            var result = await db.Tournaments.AsNoTracking()
+                .SelectMany(t => t.Results, (t, r) => new { t.Id, r.BowlerId })
+                .FirstAsync(ct);
+            db.Add(TournamentPrizeListFactory.CreateSaved(
+                [SidePrizeDefinitionFactory.HighSideCut(result.BowlerId)], result.Id, highSideCutTotal: 50m));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var saved = await RunAsync(ct);
+
+        // Assert
+        saved.EarningsChangedAtUtc.ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "A return whose earnings went back should be cleared")]

@@ -17,6 +17,23 @@ internal sealed record BowlerYearlyEarningsDto
     public required IReadOnlyCollection<TournamentEarningDto> Tournaments { get; init; }
 
     public required IReadOnlyCollection<SeriesPayoutEarningDto> SeriesPayouts { get; init; }
+
+    public required IReadOnlyCollection<SidePrizeEarningDto> SidePrizes { get; init; }
+}
+
+internal sealed record SidePrizeEarningDto
+{
+    public required TournamentId TournamentId { get; init; }
+
+    public required string TournamentName { get; init; }
+
+    public required DateOnly EndDate { get; init; }
+
+    public required string Kind { get; init; }
+
+    public required decimal Amount { get; init; }
+
+    public required bool IsScholarship { get; init; }
 }
 
 internal sealed record TournamentEarningDto

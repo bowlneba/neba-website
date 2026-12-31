@@ -14,7 +14,8 @@ public static class BowlerYearlyEarningsResponseFactory
         int? year = null,
         IReadOnlyCollection<TournamentEarningResponse>? tournamentEarnings = null,
         IReadOnlyCollection<SeriesPayoutEarningResponse>? seriesPayoutEarnings = null,
-        bool? canTakeScholarship = null)
+        bool? canTakeScholarship = null,
+        IReadOnlyCollection<SidePrizeEarningResponse>? sidePrizeEarnings = null)
         => new()
         {
             BowlerId = (bowlerId ?? BowlerId.New()).Value.ToString(),
@@ -22,7 +23,8 @@ public static class BowlerYearlyEarningsResponseFactory
             Year = year ?? ValidYear,
             CanTakeScholarship = canTakeScholarship ?? false,
             TournamentEarnings = tournamentEarnings ?? [TournamentEarningResponseFactory.Create()],
-            SeriesPayoutEarnings = seriesPayoutEarnings ?? [SeriesPayoutEarningResponseFactory.Create()]
+            SeriesPayoutEarnings = seriesPayoutEarnings ?? [SeriesPayoutEarningResponseFactory.Create()],
+            SidePrizeEarnings = sidePrizeEarnings ?? []
         };
 
     // Pattern B: each bowler's sources come from the shared faker. The child dates are all in 2026, the year here.

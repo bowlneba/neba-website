@@ -524,4 +524,89 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         threshold?.Amount.ShouldBe((decimal)expected!.Value);
         (threshold is null).ShouldBe(expected is null);
     }
+
+    private async Task SaveSidePrizesAsync(Tournament tournament, params SidePrizeDefinition[] prizes)
+    {
+        var list = TournamentPrizeListFactory.CreateSaved(
+            prizes, tournament.Id, highSideCutTotal: prizes.Any(p => p.Kind == SidePrizeKind.HighSideCut) ? 50m : null);
+        await using var db = fixture.CreateDbContext();
+        db.Add(list);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "ListAsync should add high side cut cash, and nothing for a ball or the high qualifier")]
+    public async Task ListAsync_ShouldCountOnlySidePrizesThatCount()
+    {
+        // Arrange
+        var bowler = UsBowler();
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync(
+            "Side Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed, (bowler, 300m));
+        await SaveSidePrizesAsync(tournament,
+            SidePrizeDefinitionFactory.Create(bowlerId: bowler.Id),
+            SidePrizeDefinitionFactory.HighSideCut(bowler.Id),
+            SidePrizeDefinitionFactory.Ball(bowler.Id));
+
+        // Act
+        var page = await ListAllAsync(Year, threshold: null);
+
+        // Assert
+        page.Items.ShouldHaveSingleItem().Earnings.TournamentPrizeMoney.ShouldBe(350m);
+    }
+
+    [Theory(DisplayName = "Side prize cash should follow the tournament's year and status")]
+    [InlineData(2026, "Completed", 1)]
+    [InlineData(2027, "Completed", 0)]
+    [InlineData(2026, "Cancelled", 0)]
+    public async Task ListAsync_ShouldFollowYearAndStatus(int year, string status, int earners)
+    {
+        // Arrange
+        var bowler = UsBowler();
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync(
+            "Side Open", new DateOnly(2026, 5, 3), TournamentStatus.FromName(status));
+        await SaveSidePrizesAsync(tournament, SidePrizeDefinitionFactory.HighSideCut(bowler.Id));
+
+        // Act
+        var page = await ListAllAsync(year, threshold: null);
+
+        // Assert
+        page.Items.Count.ShouldBe(earners);
+    }
+
+    [Fact(DisplayName = "A scholarship side prize should count as zero, keep its bowler listed and show in their sources")]
+    public async Task ReadBowlerAsync_ShouldListScholarshipSidePrize()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(2012, 1, 1));
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync("Youth Side Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed);
+        var list = TournamentPrizeListFactory.Create(tournament.Id);
+        list.ReplaceSidePrizes(
+            [SidePrizeDefinitionFactory.HighSideCut(bowler.Id, isScholarship: true)],
+            50m,
+            SidePrizeFactsFactory.Create(
+                bowlerIds: new HashSet<BowlerId> { bowler.Id },
+                datesOfBirth: new Dictionary<BowlerId, DateOnly?> { [bowler.Id] = bowler.DateOfBirth }),
+            TournamentPrizeListFactory.ValidSavedAtUtc).IsError.ShouldBeFalse();
+        await using (var seed = fixture.CreateDbContext())
+        {
+            seed.Add(list);
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var page = await ListAllAsync(Year, threshold: null);
+        var earnings = await new YearlyEarningsReader(db, new SsnOnFile(db))
+            .ReadBowlerAsync(Year, bowler.Id, TestContext.Current.CancellationToken);
+
+        // Assert
+        page.Items.ShouldHaveSingleItem().Earnings.TournamentPrizeMoney.ShouldBe(0m);
+        var prize = earnings!.SidePrizes.ShouldHaveSingleItem();
+        prize.Amount.ShouldBe(50m);
+        prize.IsScholarship.ShouldBeTrue();
+        prize.Kind.ShouldBe(SidePrizeKind.HighSideCut);
+    }
 }

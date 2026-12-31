@@ -4336,7 +4336,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 7. [x] **Count side prize cash in season winnings**
    The season figures must be ready before anything can save a side prize. The aggregate starts raising `SidePrizeCashChanged` here.
    Files: `SidePrizeCashChanged`, the raise in `TournamentPrizeList`, `RegenerateOnSidePrizeCashChanged`, the season winnings changes, tests
-8. [ ] **Count side prize cash in 1099 earnings**
+8. [x] **Count side prize cash in 1099 earnings**
    The response gains a required list, so the e2e mock and test builders change here too.
    Files: `YearlyEarningsReader.cs`, `SidePrizeEarningRow.cs`, `BowlerYearlyEarnings.cs`, the yearly earnings DTO, handler, endpoint and response, `tests/e2e/mock-api/mock-tax-reporting.ts`, test builders and tests
 9. [ ] **Read a tournament's prize list**

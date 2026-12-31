@@ -76,6 +76,15 @@ internal sealed class GetBowlerYearlyEarningsEndpoint(
                 PayoutDate = payout.PayoutDate,
                 Position = payout.Position,
                 Amount = payout.Amount
+            })],
+            SidePrizeEarnings = [.. dto.SidePrizes.Select(prize => new SidePrizeEarningResponse
+            {
+                TournamentId = prize.TournamentId.Value.ToString(),
+                TournamentName = prize.TournamentName,
+                EndDate = prize.EndDate,
+                Kind = prize.Kind,
+                Amount = prize.Amount,
+                IsScholarship = prize.IsScholarship
             })]
         }, ct);
     }
