@@ -1411,7 +1411,7 @@ internal sealed class TournamentLineageConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<TournamentLineage> builder)
     {
-        builder.ToTable("tournament_lineages", table =>
+        builder.ToTable("tournament_lineages", AppDbContext.DefaultSchema, table =>
         {
             table.HasCheckConstraint("ck_tournament_lineages_lineage_rate", "lineage_rate > 0");
             table.HasCheckConstraint("ck_tournament_lineages_trophy_donation", "trophy_donation >= 0");
@@ -2436,7 +2436,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
   closest.
 - [x] **3. Add the tournament lineage aggregate.** `TournamentLineage`, its ID, `LineageFigures`,
   `TournamentLineageErrors`, two factories, `TournamentLineageTests`. What may be saved and made official.
-- [ ] **4. Add the tournament lineage table.** Configuration, `DbSet`, migration, its tests. Schema alone.
+- [x] **4. Add the tournament lineage table.** Configuration, `DbSet`, migration, its tests. Schema alone.
 - [ ] **5. Add the Manage Lineage permission.** Permission, role seeder, seeder tests. The endpoints need it.
 - [ ] **6. Read and print a lineage statement.** `LineageReader`, the lock, sheet, document, sheet builder, DI,
   reader and document tests. Shared by every use case.
