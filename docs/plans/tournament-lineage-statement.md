@@ -2455,5 +2455,5 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **14. Document the lineage statement.** `docs/help/lineage.md` and screenshots (`help-documentation` skill),
   `docs/policies/README.md`, `docs/ubiquitous-language.md`, the design guide decision, `HelpDocName="lineage"`. After the page, so screenshots
   are real.
-- [ ] **15. Run dotnet format.** Run `dotnet format` at the repo root and commit what it changed, by name. If nothing
+- [x] **15. Run dotnet format.** Run `dotnet format` at the repo root and commit what it changed, by name. If nothing
   changed, tick the box without committing.

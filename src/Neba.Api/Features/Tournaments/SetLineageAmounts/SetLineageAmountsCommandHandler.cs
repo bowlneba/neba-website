@@ -2,10 +2,10 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
-using Neba.Api.BackgroundJobs;
 
 namespace Neba.Api.Features.Tournaments.SetLineageAmounts;
 
