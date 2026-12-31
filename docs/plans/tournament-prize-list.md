@@ -4323,7 +4323,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 3. [x] **Share the qualifying seeding order**
    The suggestions and the finals cut must rank bowlers the same way.
    Files: `Domain/QualifyingOrder.cs`, `Domain/FinalsCuts/FinalsCutCalculator.cs`; existing finals cut tests stay green
-4. [ ] **Add the tournament prize list aggregate**
+4. [x] **Add the tournament prize list aggregate**
    The prize rules, with no database yet. Leave out `SidePrizeCashChanged` and the line that raises it: `FeatureBoundaryTests` demands a job for every event, and the job comes in commit 7.
    Files: Prize list ids, enums, `TournamentSidePrize`, `TournamentPrizeList`, input and fact records, errors, `Domain/ChampionsEntry.cs`; factories and unit tests
 5. [ ] **Suggest side prizes from the scores**
