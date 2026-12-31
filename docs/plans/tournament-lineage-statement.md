@@ -2440,7 +2440,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 - [x] **5. Add the Manage Lineage permission.** Permission, role seeder, seeder tests. The endpoints need it.
 - [x] **6. Read and print a lineage statement.** `LineageReader`, the lock, sheet, document, sheet builder, DI,
   reader and document tests. Shared by every use case.
-- [ ] **7. Add the lineage read and amounts endpoints.** `GetLineage`, `SetLineageAmounts`, `LineageResultSender`,
+- [x] **7. Add the lineage read and amounts endpoints.** `GetLineage`, `SetLineageAmounts`, `LineageResultSender`,
   contracts and `ILineageApi` (those two methods), `LineageResponseFactory`, tests.
 - [ ] **8. Add the lineage print and official endpoints.** `LineageWriter`, `PrintLineage`, `MakeLineageOfficial`,
   the other two Refit methods, DI, tests. Saving a file is its own review.
