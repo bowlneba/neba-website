@@ -10,8 +10,6 @@ namespace Neba.Api.Features.Tournaments.SavePrizeList;
 
 internal sealed class SavePrizeListRequestValidator : Validator<SavePrizeListRequest>
 {
-    private const decimal MaximumAmount = 9999.99m;
-
     public SavePrizeListRequestValidator()
     {
         RuleFor(r => r.TournamentId).IsUlid("Tournament ID", "SavePrizeListRequest.TournamentId");
@@ -22,7 +20,7 @@ internal sealed class SavePrizeListRequestValidator : Validator<SavePrizeListReq
             RuleFor(r => r.PrizeList.SidePrizes).NotNull().WithMessage("The side prizes are required.");
 
             RuleFor(r => r.PrizeList.HighSideCutTotal)
-                .GreaterThan(0).LessThanOrEqualTo(MaximumAmount).PrecisionScale(6, 2, ignoreTrailingZeros: true)
+                .GreaterThan(0).LessThanOrEqualTo(TournamentSidePrize.MaximumAmount).PrecisionScale(6, 2, ignoreTrailingZeros: true)
                 .When(r => r.PrizeList.HighSideCutTotal is not null);
 
             RuleFor(r => r.PrizeList.PlaceMarks)
@@ -40,7 +38,7 @@ internal sealed class SavePrizeListRequestValidator : Validator<SavePrizeListReq
                     .Must(value => value is null || BallPrizeReason.TryFromValue(value.Value, out _))
                     .WithMessage("Unknown ball reason.");
                 prize.RuleFor(p => p.Amount)
-                    .GreaterThan(0).LessThanOrEqualTo(MaximumAmount).PrecisionScale(6, 2, ignoreTrailingZeros: true)
+                    .GreaterThan(0).LessThanOrEqualTo(TournamentSidePrize.MaximumAmount).PrecisionScale(6, 2, ignoreTrailingZeros: true)
                     .When(p => p.Amount is not null);
             });
 

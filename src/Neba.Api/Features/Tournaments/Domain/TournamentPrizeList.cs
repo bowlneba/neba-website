@@ -56,6 +56,11 @@ public sealed class TournamentPrizeList : AggregateRoot
             }
 
             var share = Share(highSideCutTotal.Value, winners);
+            if (share > TournamentSidePrize.MaximumAmount)
+            {
+                return TournamentPrizeListErrors.ShareTooLarge;
+            }
+
             definitions = [.. definitions.Select(d => d.Kind == SidePrizeKind.HighSideCut ? d with { Amount = share } : d)];
         }
 

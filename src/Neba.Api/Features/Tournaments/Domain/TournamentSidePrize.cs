@@ -10,6 +10,9 @@ public sealed class TournamentSidePrize
     /// <summary>What the high qualifier is paid.</summary>
     public const decimal DefaultHighQualifierAmount = 75m;
 
+    /// <summary>The most one prize can hold.</summary>
+    public const decimal MaximumAmount = 9999.99m;
+
     /// <summary>The row's ID.</summary>
     public required TournamentSidePrizeId Id { get; init; }
     /// <summary>What the prize is for.</summary>

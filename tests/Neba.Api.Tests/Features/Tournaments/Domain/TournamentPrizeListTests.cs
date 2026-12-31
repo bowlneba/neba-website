@@ -237,4 +237,19 @@ public sealed class TournamentPrizeListTests
         // Assert
         list.DomainEvents.ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "ReplaceSidePrizes should refuse a high side cut share that rounds up past the largest amount")]
+    public void ReplaceSidePrizes_ShouldRefuseAShareTooLarge()
+    {
+        // Arrange
+        var list = TournamentPrizeListFactory.Create();
+        var facts = SidePrizeFactsFactory.Create(bowlerIds: Both);
+
+        // Act
+        var result = list.ReplaceSidePrizes([SidePrizeDefinitionFactory.HighSideCut(Alex)], 9999.50m, facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentPrizeListErrors.ShareTooLarge);
+        list.SidePrizes.ShouldBeEmpty();
+    }
 }

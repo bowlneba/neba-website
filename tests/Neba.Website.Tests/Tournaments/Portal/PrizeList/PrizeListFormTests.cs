@@ -234,4 +234,25 @@ public sealed class PrizeListFormTests
             (SidePrizeKindValues.Ball, BallPrizeReasonValues.FirstOut, Second, null, false)
         ]);
     }
+
+    [Theory(DisplayName = "Check should refuse a high side cut share that rounds up past the largest amount")]
+    [InlineData("9999.50", 1, true)]
+    [InlineData("9999", 1, false)]
+    [InlineData("9999.50", 2, false)]
+    public void Check_ShouldRefuseAShareTooLarge(string total, int winners, bool isRefused)
+    {
+        // Arrange
+        var form = Form(PrizeListResponseFactory.Create(bowlers: Two));
+        form.SideCutTotal = total;
+        foreach (var bowler in Two.Take(winners))
+        {
+            form.AddSideCutWinner(bowler.BowlerId);
+        }
+
+        // Act
+        var problems = form.Check();
+
+        // Assert
+        problems.Any(problem => problem.FieldId == "pl-cut-total").ShouldBe(isRefused);
+    }
 }

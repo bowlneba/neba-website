@@ -40,25 +40,25 @@
                     <p class="pl-saved" role="status">@SavedText</p>
 
                     <fieldset class="pl-all" disabled="@IsBusy">
-                        <HighQualifierSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                        <HighQualifierSection Form="@_form" Problems="@_problems" Focus="@_focus" OnChanged="@Changed" />
 
                         @if (_form.ShowsHighSideCut)
                         {
-                            <HighSideCutSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                            <HighSideCutSection Form="@_form" Problems="@_problems" Focus="@_focus" OnChanged="@Changed" />
                         }
                         @if (_form.ShowsBalls)
                         {
-                            <BallsSection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                            <BallsSection Form="@_form" Problems="@_problems" Focus="@_focus" OnChanged="@Changed" />
                         }
                         @if (_form.ShowsTitleEntry)
                         {
-                            <TitleEntrySection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                            <TitleEntrySection Form="@_form" Problems="@_problems" Focus="@_focus" OnChanged="@Changed" />
                         }
                         @if (_form.ShowsUnusedEntry)
                         {
-                            <UnusedEntrySection Form="@_form" Problems="@_problems" Focus="_focus" OnChanged="Changed" />
+                            <UnusedEntrySection Form="@_form" Problems="@_problems" Focus="@_focus" OnChanged="@Changed" />
                         }
-                        <PlacePrizesTable Form="@_form" OnChanged="Changed" />
+                        <PlacePrizesTable Form="@_form" OnChanged="@Changed" />
                     </fieldset>
 
                     @if (_actionError is not null)

@@ -63,4 +63,9 @@ internal static class TournamentPrizeListErrors
     public static readonly Error NoUnusedEntry = Error.Validation(
         code: "TournamentPrizeList.NoUnusedEntry",
         description: "That bowler holds no unused entry for this tournament.");
+
+    public static readonly Error ShareTooLarge = Error.Validation(
+        code: "TournamentPrizeList.ShareTooLarge",
+        description: "Each winner's share, rounded up to a whole dollar, cannot be more than $9,999.");
+
 }

@@ -72,7 +72,7 @@
         <div class="pl-field pl-wide">
             <label for="pl-cut-other"><span class="sr-only">High side cut winner, </span>Someone else</label>
             <NebaAutocomplete Id="pl-cut-other" TValue="string" TItem="PrizeBowlerResponse"
-                              Value="@null" ValueChanged="AddAsync"
+                              Value="@null" ValueChanged="@AddAsync"
                               Items="@Others"
                               DisplayText="@(bowler => bowler.Name)"
                               ItemValue="@(bowler => bowler.BowlerId)"

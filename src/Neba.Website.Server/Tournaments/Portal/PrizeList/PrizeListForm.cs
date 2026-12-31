@@ -18,6 +18,7 @@ public sealed class PrizeListForm
 
     private const decimal MaxAmount = 9999.99m;
     private const string AmountMessage = "Enter an amount above 0, up to $9,999.99, with at most 2 decimals.";
+    private const string ShareMessage = "Each winner's share, rounded up to a whole dollar, cannot be more than $9,999.";
 
     private readonly Dictionary<string, PrizeBowlerResponse> _bowlers = [with(StringComparer.Ordinal)];
     private int _nextBallKey;
@@ -128,6 +129,9 @@ public sealed class PrizeListForm
         row.IsSelected = true;
     }
 
+    // The same rounding as TournamentPrizeList.Share in the API.
+    private static decimal TournamentShare(decimal total, int winners) => decimal.Ceiling(total / winners);
+
     /// <summary>The split to show: on a tie, or when rounding up changes a lone winner's share.</summary>
     public string? SplitText
     {
@@ -140,8 +144,7 @@ public sealed class PrizeListForm
                 return null;
             }
 
-            // The same rounding as TournamentPrizeList.Share in the API.
-            var share = decimal.Ceiling(total / winners.Count);
+            var share = TournamentShare(total, winners.Count);
 
             if (winners.Count == 1)
             {
@@ -454,6 +457,12 @@ public sealed class PrizeListForm
         if (!SideCuts.Any(row => row.IsSelected))
         {
             return;
+        }
+
+        if (TryAmount(SideCutTotal, out var total)
+            && TournamentShare(total, SideCuts.Count(row => row.IsSelected)) > MaxAmount)
+        {
+            problems.Add(new("pl-cut-total", ShareMessage));
         }
 
         if (!TryAmount(SideCutTotal, out _))
