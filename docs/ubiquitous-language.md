@@ -1146,6 +1146,48 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ---
 
+### Prize List
+
+**Definition**: The printed record of every prize a completed Tournament paid. It has a public copy and a staff-only USBC copy, which adds USBC IDs and leaves out bowling balls.
+
+**In Code**: `TournamentPrizeList`, `PrizeListCopy`; `GET`/`PUT /tournaments/{id}/prize-list`, `PUT /tournaments/{id}/prize-list/saved-copies`
+
+---
+
+### Side Prize
+
+**Definition**: A prize given beside the place prizes: [High Qualifier](#high-qualifier), [High Side Cut](#high-side-cut), bowling ball, Tournament of Champions entry cash or unused entry cash. A ball has no recorded value.
+
+**Rules**:
+
+- High side cut, unused entry and team entry cash count as 1099 earnings unless marked SMART
+- High qualifier money and singles entry cash are already inside the place money, so they are not counted again
+- Balls never count
+
+**In Code**: `TournamentSidePrize`, `SidePrizeKind`, `BallPrizeReason`; table `financial.tournament_side_prizes`
+
+---
+
+### High Qualifier
+
+**Definition**: The top qualifying seed of a Tournament, who is paid a set amount for it. In team events each partner is paid.
+
+---
+
+### High Side Cut
+
+**Definition**: One cash prize for the best qualifying score among [Side Cut](#side-cuts) bowlers who finish out of the money, across all side cuts. A tie splits it, each share rounded up to a whole dollar. One-bowler events only.
+
+---
+
+### First Out
+
+**Definition**: The first bowler outside the money, who is given a bowling ball certificate. In doubles, each partner of the first team out.
+
+**In Code**: `BallPrizeReason.FirstOut`
+
+---
+
 ### Tournament Finalist
 
 **Definition**: One competitor in a tournament's finals, with a [Seed](#seed). A bowler today; a team once team tournaments reach the website. Always "Tournament Finalist" in full: "finalist" alone means a Series finalist.
@@ -3465,6 +3507,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 - The result must have paid prize money
 - Clearing a mark is always allowed
 - A new result of a bowler under 18 on the tournament's end date starts marked
+- A [Side Prize](#side-prize) paid in cash can carry its own mark, set on the Prize List
 - A later sync never changes the mark
 - Series payouts cannot be marked
 

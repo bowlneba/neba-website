@@ -42,6 +42,8 @@ Click **Delete** and confirm. The file is gone for good.
 
 When a tournament is completed, the website adds its cut sheet and, once match play has come over, its match play bracket here, as public files "Added ... by BowlNEBA". You can rename them, make them staff only or delete them like any other file. A new import of scores or match play, or completing the tournament again, remakes them and keeps your name and choice of who sees them. A deleted one comes back at the next import. See [Finals reports](finals-reports.md).
 
+The [Prize List](prize-list.md) page saves two files here: a public list and a staff-only USBC copy. **Make prize list** remakes them.
+
 ## What bowlers see
 
 Public files show under **Files** on the tournament's page, grouped by category. Staff-only files never show there, not even to staff. Click the **Files** heading to close or open the list.
@@ -68,4 +70,5 @@ Deleting a tournament also deletes its files.
 ## Related
 
 - [Finals reports](finals-reports.md).
+- [Prize list](prize-list.md).
 - [Delete a tournament](delete-tournament.md).
