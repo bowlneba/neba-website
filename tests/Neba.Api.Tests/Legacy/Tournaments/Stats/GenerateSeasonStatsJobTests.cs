@@ -520,8 +520,10 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await CreateSeasonAndTournamentAsync(
+        var (_, tournament) = await CreateSeasonAndTournamentAsync(
             legacyTournamentId: 42, seasonStart: new DateOnly(2026, 1, 1), seasonEnd: new DateOnly(2026, 12, 31), ct);
+        tournament.CompleteTournament(entryCount: 100).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
         // No CreateBowlerAsync call - legacy bowler 999 has no website match.
 
         await InsertRoundRobinAsync(999, 42);
