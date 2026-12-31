@@ -4360,5 +4360,5 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 15. [x] **Add prize list help and terms**
    Staff need the steps, and the glossary the new words.
    Files: `docs/help/prize-list.md` and screenshots, `tests/e2e/docs-screenshots/prize-list.spec.ts`, `docs/help/1099-earnings.md`, `tournament-artifacts.md`, `docs/policies/can-access-tournament-portal.md`, `docs/ubiquitous-language.md`, `docs/go-live/v1.6.0.md`
-16. [ ] **Run `dotnet format`**
+16. [x] **Run `dotnet format`**
    CI fails an unformatted pull request. Run it at the repo root and commit the files it changed, by name. If nothing changed, tick the box without committing.
