@@ -2431,7 +2431,7 @@ Each commit builds and passes its own tests. Stage files by name. File lists fol
 
 - [x] **1. Add the lineage statement plan and mockups.** `docs/plans/tournament-lineage-statement.md`,
   `docs/plans/mockups/tournament-lineage-statement/`. So the work has its source in the branch.
-- [ ] **2. Work out lineage games.** `Domain/Lineage/` (facts, games, calculator), `LineageFactsFactory`,
+- [x] **2. Work out lineage games.** `Domain/Lineage/` (facts, games, calculator), `LineageFactsFactory`,
   `LineageSquadFactsFactory`, `LineageCalculatorTests`. The rules alone, with no database, are the part to review
   closest.
 - [ ] **3. Add the tournament lineage aggregate.** `TournamentLineage`, its ID, `LineageFigures`,
