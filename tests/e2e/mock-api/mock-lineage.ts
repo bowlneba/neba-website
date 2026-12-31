@@ -88,6 +88,28 @@ interface LineageHelpers {
   record: (key: string, body: string) => void;
 }
 
+function makeOfficial(res: ServerResponse, id: string, state: State, body: string, helpers: LineageHelpers): void {
+  const accepted = (JSON.parse(body) as { acceptsProjected?: boolean }).acceptsProjected === true;
+  if (state.lineageRate === undefined || !accepted) {
+    const reason = state.lineageRate === undefined
+      ? 'Set the lineage rate first.' : 'The figures still include projected games.';
+    helpers.sendJson(res, { status: 409, errors: [{ name: 'generalErrors', reason }] }, 409);
+    return;
+  }
+
+  saved.set(id, {
+    ...state,
+    official: {
+      entries: ENTRIES, gamesPerSquad: 5, gamesNotFinished: NOT_FINISHED, qualifyingGames: QUALIFYING,
+      finalsGames: FINALS, totalGames: TOTAL, rate: state.lineageRate, trophyDonation: state.trophyDonation,
+      ...money(state.lineageRate, state.trophyDonation), includesProjection: true,
+      madeAtUtc: '2026-10-18T18:14:00Z', artifactId: '01JX0000000000000000031680',
+    },
+  });
+  res.writeHead(204);
+  res.end();
+}
+
 export async function handleLineageRequest(
   req: IncomingMessage, res: ServerResponse, requestUrl: URL, helpers: LineageHelpers,
 ): Promise<boolean> {
@@ -126,28 +148,12 @@ export async function handleLineageRequest(
   helpers.record(requestUrl.pathname, body);
 
   if (action === '/official') {
-    const accepted = (JSON.parse(body) as { acceptsProjected?: boolean }).acceptsProjected === true;
-    if (state.lineageRate === undefined || !accepted) {
-      const reason = state.lineageRate === undefined
-        ? 'Set the lineage rate first.' : 'The figures still include projected games.';
-      helpers.sendJson(res, { status: 409, errors: [{ name: 'generalErrors', reason }] }, 409);
-      return true;
-    }
-
-    saved.set(id, {
-      ...state,
-      official: {
-        entries: ENTRIES, gamesPerSquad: 5, gamesNotFinished: NOT_FINISHED, qualifyingGames: QUALIFYING,
-        finalsGames: FINALS, totalGames: TOTAL, rate: state.lineageRate, trophyDonation: state.trophyDonation,
-        ...money(state.lineageRate, state.trophyDonation), includesProjection: true,
-        madeAtUtc: '2026-10-18T18:14:00Z', artifactId: '01JX0000000000000000031680',
-      },
-    });
-  } else {
-    const { amounts } = JSON.parse(body) as { amounts: Amounts };
-    saved.set(id, { ...state, lineageRate: amounts.lineageRate, trophyDonation: amounts.trophyDonation });
+    makeOfficial(res, id, state, body, helpers);
+    return true;
   }
 
+  const { amounts } = JSON.parse(body) as { amounts: Amounts };
+  saved.set(id, { ...state, lineageRate: amounts.lineageRate, trophyDonation: amounts.trophyDonation });
   res.writeHead(204);
   res.end();
   return true;
