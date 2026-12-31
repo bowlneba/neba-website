@@ -4326,7 +4326,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 4. [x] **Add the tournament prize list aggregate**
    The prize rules, with no database yet. Leave out `SidePrizeCashChanged` and the line that raises it: `FeatureBoundaryTests` demands a job for every event, and the job comes in commit 7.
    Files: Prize list ids, enums, `TournamentSidePrize`, `TournamentPrizeList`, input and fact records, errors, `Domain/ChampionsEntry.cs`; factories and unit tests
-5. [ ] **Suggest side prizes from the scores**
+5. [x] **Suggest side prizes from the scores**
    Pure logic, reviewed against the roll call table.
    Files: `Domain/SidePrizeSuggester.cs` and its tests
 6. [ ] **Store prize lists and saved copies**
