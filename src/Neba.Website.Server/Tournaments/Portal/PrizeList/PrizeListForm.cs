@@ -55,8 +55,12 @@ public sealed class PrizeListForm
         return new(response);
     }
 
-    /// <summary>What the API answered.</summary>
-    public PrizeListResponse Response { get; }
+    /// <summary>What the API answered, with any copies made since.</summary>
+    public PrizeListResponse Response { get; private set; }
+
+    /// <summary>Puts newly made copies in place of the ones read.</summary>
+    public void SetCopies(SavedPrizeListCopyResponse publicCopy, SavedPrizeListCopyResponse usbcCopy)
+        => Response = Response with { PublicCopy = publicCopy, UsbcCopy = usbcCopy };
 
     /// <summary>More than one bowler to an entry.</summary>
     public bool IsTeamEvent => Response.TeamSize > 1;

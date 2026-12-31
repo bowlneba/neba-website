@@ -300,20 +300,13 @@ public sealed class PrizeListPageTests : IDisposable
         Button(cut, "Make prize list").HasAttribute("disabled").ShouldBeTrue();
     }
 
-    [Fact(DisplayName = "A make should show a toast and read the copies again")]
-    public async Task Make_ShouldReload_WhenMade()
+    [Fact(DisplayName = "A make should show a toast and the new copies, without reading the list again")]
+    public async Task Make_ShouldShowTheCopies_WhenMade()
     {
         // Arrange
-        var isMade = false;
-        _answer = () => _responses.Ok(PrizeListResponseFactory.Create(
-            savedAtUtc: PrizeListResponseFactory.ValidSavedAtUtc,
-            publicCopy: isMade ? SavedPrizeListCopyResponseFactory.Create() : null));
+        Answer(PrizeListResponseFactory.Create(savedAtUtc: PrizeListResponseFactory.ValidSavedAtUtc));
         _api.Setup(api => api.MakePrizeListAsync(Id, It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                isMade = true;
-                return Task.FromResult(_responses.Ok(MadePrizeListResponseFactory.Create()));
-            });
+            .ReturnsAsync(_responses.Ok(MadePrizeListResponseFactory.Create()));
         var cut = Render();
 
         // Act
@@ -322,6 +315,7 @@ public sealed class PrizeListPageTests : IDisposable
         // Assert
         cut.Find(".pl-copies li").TextContent.ShouldContain("Made July 11 at 6:40 PM.");
         _toasts.Current.ShouldNotBeNull().Message.ShouldBe("Both copies were saved.");
+        _api.Verify(api => api.GetPrizeListAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "A make that fails should say the last copy is kept")]

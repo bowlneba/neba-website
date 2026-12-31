@@ -241,7 +241,9 @@ public sealed partial class PrizeListPage : ComponentBase, IDisposable
         else
         {
             Toasts.Show("Prize List Made", "Both copies were saved.", NotifySeverity.Success);
-            await ReloadAsync();
+
+            // Making changes only the copies, so the list is not read again. The form stays as it is.
+            _form!.SetCopies(made.Value.Public, made.Value.Usbc);
         }
 
         _isMaking = false;
