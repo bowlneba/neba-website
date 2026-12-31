@@ -4342,7 +4342,7 @@ Do these in order, in one session, with no subagents. Each commit holds its code
 9. [x] **Read a tournament's prize list**
    One reader and model for the page and the PDFs.
    Files: `TournamentEntryCountReader.cs`, `GetTournamentQueryHandler.cs` and its tests, `PrizeListReader.cs`, `PrizeListModelBuilder.cs`, the `BowlerTitlesReader` queries, `ApplicationConfiguration.cs`, tests
-10. [ ] **Add get and save prize list endpoints**
+10. [x] **Add get and save prize list endpoints**
    The page's read and write calls, before the page.
    Files: Use cases `GetPrizeList` and `SavePrizeList`, contracts, `IPrizeListApi`, tests
 11. [ ] **Make the public and USBC prize lists**
