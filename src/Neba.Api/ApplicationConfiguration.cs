@@ -48,6 +48,7 @@ public static class ApplicationConfiguration
             services.AddScoped<FinalsReportBuilder>();
             services.AddScoped<SavedReportWriter>();
             services.AddScoped<TournamentEntryCountReader>();
+            services.AddScoped<LineageReader>();
             services.AddScoped<PrizeListReader>();
             services.AddScoped<PrizeListWriter>();
             services.AddScoped<BowlerSsnStore>();
