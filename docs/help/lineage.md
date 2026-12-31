@@ -24,21 +24,21 @@ The badge at the top says **Estimate** while any figure is still projected or un
 | Entries | Each bowler who paid or has scores, once for each squad |
 | Qualifying games per squad | The tournament's games per squad |
 | Less games not finished | Games a bowler entered for but has no score for, once the squad has scores |
-| Qualifying games | The scores. A squad with no scores counts every entry and shows **(projected)** |
-| Finals games | The match play scores. Before the finals are done, the number of finalists gives the games |
+| Qualifying games | The scores. A squad counts every entry and shows **(projected)** until at least one bowler has all their games. A Baker squad has no scores to wait for: it counts once it has started |
+| Finals games | The match play scores. Before the finals are done, the number of finalists gives the games. The Masters has no projection |
 | Lineage rate, trophy donation | You |
 
-**Projected finals.** Each match drops one finalist and takes 2 games (4 in the Tournament of Champions). So 32 finalists give 62 games.
+**Projected finals.** Count 2 games for each finalist but the winner, so 32 finalists give 62 games. In the Tournament of Champions, count 4.
 
 **Baker.** A game is one team on one lane, so games come from the paid entries: 5 bowlers to a team, rounded up in each squad.
 
-**Cut short.** Only what was bowled counts. A squad with no scores counts 0, as long as another squad has scores.
+**Cut short.** Finals count only the games bowled. A squad with no scores counts 0, as long as another squad has scores. A squad that stopped before anyone finished all its games still counts every game it entered for, so check that figure.
 
 ## Set the amounts
 
 1. Enter the **Lineage rate**: the price of one game for one bowler.
 2. Check the **Trophy donation**. It starts at $50. Empty the box if the center gives none.
-3. If a **Finals games** box shows, the website cannot work the number out. Enter it from the score sheets. It shows for some team events and tournaments with no finals on the website.
+3. A **Finals games** box shows when the website does not have the full finals scores, such as for team events. Enter the number from the score sheets.
 4. Click **Save amounts**.
 
 ![The amounts, with the print and official buttons](images/lineage/amounts.png)
@@ -63,7 +63,7 @@ The page then shows **Official statement**, with the date, games, amount and **O
 
 ![The official statement](images/lineage/official.png)
 
-If games or amounts change later, the page says the figures differ. Make it official again to replace the saved copy.
+If games or amounts change later, the page says the figures differ. Make it official again to replace the saved copy. Statements loaded from before this page existed have no PDF and are not compared.
 
 ## Troubleshooting
 
@@ -74,6 +74,10 @@ If games or amounts change later, the page says the figures differ. Make it offi
 | "Enter and save the finals games first." | Type the finals games, then **Save amounts** |
 | "Save the amounts before you print or make it official." | Click **Save amounts** |
 | "Enter numbers only." | Remove commas, signs and letters |
+| "The rate must be above $0 and at most $99.99." | Fix the rate |
+| "The donation must be from $0 to $9,999.99." | Fix the donation |
+| "Finals games must be from 0 to 999." | Fix the number |
+| "The rate (or donation) can have at most 2 decimals." | Use cents at most, such as 3.25 |
 | "The figures still include projected games." | The scores changed while the page was open. Read the warning, then decide |
 | "The finals games are worked out for this tournament." | Scores arrived, so there is nothing to type. Reload the page |
 | "Someone else is saving this statement. Try again." | Wait a moment |

@@ -11,6 +11,10 @@
                rel="noopener">Open PDF</a>
         }
     </p>
+    @if (Official.IncludesProjection)
+    {
+        <p class="ln-projected-note">Made while some games were still projected.</p>
+    }
     @if (Lineage.OfficialDiffers)
     {
         <p class="ln-differs" role="status">

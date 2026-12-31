@@ -9,9 +9,9 @@ namespace Neba.Website.Tests.Tournaments.Portal.Lineage;
 public sealed class LineageViewTests
 {
     [Theory(DisplayName = "Why should say what a statement still waits on")]
-    [InlineData("Projected", "Projected", "1 squad not bowled, finals not decided.", TestDisplayName = "Both")]
-    [InlineData("Bowled", "Unknown", "Finals not decided.", TestDisplayName = "Finals")]
-    [InlineData("Projected", "Bowled", "1 squad not bowled.", TestDisplayName = "Squad")]
+    [InlineData("Projected", "Projected", "1 squad without all scores, finals not decided.", TestDisplayName = "Both")]
+    [InlineData("Bowled", "Unknown", "Finals games not entered.", TestDisplayName = "Finals")]
+    [InlineData("Projected", "Bowled", "1 squad without all scores.", TestDisplayName = "Squad")]
     [InlineData("Bowled", "Bowled", "Not every figure is in.", TestDisplayName = "Neither")]
     public void Why_ShouldNameWhatIsMissing(string squadSource, string finalsSource, string expected)
     {

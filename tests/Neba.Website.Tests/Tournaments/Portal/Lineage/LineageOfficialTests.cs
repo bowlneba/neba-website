@@ -16,9 +16,9 @@ public sealed class LineageOfficialTests : IDisposable
 
     public void Dispose() => _ctx.Dispose();
 
-    private IRenderedComponent<LineageOfficial> Render(string? artifactId, bool differs)
+    private IRenderedComponent<LineageOfficial> Render(string? artifactId, bool differs, bool projected = false)
     {
-        var official = LineageResponseFactory.Official(artifactId: artifactId);
+        var official = LineageResponseFactory.Official(artifactId: artifactId, includesProjection: projected);
 
         return _ctx.Render<LineageOfficial>(parameters => parameters
             .Add(c => c.TournamentId, TournamentId)
@@ -60,5 +60,18 @@ public sealed class LineageOfficialTests : IDisposable
 
         // Assert
         cut.Find(".ln-differs").TextContent.ShouldContain("Make it official again");
+    }
+
+    [Theory(DisplayName = "A statement made from projected games should say so")]
+    [InlineData(true, 1, TestDisplayName = "Projected")]
+    [InlineData(false, 0, TestDisplayName = "Final")]
+    public void Render_ShouldNoteProjection(bool projected, int notes)
+    {
+        // Arrange
+        // Act
+        var cut = Render(LineageResponseFactory.ValidArtifactId, differs: false, projected);
+
+        // Assert
+        cut.FindAll(".ln-projected-note").Count.ShouldBe(notes);
     }
 }

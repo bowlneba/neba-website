@@ -43,7 +43,7 @@ internal static class LineageView
     public static string Made(DateTimeOffset madeAtUtc)
         => EasternTime.From(madeAtUtc).ToString("MMM d, yyyy 'at' h:mm tt", Culture);
 
-    // "1 squad not bowled, finals not decided."
+    // "1 squad without all scores, finals not decided."
     public static string Why(LineageResponse lineage)
     {
         if (lineage.IsFinal)
@@ -60,12 +60,16 @@ internal static class LineageView
         }
         else if (projected > 0)
         {
-            parts.Add("squad".ToQuantity(projected) + " not bowled");
+            parts.Add("squad".ToQuantity(projected) + " without all scores");
         }
 
-        if (lineage.FinalsSource is "Projected" or "Unknown")
+        if (lineage.FinalsSource == "Projected")
         {
             parts.Add("finals not decided");
+        }
+        else if (lineage.FinalsSource == "Unknown")
+        {
+            parts.Add("finals games not entered");
         }
 
         var line = string.Join(", ", parts);

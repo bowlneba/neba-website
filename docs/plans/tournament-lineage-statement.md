@@ -1784,7 +1784,7 @@ internal static class LineageView
     public static string Made(DateTimeOffset madeAtUtc)
         => EasternTime.From(madeAtUtc).ToString("MMM d, yyyy 'at' h:mm tt", Culture);
 
-    // "1 squad not bowled, finals not decided."
+    // "1 squad without all scores, finals not decided." Messages on the validator rules are the domain errors' wording.
     public static string Why(LineageResponse lineage)
     {
         if (lineage.IsFinal)

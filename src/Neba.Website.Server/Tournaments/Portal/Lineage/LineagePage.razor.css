@@ -1,4 +1,5 @@
 .ln-state { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: 0 0 1rem; }
+.ln-why { color: var(--neba-text-muted); font-size: .9rem; }
 .ln-badge { border-radius: 99px; padding: .1rem .7rem; font-size: .85rem; font-weight: 600; }
 .ln-estimate { background: var(--neba-gold-light); color: var(--neba-on-gold); }
 .ln-final { background: var(--neba-blue-700); color: #fff; }

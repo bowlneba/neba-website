@@ -30,7 +30,7 @@
         {
             <p class="ln-state">
                 <span class="ln-badge @(_lineage.IsFinal ? "ln-final" : "ln-estimate")">@(_lineage.IsFinal ? "Final" : "Estimate")</span>
-                <span>@LineageView.Why(_lineage)</span>
+                <span class="ln-why">@LineageView.Why(_lineage)</span>
             </p>
 
             <div class="ln-split">

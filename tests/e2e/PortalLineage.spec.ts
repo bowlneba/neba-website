@@ -40,7 +40,7 @@ test('opens from the sidebar as an estimate', async ({ page }) => {
   await menu(page).getByRole('link', { name: 'Lineage' }).click();
 
   await expect(page).toHaveTitle('Lineage - BowlNEBA');
-  await expect(page.getByText('1 squad not bowled, finals not decided.')).toBeVisible();
+  await expect(page.getByText('1 squad without all scores, finals not decided.')).toBeVisible();
   await expect(line(page, 'Total games')).toHaveText('710');
   await expect(line(page, 'Total to center')).toHaveText('$2,080.00');
   await expect(page.getByRole('link', { name: 'Print estimate' }))
