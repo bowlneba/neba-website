@@ -57,6 +57,22 @@ public sealed class CreateNextSeasonJobHandlerTests(AppDbContextFixture fixture)
         logs.ShouldContain(l => l.Level == LogLevel.Information && l.Message.Contains("Created 2027 season"));
     }
 
+    [Fact(DisplayName = "Should take the current year from the Eastern date")]
+    public async Task ExecuteAsync_ShouldUseEasternYear_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
+        var handler = new CreateNextSeasonJobHandler(_dbContext, clock, _logger);
+
+        // Act
+        await handler.ExecuteAsync(new CreateNextSeasonJob(), ct);
+
+        // Assert
+        var season = await _dbContext.Seasons.AsNoTracking().SingleAsync(ct);
+        season.EndDate.ShouldBe(new DateOnly(2027, 12, 31));
+    }
+
     [Fact(DisplayName = "Should not create a season and should log when next year's season already exists")]
     public async Task ExecuteAsync_ShouldNotCreateSeason_WhenNextSeasonAlreadyExists()
     {

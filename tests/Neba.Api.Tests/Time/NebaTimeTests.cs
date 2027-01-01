@@ -16,7 +16,7 @@ public sealed class NebaTimeTests
     [InlineData("2027-03-14T07:00:00+00:00", "2027-03-14T03:00:00-04:00", TestDisplayName = "After spring forward")]
     [InlineData("2027-11-07T05:30:00+00:00", "2027-11-07T01:30:00-04:00", TestDisplayName = "First 1:30 of fall back")]
     [InlineData("2027-11-07T06:30:00+00:00", "2027-11-07T01:30:00-05:00", TestDisplayName = "Second 1:30 of fall back")]
-    public void ToEastern_ShouldUseOffsetInForce(string utc, string expected)
+    public void ToEastern_ShouldUseOffsetInForce_WhenClocksChange(string utc, string expected)
     {
         // Arrange
         var instant = DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture);
@@ -35,7 +35,7 @@ public sealed class NebaTimeTests
     [InlineData("2027-07-15T09:00:00", "2027-07-15T09:00:00-04:00", TestDisplayName = "Summer")]
     [InlineData("2027-03-14T02:30:00", "2027-03-14T03:30:00-04:00", TestDisplayName = "Skipped time moves forward")]
     [InlineData("2027-11-07T01:30:00", "2027-11-07T01:30:00-05:00", TestDisplayName = "Repeated time is standard time")]
-    public void FromEasternClock_ShouldResolveClockTime(string clockTime, string expected)
+    public void FromEasternClock_ShouldResolveClockTime_WhenGivenEasternReading(string clockTime, string expected)
     {
         // Arrange
         var local = DateTime.Parse(clockTime, CultureInfo.InvariantCulture);
@@ -55,7 +55,9 @@ public sealed class NebaTimeTests
     [InlineData("2026-07-15T01:30:00+00:00", "2026-07-14", "21:30", TestDisplayName = "UTC is already tomorrow in summer")]
     [InlineData("2026-01-16T02:30:00+00:00", "2026-01-15", "21:30", TestDisplayName = "UTC is already tomorrow in winter")]
     [InlineData("2025-07-12T22:00:00+09:00", "2025-07-12", "09:00", TestDisplayName = "Input offset is ignored")]
-    public void DateAndTimeOf_ShouldReturnEasternDateAndTime(string instant, string expectedDate, string expectedTime)
+    [InlineData("2027-03-14T07:30:00+00:00", "2027-03-14", "03:30", TestDisplayName = "Just after the skipped hour")]
+    [InlineData("2027-11-07T07:00:00+00:00", "2027-11-07", "02:00", TestDisplayName = "After the repeated hour")]
+    public void DateAndTimeOf_ShouldReturnEasternDateAndTime_WhenGivenAnInstant(string instant, string expectedDate, string expectedTime)
     {
         // Arrange
         var value = DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture);
@@ -80,4 +82,34 @@ public sealed class NebaTimeTests
         // Assert
         today.ShouldBe(new DateOnly(2027, 1, 15));
     }
+
+    [Theory(DisplayName = "DateOf should return the Eastern calendar date of an instant")]
+    [InlineData("2027-01-01T04:59:00+00:00", "2026-12-31", TestDisplayName = "Last minute of the Eastern year")]
+    [InlineData("2027-01-01T05:00:00+00:00", "2027-01-01", TestDisplayName = "First minute of the Eastern year")]
+    public void DateOf_ShouldReturnEasternDate_WhenNearMidnight(string instant, string expected)
+    {
+        // Arrange
+        var value = DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture);
+
+        // Act
+        var date = NebaTime.DateOf(value);
+
+        // Assert
+        date.ShouldBe(DateOnly.Parse(expected, CultureInfo.InvariantCulture));
+    }
+
+#nullable disable
+    [Fact(DisplayName = "Today should reject a missing clock")]
+    public void Today_ShouldThrow_WhenClockIsNull()
+    {
+        // Arrange
+        TimeProvider clock = null;
+
+        // Act
+        var today = () => NebaTime.Today(clock);
+
+        // Assert
+        Should.Throw<ArgumentNullException>(() => today());
+    }
+#nullable enable
 }

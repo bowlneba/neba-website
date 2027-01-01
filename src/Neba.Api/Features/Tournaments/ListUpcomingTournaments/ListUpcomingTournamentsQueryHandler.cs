@@ -24,7 +24,7 @@ internal sealed class ListUpcomingTournamentsQueryHandler(
         ListUpcomingTournamentsQuery query, CancellationToken cancellationToken)
     {
         // Back up one day so a tournament that ends today stays listed in every U.S. time zone;
-        // the website applies the exact "has it ended" check in its own time zone.
+        // the website applies the exact "has it ended" check in Eastern time.
         var cutoff = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime).AddDays(-1);
 
         var seasonIds = await _seasons

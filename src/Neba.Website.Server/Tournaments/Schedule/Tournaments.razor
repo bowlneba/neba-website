@@ -5,10 +5,11 @@
 @inject NavigationManager Nav
 @inject ISeriesApi SeriesApi
 @inject ApiExecutor ApiExecutor
-@using Neba.ServiceDefaults.Time
+@inject TimeProvider TimeProvider
 @using ErrorOr
 @using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Series
+@using Neba.ServiceDefaults.Time
 @using Neba.Website.Server.Services
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
@@ -224,7 +225,7 @@
                 return [];
             }
 
-            var today = NebaTime.Today(TimeProvider.System);
+            var today = NebaTime.Today(TimeProvider);
             var query = _activeTab == TournamentTab.Upcoming
                 ? _finales.Where(f => f.Date >= today)
                 : _finales.Where(f => f.Date < today && f.SeasonId == _activeSeason?.Id);
@@ -337,7 +338,7 @@
     private bool TrySetActiveSeason(List<SeasonViewModel> availableSeasons, out SeasonViewModel? matched, out
 SeasonViewModel? current)
     {
-        var today = NebaTime.Today(TimeProvider.System);
+        var today = NebaTime.Today(TimeProvider);
         var requestedYear = Year ?? today.Year;
 
         matched = availableSeasons.FirstOrDefault(s => s.ContainsYear(requestedYear));
@@ -484,7 +485,7 @@ SeasonViewModel? current)
 
     private void HandleSeasonChanged(int year)
     {
-        Nav.NavigateTo(year == NebaTime.Today(TimeProvider.System).Year ? "/tournaments" : $"/tournaments?year={year}");
+        Nav.NavigateTo(year == NebaTime.Today(TimeProvider).Year ? "/tournaments" : $"/tournaments?year={year}");
     }
 
     private void ClearFilters()

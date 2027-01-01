@@ -89,6 +89,7 @@ public sealed class EditArticleTests : IDisposable
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     public void Dispose()

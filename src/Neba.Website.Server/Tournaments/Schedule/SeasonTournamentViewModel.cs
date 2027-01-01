@@ -244,17 +244,20 @@ public sealed record SeasonTournamentViewModel
     public RegistrationStatus? RegistrationStatus =>
         CanRegister ? Neba.Website.Server.Tournaments.Schedule.RegistrationStatus.Open : null;
 
+    // The clock behind "today"; tests set it.
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>
     /// True when the event end date is before today.
     /// </summary>
-    public bool IsPast => EndDate < NebaTime.Today(TimeProvider.System);
+    public bool IsPast => EndDate < NebaTime.Today(Clock);
 
     /// <summary>
     /// True when this entry belongs to the merged 2020-21 COVID season.
     /// </summary>
     public bool IsMergedSeason => Season == "2020-21";
 
-    private int DaysFromToday => StartDate.DayNumber - NebaTime.Today(TimeProvider.System).DayNumber;
+    private int DaysFromToday => StartDate.DayNumber - NebaTime.Today(Clock).DayNumber;
 
     /// <summary>
     /// Whole days remaining until start (0 if today or past).

@@ -17,9 +17,10 @@ internal static class EmailLayout
     /// production (bowlneba.com); pass the caller's own <c>WebsiteSettings.BaseUrl</c> for any email
     /// that already carries a website link, so the logo/footer track the same domain (e.g. localhost in development).
     /// </param>
-    internal static string Wrap(string innerHtml, string websiteBaseUrl = ProductionBaseUrl)
+    /// <param name="clock">The clock behind the footer year; tests set it.</param>
+    internal static string Wrap(string innerHtml, string websiteBaseUrl = ProductionBaseUrl, TimeProvider? clock = null)
     {
-        var year = NebaTime.Today(TimeProvider.System).Year;
+        var year = NebaTime.Today(clock ?? TimeProvider.System).Year;
         return $"""
             <!DOCTYPE html>
             <html lang="en">

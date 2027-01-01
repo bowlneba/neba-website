@@ -8,8 +8,8 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
 
 using Neba.Api.Contracts.News;
@@ -203,8 +203,8 @@ public sealed class CreateArticleTests : IDisposable
         var currentSeason = SeasonViewModelFactory.Create(
             id: "season-current",
             description: "Current Season",
-            startDate: NebaTime.Today(TimeProvider.System).AddDays(-1),
-            endDate: NebaTime.Today(TimeProvider.System).AddDays(1));
+            startDate: NebaTime.DateOf(Now).AddDays(-1),
+            endDate: NebaTime.DateOf(Now).AddDays(1));
         var tournament = SeasonTournamentViewModelFactory.Create(id: "tournament-42", name: "Granite State Open");
 
         _mockTournamentApiService

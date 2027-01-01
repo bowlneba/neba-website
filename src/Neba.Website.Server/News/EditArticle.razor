@@ -21,6 +21,7 @@
 @inject NavigationManager NavigationManager
 @inject ToastService ToastService
 @inject IClientTimeZoneService ClientTimeZoneService
+@inject TimeProvider TimeProvider
 @inject ILogger<EditArticle> Logger
 
 <PageTitle>@(_article is not null ? "Edit " + _article.Title + " - BowlNEBA" : "Edit Article - BowlNEBA")</PageTitle>
@@ -363,7 +364,7 @@
     {
         try
         {
-            (_seasons, _selectedSeasonId, _tournaments) = await ArticleTournamentPickerHelper.LoadDefaultSeasonAsync(TournamentApiService);
+            (_seasons, _selectedSeasonId, _tournaments) = await ArticleTournamentPickerHelper.LoadDefaultSeasonAsync(TournamentApiService, TimeProvider);
         }
         finally
         {

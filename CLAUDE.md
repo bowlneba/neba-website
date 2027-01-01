@@ -128,7 +128,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 
 ### Dates and times
 
-- Eastern dates, times and "today" come from `NebaTime` (`Neba.ServiceDefaults/Time`, NodaTime). Never `DateTime.Today`/`Now`, and never your own `TimeZoneInfo` conversion.
+- Eastern dates, times and "today" come from `NebaTime` (`Neba.ServiceDefaults/Time`, NodaTime). Never `DateTime.Today`/`Now`, and never your own `TimeZoneInfo` conversion. Take the injected `TimeProvider`; times on the visitor's own clock (publish date, oil pattern reveal) go through `IClientTimeZoneService` (`docs/learnings/backend.md`).
 
 ### API route conventions
 

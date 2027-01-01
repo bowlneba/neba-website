@@ -15,7 +15,6 @@ using Neba.TestFactory.Series;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Series;
 using Neba.Website.Server.Services;
-using Neba.Website.Server.Time;
 
 using Refit;
 using Refit.Testing;
@@ -41,12 +40,8 @@ public sealed class SeriesListTests : IDisposable
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
-        var timeZone = new Mock<IClientTimeZoneService>(MockBehavior.Strict);
-        timeZone.Setup(x => x.ToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
-
         _ctx.Services.AddSingleton(_seriesApi.Object);
         _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2025, 6, 1, 12, 0, 0, TimeSpan.Zero)));
-        _ctx.Services.AddSingleton(timeZone.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
     }
 
@@ -113,6 +108,20 @@ public sealed class SeriesListTests : IDisposable
         cut.FindAll(".series-past li").Count.ShouldBe(1);
         cut.Find(".series-past a").GetAttribute("href").ShouldBe("/series/past");
         cut.Markup.ShouldContain("Past Series");
+    }
+
+    [Fact(DisplayName = "Should keep a Series current through its last day in Eastern time")]
+    public void Render_ShouldKeepSeriesCurrent_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        SetupList(Current());
+
+        // Act
+        var cut = _ctx.Render<SeriesList>();
+
+        // Assert
+        cut.FindAll("a.series-current").Count.ShouldBe(1);
     }
 
     [Fact(DisplayName = "Should head the page Tournament Series")]

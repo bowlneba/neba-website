@@ -296,3 +296,14 @@ The path, endpoints and limits are in `docs/architecture/live-updates.md`.
 - The message is not a domain event. Do not raise one for it, queue a job for it, or send it through `IDomainEventPublisher`.
 - Do not save registrations, squads or tournaments inside your own transaction without reading the interceptor. Inside one, a failed `pg_notify` would make Postgres refuse the commit.
 - A rule added to the interceptor runs in every save. A failure there must never fail the save.
+
+## Dates, times and `NebaTime` (#395)
+
+Storage is UTC. NEBA events happen in U.S. Eastern time, so every Eastern date or time comes from `NebaTime` (`Neba.ServiceDefaults/Time`), which uses NodaTime's own zone rules and not the machine's.
+
+- **Tournament dates stay `DateOnly`.** They are dates with no zone. NodaTime only converts between instants and dates or clock times; no NodaTime type is stored, so there is no Npgsql NodaTime plugin.
+- **`TimeProvider` stays the clock.** There is no `IClock` bridge: pass the injected `TimeProvider` to `NebaTime.Today`. Tests use `FakeTimeProvider` at an instant where the UTC and Eastern dates differ, such as `2027-01-01T03:00Z`.
+- **`ClientTimeZoneService` stays**, for times on the visitor's own clock: an article's publish date and an oil pattern's reveal time.
+- **`NebaTime.FromEasternClock`** reads a clock time with no offset (the Software's squad times). A time the clocks skip moves forward by the gap; a time they repeat is the second, standard time one.
+- **`ClientTimeZoneService.ToUtcAsync`** differs for a skipped time: it throws, so the form can reject what the person typed.
+- `LegacyTimeZones.Eastern` still reads the machine's zone data, because Hangfire schedules need a `TimeZoneInfo`. The default `aspnet` image has it; a chiseled or Alpine image might not.

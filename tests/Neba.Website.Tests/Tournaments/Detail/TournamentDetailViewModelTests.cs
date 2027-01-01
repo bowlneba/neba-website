@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
@@ -28,6 +30,22 @@ public sealed class TournamentDetailViewModelTests
 
         // Assert
         isUpcoming.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "IsUpcoming should use the Eastern date")]
+    public void IsUpcoming_ShouldUseEasternDate_WhenUtcIsAlreadyTomorrow()
+    {
+        // Arrange
+        var model = TournamentDetailViewModelFactory.Create(
+            startDate: new DateOnly(2026, 12, 31),
+            endDate: new DateOnly(2026, 12, 31),
+            status: "Scheduled") with { Clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)) };
+
+        // Act
+        var isUpcoming = model.IsUpcoming;
+
+        // Assert
+        isUpcoming.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "Should order breakdown sponsors by amount descending")]

@@ -6,6 +6,7 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Series;
@@ -65,6 +66,7 @@ public sealed class TournamentsPageTests : IDisposable
         SetupFinales();
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     public void Dispose()
@@ -710,6 +712,23 @@ public sealed class TournamentsPageTests : IDisposable
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should keep a Finale upcoming on the Eastern date while UTC is already tomorrow")]
+    public void Render_ShouldTreatFinaleAsUpcoming_WhenUtcIsAlreadyTomorrow()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        var season = MakeSeason(2026);
+        _dataService.Seasons = [season];
+        _dataService.SeasonData[season.Label] = [];
+        SetupFinales(FinaleOn(new DateOnly(2026, 12, 31), season.Id));
+
+        // Act
+        var cut = _ctx.Render<TournamentsPage>();
+
+        // Assert
+        cut.Find(".series-finale-card").ClassList.ShouldNotContain("series-finale-card--past");
+    }
 
     private static SeasonViewModel MakeSeason(int year) => SeasonViewModelFactory.Create(
         id: $"01JBMS0000000000000000{year % 100:D4}",

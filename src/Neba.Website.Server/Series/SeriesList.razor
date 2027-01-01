@@ -2,13 +2,12 @@
 @using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Series
 @using Neba.Website.Server.Services
-@using Neba.Website.Server.Time
+@using Neba.ServiceDefaults.Time
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 @inject ApiExecutor ApiExecutor
 @inject ISeriesApi SeriesApi
 @inject TimeProvider TimeProvider
-@inject IClientTimeZoneService ClientTimeZoneService
 
 <PageTitle>Series - BowlNEBA</PageTitle>
 
@@ -118,8 +117,7 @@
             return;
         }
 
-        var local = await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow());
-        var today = DateOnly.FromDateTime(local.DateTime);
+        var today = NebaTime.Today(TimeProvider);
         var all = result.Value.Items.Select(s => s.ToViewModel()).ToList();
 
         _current = [.. all.Where(s => s.SeasonEndDate >= today)];

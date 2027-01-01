@@ -1,5 +1,6 @@
-@using Neba.ServiceDefaults.Time
 @namespace Neba.Website.Server.Tournaments.Schedule
+@using Neba.ServiceDefaults.Time
+@inject TimeProvider TimeProvider
 
 <div class="season-timeline" role="group"
      aria-label="Season timeline for @Season season. @("tournament".ToQuantity(Tournaments.Count, formatProvider: DisplayCulture.English)).">
@@ -84,7 +85,7 @@
         _startYear = GetStartYear(Season);
         _months = _isMergedSeason ? BuildMergedMonths() : BuildNormalMonths();
 
-        var today = NebaTime.Today(TimeProvider.System);
+        var today = NebaTime.Today(TimeProvider);
         var seasonStart = new DateOnly(_startYear, 1, 1);
         var seasonEnd = new DateOnly(GetEndYear(Season), 12, 31);
 

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
@@ -320,5 +322,27 @@ public sealed class SeasonTournamentViewModelTests
 
         // Act & Assert
         model.ShowTeamEligibilityLink.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "Should judge past and countdown by the Eastern date")]
+    public void DateProperties_ShouldUseEasternDate_WhenUtcIsAlreadyTomorrow()
+    {
+        // Arrange
+        var clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
+        var endsToday = SeasonTournamentViewModelFactory.Create(
+            startDate: new DateOnly(2026, 12, 31),
+            endDate: new DateOnly(2026, 12, 31)) with { Clock = clock };
+        var startsTomorrow = SeasonTournamentViewModelFactory.Create(
+            startDate: new DateOnly(2027, 1, 1),
+            endDate: new DateOnly(2027, 1, 1)) with { Clock = clock };
+
+        // Act
+        var isPast = endsToday.IsPast;
+        var label = startsTomorrow.UrgencyLabel;
+
+        // Assert
+        isPast.ShouldBeFalse();
+        label.ShouldBe("Tomorrow");
+        startsTomorrow.DaysUntilStart.ShouldBe(1);
     }
 }

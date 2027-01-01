@@ -137,6 +137,7 @@ src/
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Printed Reports** | QuestPDF, under its Community license ([ADR-0012](docs/adr/0012-questpdf-for-printed-reports.md)) |
 | **Caching** | FusionCache |
+| **Dates and Times** | NodaTime (U.S. Eastern time rules) |
 | **API Documentation** | Scalar |
 | **HTTP Client** | Refit |
 | **Charts** | Blazor-ApexCharts |

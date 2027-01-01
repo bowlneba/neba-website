@@ -8,7 +8,6 @@ using Neba.Api.Contracts.Tournaments.PrizeList;
 using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
-using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Tournaments.Portal.PrizeList;
 

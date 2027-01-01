@@ -1,6 +1,8 @@
 using Bunit;
 
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
@@ -14,6 +16,8 @@ namespace Neba.Website.Tests.Tournaments.Schedule;
 public sealed class SeasonTimelineTests : IDisposable
 {
     private readonly BunitContext _ctx = new();
+
+    public SeasonTimelineTests() => _ctx.Services.AddSingleton(TimeProvider.System);
 
     public void Dispose() => _ctx.Dispose();
 
@@ -255,5 +259,21 @@ name: "Spring Open", season: currentYear, startDate: futureDate, endDate: future
 
         ariaLabel.ShouldContain("Spring Open");
         ariaLabel.ShouldContain("upcoming");
+    }
+
+    [Fact(DisplayName = "Should mark today in the ending season while UTC is already in the next year")]
+    public void Render_ShouldShowTodayMarker_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        var tournament = SeasonTournamentViewModelFactory.Create(season: "2026");
+
+        // Act
+        var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
+            .Add(p => p.Season, "2026")
+            .Add(p => p.Tournaments, [tournament]));
+
+        // Assert
+        cut.FindAll(".season-timeline__today-marker").Count.ShouldBe(1);
     }
 }
