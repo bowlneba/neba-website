@@ -28,7 +28,8 @@ public static class SeasonTournamentViewModelFactory
         int? teamSize = null,
         IReadOnlyList<DefendingTeamViewModel>? defendingChampions = null,
         TournamentSeriesViewModel? series = null,
-        string? nextTournamentId = null)
+        string? nextTournamentId = null,
+        IReadOnlyList<SeasonTournamentSidePrizeFundViewModel>? sidePrizeFunds = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -58,6 +59,7 @@ public static class SeasonTournamentViewModelFactory
             DefendingChampions = defendingChampions ?? [],
             Series = series,
             NextTournamentId = nextTournamentId,
+            SidePrizeFunds = sidePrizeFunds ?? [],
         };
 
     public static IReadOnlyCollection<SeasonTournamentViewModel> Bogus(int count, int? seed = null)

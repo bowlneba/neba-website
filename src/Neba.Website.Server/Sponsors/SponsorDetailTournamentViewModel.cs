@@ -29,4 +29,9 @@ public sealed record SponsorDetailTournamentViewModel
     /// Indicates whether this sponsor is the tournament's title sponsor.
     /// </summary>
     public required bool TitleSponsor { get; init; }
+
+    /// <summary>
+    /// Side prize funds in this tournament the sponsor put money into.
+    /// </summary>
+    public IReadOnlyList<string> FundNames { get; init; } = [];
 }

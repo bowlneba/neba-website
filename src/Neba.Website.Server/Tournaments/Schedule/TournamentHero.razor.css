@@ -242,3 +242,19 @@
         align-items: flex-start;
     }
 }
+
+.tournament-hero__fund {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid var(--neba-gold);
+    background: color-mix(in srgb, var(--neba-gold) 18%, transparent);
+    font-size: 0.875rem;
+    color: #fff;
+}
+
+.tournament-hero__funds {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    align-items: flex-start;
+}

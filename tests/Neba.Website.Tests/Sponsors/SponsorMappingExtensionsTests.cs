@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Features.Sponsors.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Sponsors;
 using Neba.Website.Server.Sponsors;
@@ -111,5 +112,35 @@ public sealed class SponsorMappingExtensionsTests
         mapped.StartDate.ShouldBe(tournament.StartDate);
         mapped.EndDate.ShouldBe(tournament.EndDate);
         mapped.TitleSponsor.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A tournament sponsored and given fund money should show once, newest first")]
+    public void ToViewModel_ShouldMergeSponsoredTournamentsAndFunds()
+    {
+        // Arrange
+        var titleId = TournamentId.New();
+        var response = SponsorDetailResponseFactory.Create(
+            tournamentsSponsored:
+            [
+                SponsorDetailTournamentResponseFactory.Create(
+                    tournamentId: titleId, startDate: new DateOnly(2026, 10, 17), titleSponsor: true)
+            ],
+            sidePrizeFundsSponsored:
+            [
+                SponsorDetailSidePrizeFundResponseFactory.Create(
+                    tournamentId: titleId.Value.ToString(), startDate: new DateOnly(2026, 10, 17)),
+                SponsorDetailSidePrizeFundResponseFactory.Create(
+                    tournamentId: "01JZ8K3M4N5P6Q7R8S9T0V1W2Y", tournamentName: "Winter Open",
+                    startDate: new DateOnly(2026, 12, 5), fundName: "Senior Women")
+            ]);
+
+        // Act
+        var tournaments = response.ToViewModel().TournamentsSponsored.ToList();
+
+        // Assert
+        tournaments.Select(t => t.TitleSponsor).ShouldBe([false, true]);
+        tournaments[0].Name.ShouldBe("Winter Open");
+        tournaments[0].FundNames.ShouldBe(["Senior Women"]);
+        tournaments[1].FundNames.ShouldBe(["Youth Prize Fund"]);
     }
 }

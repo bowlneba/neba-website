@@ -130,6 +130,7 @@ internal sealed class TournamentApiService(
             PatternName = firstOilPattern?.Name,
             PatternLength = firstOilPattern?.Length,
             PatternLengthCategory = response.PatternLengthCategory,
+            SidePrizeFunds = [.. response.SidePrizeFunds.Select(f => new SeasonTournamentSidePrizeFundViewModel(f.Name, f.Total, [.. f.SponsorNames]))],
         };
     }
 }

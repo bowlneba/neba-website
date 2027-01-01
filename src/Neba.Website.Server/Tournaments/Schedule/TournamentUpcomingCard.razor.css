@@ -289,3 +289,19 @@
         transition: none;
     }
 }
+
+.tournament-upcoming-card__fund {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid var(--neba-gold);
+    background: color-mix(in srgb, var(--neba-gold) 14%, transparent);
+    font-size: 0.875rem;
+    color: var(--neba-text);
+}
+
+.tournament-upcoming-card__funds {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}

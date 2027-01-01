@@ -257,6 +257,10 @@ const MOCK_SPONSOR_PRO_SHOP_PLUS = {
   sponsorContactEmailAddress: null,
   sponsorContactPhoneNumber: null,
   sponsorContactPhoneNumberType: null,
+  // Sponsors.spec.ts: a fund in the title-sponsored tournament, so the tournament must still show once.
+  sidePrizeFundsSponsored: [
+    { tournamentId: '01JX0000000000000000000010', tournamentName: 'NEBA Spring Classic', startDate: '2024-09-21', endDate: '2024-09-21', fundName: 'Youth Prize Fund' },
+  ],
   tournamentsSponsored: [
     {
       tournamentId: '01JX0000000000000000000010', // MOCK_TOURNAMENT_ID

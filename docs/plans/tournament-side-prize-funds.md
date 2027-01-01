@@ -67,7 +67,7 @@ Run the full suite once, after commit 15.
 - [x] 11. Add the side fund winners page
 - [x] 12. Return side prize funds on public tournament and sponsor reads
 - [x] 13. Show side prize funds on the tournament page
-- [ ] 14. Show side prize funds on tournament cards and sponsor pages
+- [x] 14. Show side prize funds on tournament cards and sponsor pages
 - [ ] 15. Document side prize funds
 - [ ] 16. Run dotnet format
 
@@ -1506,7 +1506,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **13. Show side prize funds on the tournament page**
   Files: view models and mapping, `SidePrizeFundSources`, `SidePrizeFundNotice`, `SidePrizeFundResults`, `LanesAndScores`, `TournamentDetail.razor`, bUnit and `TournamentDetail.spec.ts` tests.
   Why: advertises each fund and shows its winners.
-- [ ] **14. Show side prize funds on tournament cards and sponsor pages**
+- [x] **14. Show side prize funds on tournament cards and sponsor pages**
   Files: `TournamentUpcomingCard`, `TournamentHero`, `SeasonTournamentViewModel`, `TournamentApiService`, `SponsorDetail.razor`, its view model and mapping, bUnit and e2e tests.
   Why: people see a fund before they open the tournament.
 - [ ] **15. Document side prize funds**

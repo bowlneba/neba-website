@@ -187,6 +187,41 @@ public sealed class TournamentApiServiceTests
         vm.TitleEligible.ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "GetTournamentsForSeasonAsync should map side prize funds")]
+    public async Task GetTournamentsForSeasonAsync_ShouldMapSidePrizeFunds()
+    {
+        // Arrange
+        var season = new SeasonViewModel
+        {
+            Id = "01000000000000000000000001",
+            Description = "2026-2027 Season",
+            StartDate = new DateOnly(2026, 9, 1),
+            EndDate = new DateOnly(2027, 6, 30),
+        };
+        var tournament = new SeasonTournamentResponse
+        {
+            SidePrizeFunds = [SeasonTournamentSidePrizeFundResponseFactory.Create()],
+            Id = "01000000000000000000000002",
+            Name = "NEBA Singles",
+            StartDate = new DateOnly(2026, 11, 1),
+            EndDate = new DateOnly(2026, 11, 1),
+            TournamentType = "Singles",
+            Status = "Scheduled",
+            TitleEligible = false,
+            StatsEligible = true,
+        };
+        SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
+
+        // Act
+        var result = await _service.GetTournamentsForSeasonAsync(season, TestContext.Current.CancellationToken);
+
+        // Assert
+        var fund = result.Value.Single().SidePrizeFunds.ShouldHaveSingleItem();
+        fund.Name.ShouldBe("Youth Prize Fund");
+        fund.Total.ShouldBe(600m);
+        fund.SponsorNames.ShouldBe(["Acme Lanes"]);
+    }
+
     [Fact(DisplayName = "GetTournamentsForSeasonAsync should map team size and defending champions")]
     public async Task GetTournamentsForSeasonAsync_ShouldMapTeamSizeAndDefendingChampions()
     {

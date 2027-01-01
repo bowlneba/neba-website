@@ -114,6 +114,11 @@ test.describe('Sponsor detail page', () => {
     await expect(page.locator('.sponsor-detail__badge--title-sponsor')).toContainText('Title Sponsor');
   });
 
+  test('names the side prize fund on the tournament it belongs to, listed once', async ({ page }) => {
+    await expect(page.locator('.sponsor-detail__tournament-list__item')).toHaveCount(1);
+    await expect(page.locator('.sponsor-detail__badge--fund')).toHaveText('Youth Prize Fund');
+  });
+
   test('clicking a sponsored tournament navigates to the tournament detail page', async ({ page }) => {
     await page.locator('.sponsor-detail__tournament-list__link').click();
     await expect(page).toHaveURL('/tournaments/01JX0000000000000000000010');

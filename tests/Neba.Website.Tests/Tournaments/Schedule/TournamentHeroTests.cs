@@ -125,4 +125,39 @@ public sealed class TournamentHeroTests : IDisposable
         // Assert
         cut.FindAll("button.logo-edit-button").ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "Each side prize fund should show its total, and its sponsors when it has any")]
+    public void Render_ShouldShowSidePrizeFunds()
+    {
+        // Arrange
+        var tournament = SeasonTournamentViewModelFactory.Create(sidePrizeFunds:
+        [
+            new SeasonTournamentSidePrizeFundViewModel("Youth Prize Fund", 1300m, ["Acme Lanes", "Pro Shop Plus"]),
+            new SeasonTournamentSidePrizeFundViewModel("Senior Women", 250m, [])
+        ]);
+
+        // Act
+        var cut = _ctx.Render<TournamentHero>(parameters => parameters
+            .Add(p => p.Tournament, tournament));
+
+        // Assert
+        cut.FindAll(".tournament-hero__fund").Select(p => p.TextContent.Trim()).ShouldBe(
+            ["Youth Prize Fund $1,300, sponsored by Acme Lanes and Pro Shop Plus", "Senior Women $250"]);
+    }
+
+    [Fact(DisplayName = "A cancelled tournament should show no side prize fund")]
+    public void Render_ShouldShowNoSidePrizeFunds_WhenCancelled()
+    {
+        // Arrange
+        var tournament = SeasonTournamentViewModelFactory.Create(
+            status: "Cancelled",
+            sidePrizeFunds: [new SeasonTournamentSidePrizeFundViewModel("Youth Prize Fund", 1300m, [])]);
+
+        // Act
+        var cut = _ctx.Render<TournamentHero>(parameters => parameters
+            .Add(p => p.Tournament, tournament));
+
+        // Assert
+        cut.FindAll(".tournament-hero__fund").ShouldBeEmpty();
+    }
 }

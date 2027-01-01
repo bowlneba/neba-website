@@ -136,6 +136,10 @@ else
                                     {
                                         <span class="sponsor-detail__badge sponsor-detail__badge--title-sponsor">Title Sponsor</span>
                                     }
+                                    @foreach (var fundName in tournament.FundNames)
+                                    {
+                                        <span class="sponsor-detail__badge sponsor-detail__badge--fund">@fundName</span>
+                                    }
                                     <span class="sponsor-detail__tournament-list__dates">
                                         @FormatTournamentDateRange(tournament.StartDate, tournament.EndDate)
                                     </span>
