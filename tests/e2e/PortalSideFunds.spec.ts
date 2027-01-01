@@ -77,3 +77,22 @@ test('asks before leaving with unsaved changes', async ({ page }) => {
   await page.getByRole('button', { name: 'Stay' }).click();
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Youth Prize Fund');
 });
+
+test('saves the suggested winners and shows them as saved', async ({ page }) => {
+  await open(page);
+  await addFund(page, '100');
+  await saveFund(page);
+
+  await page.getByRole('link', { name: 'Choose winners' }).click();
+  await expect(page.getByRole('heading', { name: 'Youth Prize Fund winners', level: 1 })).toBeVisible();
+  await expect(page.getByText('Suggested from the final standing.')).toBeVisible();
+  await enter(page, 'Alex Sample amount', '80');
+  await expect(page.getByRole('status').filter({ hasText: '$20 stays unpaid.' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save winners' }).click();
+  await expect(page.getByText('The winners were saved.')).toBeVisible();
+  await expect(page.getByText('Suggested from the final standing.')).toBeHidden();
+
+  await page.getByRole('link', { name: 'All funds' }).click();
+  await expect(page.getByRole('link', { name: '1 saved' })).toBeVisible();
+});

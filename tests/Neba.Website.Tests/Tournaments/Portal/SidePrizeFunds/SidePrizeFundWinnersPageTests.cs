@@ -1,0 +1,221 @@
+using System.Net;
+
+using Bunit;
+using Bunit.TestDoubles;
+
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Neba.Api.Contracts.Tournaments.SidePrizeFunds;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
+using Neba.Website.Server.Clock;
+using Neba.Website.Server.Components;
+using Neba.Website.Server.Help;
+using Neba.Website.Server.Notifications;
+using Neba.Website.Server.Services;
+using Neba.Website.Server.Tournaments.Portal.SidePrizeFunds;
+using Neba.Website.Tests.TestSupport;
+
+using Refit;
+
+namespace Neba.Website.Tests.Tournaments.Portal.SidePrizeFunds;
+
+[UnitTest]
+[Component("Website.Tournaments.Portal.SidePrizeFundWinnersPage")]
+public sealed class SidePrizeFundWinnersPageTests : IDisposable
+{
+    private const string Id = SidePrizeFundIds.ValidTournamentId;
+    private const string FundId = SidePrizeFundIds.ValidFundId;
+
+    private readonly BunitContext _ctx = new();
+    private readonly Mock<ISidePrizeFundsApi> _api = new(MockBehavior.Strict);
+    private readonly ApiResponses _responses = new();
+    private readonly ToastService _toasts = new();
+
+    private SidePrizeFundResponse _fund = SidePrizeFundResponseFactory.Create();
+    private bool _canSave = true;
+    private SaveSidePrizeFundWinnersRequest? _sent;
+
+    public SidePrizeFundWinnersPageTests()
+    {
+        var stopwatch = new Mock<IStopwatchProvider>(MockBehavior.Strict);
+        stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
+        stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
+
+        _api.Setup(api => api.ListAsync(Id, It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(_responses.Ok(
+                SidePrizeFundsResponseFactory.Create(canSaveWinners: _canSave, funds: [_fund]))));
+
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ctx.AddAuthorization().SetAuthorized("staff@example.com");
+        _ctx.Services.AddSingleton(_api.Object);
+        _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
+        _ctx.Services.AddSingleton<HelpDocumentService>();
+        _ctx.Services.AddSingleton(_toasts);
+    }
+
+    public void Dispose()
+    {
+        _ctx.Dispose();
+        _responses.Dispose();
+        _toasts.Dispose();
+    }
+
+    private IRenderedComponent<SidePrizeFundWinnersPage> Render()
+        => _ctx.Render<SidePrizeFundWinnersPage>(parameters => parameters
+            .Add(page => page.Id, Id)
+            .Add(page => page.FundId, FundId));
+
+    private void ExpectSave()
+        => _api.Setup(api => api.SaveWinnersAsync(Id, FundId, It.IsAny<SaveSidePrizeFundWinnersRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, string _, SaveSidePrizeFundWinnersRequest request, CancellationToken _) => _sent = request)
+            .Returns(() => Task.FromResult<IApiResponse>(_responses.Accepted()));
+
+    private static bool IsDirty(IRenderedComponent<SidePrizeFundWinnersPage> cut)
+        => cut.FindComponent<DirtyFormGuard>().Instance.IsDirty;
+
+    [Fact(DisplayName = "Before the results arrive the page should only say why")]
+    public void Render_ShouldSayNotOpen()
+    {
+        // Arrange
+        _canSave = false;
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Winners can be chosen once the tournament is completed");
+        cut.FindAll("button.save-winners").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Saved winners should show with what stays unpaid, not dirty")]
+    public void Render_ShouldShowSaved()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            total: 600m, winners: [SidePrizeFundWinnerResponseFactory.Create(amount: 400m)]);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find("td.finish").TextContent.ShouldBe("12th");
+        cut.Find("[role=status]").TextContent.ShouldBe("Paying $400 of $600. $200 stays unpaid.");
+        cut.Markup.ShouldNotContain("Suggested from the final standing.");
+        IsDirty(cut).ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Suggestions should fill an empty list and be saved as shown")]
+    public async Task Save_ShouldSendSuggestions()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            suggestions: [SidePrizeFundWinnerResponseFactory.Create(isScholarship: true)]);
+        ExpectSave();
+        var cut = Render();
+        cut.Markup.ShouldContain("Suggested from the final standing.");
+        IsDirty(cut).ShouldBeTrue();
+
+        // Act
+        await cut.Find("button.save-winners").ClickAsync();
+
+        // Assert
+        var winner = _sent.ShouldNotBeNull().Winners.ShouldHaveSingleItem();
+        winner.Amount.ShouldBe(600m);
+        winner.IsScholarship.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A winner who no longer qualifies should hold back the save until removed")]
+    public async Task Save_ShouldRefuseIneligible()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            winners: [SidePrizeFundWinnerResponseFactory.Create(bowlerId: "gone", isEligible: false)]);
+        ExpectSave();
+        var cut = Render();
+        cut.Markup.ShouldContain("No longer qualifies.");
+        await cut.Find("button.save-winners").ClickAsync();
+        _sent.ShouldBeNull();
+
+        // Act
+        await cut.Find("button.link").ClickAsync();
+        await cut.Find("button.save-winners").ClickAsync();
+
+        // Assert
+        _sent.ShouldNotBeNull().Winners.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An added winner should take the next place and need an amount")]
+    public async Task Add_ShouldTakeNextPlace()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            winners: [SidePrizeFundWinnerResponseFactory.Create()],
+            eligible:
+            [
+                SidePrizeFundBowlerResponseFactory.Create(),
+                SidePrizeFundBowlerResponseFactory.Create(bowlerId: "second", name: "Jo Bennett", resultPlace: 3)
+            ]);
+        var cut = Render();
+        var picker = cut.FindComponent<NebaAutocomplete<string, SidePrizeFundBowlerResponse>>();
+        picker.Instance.Items.ShouldHaveSingleItem();
+
+        // Act
+        await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync("second"));
+        await cut.Find("button.save-winners").ClickAsync();
+
+        // Assert
+        cut.Find("input[aria-label='Jo Bennett place']").GetAttribute("value").ShouldBe("2");
+        cut.Markup.ShouldContain("Enter a place and an amount for each winner.");
+    }
+
+    [Theory(DisplayName = "SMART should be offered only to a bowler who may take it")]
+    [InlineData(true, 1, TestDisplayName = "May")]
+    [InlineData(false, 0, TestDisplayName = "May not")]
+    public void Render_ShouldOfferScholarship(bool mayTake, int expected)
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            winners: [SidePrizeFundWinnerResponseFactory.Create()],
+            eligible: [SidePrizeFundBowlerResponseFactory.Create(mayTakeScholarship: mayTake)]);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindAll("input[type=checkbox]").Count.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "A bowler who cannot be judged should be named")]
+    public void Render_ShouldNameUndecided()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(
+            undecided: [SidePrizeFundBowlerResponseFactory.Create(name: "Sam Nodate")]);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find("p.undecided").TextContent.ShouldContain("Sam Nodate has");
+    }
+
+    [Fact(DisplayName = "A refused save should show the API's reason")]
+    public async Task Save_ShouldShowApiError()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(winners: [SidePrizeFundWinnerResponseFactory.Create()]);
+        var refusal = await _responses.ProblemWriteAsync(HttpStatusCode.Conflict, "Another save is running.");
+        _api.Setup(api => api.SaveWinnersAsync(Id, FundId, It.IsAny<SaveSidePrizeFundWinnersRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(refusal));
+        var cut = Render();
+
+        // Act
+        await cut.Find("button.save-winners").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Another save is running.");
+    }
+}

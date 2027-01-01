@@ -1,0 +1,127 @@
+.note {
+    margin: 12px 0;
+    color: var(--neba-text-muted);
+}
+
+.winners {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.winners th,
+.winners td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--neba-border);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.winners th {
+    color: var(--neba-text-muted);
+    font-size: 13px;
+}
+
+input[type=number] {
+    width: 72px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid #7d8696;
+    border-radius: 6px;
+    background: var(--neba-surface);
+    color: var(--neba-text);
+    font: inherit;
+}
+
+input[type=number].amount {
+    width: 110px;
+}
+
+.dark input[type=number] {
+    border-color: #59636e;
+}
+
+input[type=checkbox] {
+    width: 18px;
+    height: 18px;
+}
+
+.flag {
+    background: rgb(217 119 6 / .12);
+}
+
+.warn {
+    display: block;
+    color: #9a4407;
+    font-weight: 600;
+}
+
+.dark .warn {
+    color: #fbbf24;
+}
+
+.link {
+    min-height: 38px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--neba-blue-700);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dark .link {
+    color: var(--neba-blue-300);
+}
+
+.add {
+    display: grid;
+    gap: 3px;
+    max-width: 380px;
+    padding-top: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.undecided {
+    margin: 14px 0;
+}
+
+/* Each winner becomes a block on a phone. Tournament finish is left out. */
+@media (max-width: 767px) {
+    .winners thead,
+    .winners .finish {
+        display: none;
+    }
+
+    .winners,
+    .winners tbody {
+        display: block;
+    }
+
+    .winners tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--neba-border);
+    }
+
+    .winners td {
+        padding: 0;
+        border: 0;
+    }
+
+    .winners .bowler {
+        flex: 1;
+        min-width: 140px;
+        font-weight: 600;
+    }
+
+    .winners .smart:not(:empty)::before {
+        content: "SMART ";
+        font-size: 13px;
+    }
+}

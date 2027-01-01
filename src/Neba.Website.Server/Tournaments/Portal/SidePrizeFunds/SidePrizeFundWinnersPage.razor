@@ -1,0 +1,342 @@
+@page "/tournaments/{Id}/portal/side-prize-funds/{FundId}/winners"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Tournaments.SidePrizeFunds
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = TournamentAreas.SidePrizeFundsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ISidePrizeFundsApi SidePrizeFundsApi
+@inject ToastService ToastService
+
+<PageTitle>Side Prize Fund Winners - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="@(_fund is null ? "Winners" : _fund.Name + " winners")" HelpDocName="side-prize-funds">
+    <Actions><a class="neba-btn neba-btn-secondary" href="@Base">All funds</a></Actions>
+</ManagementPageHeader>
+
+<DelayedSkeleton IsLoading="@(_funds is null && _loadError is null)" Label="Loading the winners">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" /></div></Skeleton>
+    <ChildContent>
+        @if (_loadError is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadError" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_funds is { TeamSize: > 1 })
+        {
+            <p>Team tournaments have no side prize funds.</p>
+        }
+        else if (_funds is not null && _fund is null)
+        {
+            <p>That fund is no longer here.</p>
+            <p><a href="@Base">See all funds</a></p>
+        }
+        else if (_funds is { CanSaveWinners: false })
+        {
+            <p>Winners can be chosen once the tournament is completed and its results have arrived.</p>
+        }
+        else if (_funds is not null && _fund is not null)
+        {
+            <p class="note">
+                @SidePrizeFundText.WhoCanWin(_fund.MinimumAge, _fund.MaximumAge, _fund.Gender).
+                @SidePrizeFundText.Money(_fund.Total) fund. Tournament finish shows where each bowler placed overall.
+            </p>
+            @if (_isSuggested)
+            {
+                <p><strong>Suggested from the final standing. Check them and save.</strong></p>
+            }
+
+            <div class="mgmt-sheet mgmt-pad">
+                @if (_rows.Count > 0)
+                {
+                    <table class="winners">
+                        <thead>
+                            <tr>
+                                <th>Place</th><th>Bowler</th><th class="finish">Tournament finish</th><th>Amount</th>
+                                <th>SMART</th><th><span class="sr-only">Remove</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _rows)
+                            {
+                                <tr @key="row.BowlerId" class="@(row.IsEligible ? null : "flag")">
+                                    <td class="place">
+                                        <input type="number" min="1" aria-label="@(row.Name + " place")"
+                                               @bind="row.Place" @bind:after="Changed" />
+                                    </td>
+                                    <td class="bowler">
+                                        @row.Name
+                                        @if (!row.IsEligible)
+                                        {
+                                            <span class="warn">No longer qualifies. Remove before saving.</span>
+                                        }
+                                    </td>
+                                    <td class="finish">@row.ResultPlace?.Ordinalize()</td>
+                                    <td>
+                                        <input class="amount" type="number" min="0.01" step="0.01"
+                                               aria-label="@(row.Name + " amount")" @bind="row.Amount" @bind:after="Changed" />
+                                    </td>
+                                    <td class="smart">
+                                        @if (row.ShowsScholarship)
+                                        {
+                                            <input type="checkbox" aria-label="@(row.Name + " SMART")"
+                                                   @bind="row.IsScholarship" @bind:after="Changed" />
+                                        }
+                                    </td>
+                                    <td>
+                                        <button type="button" class="link" aria-label="@("Remove " + row.Name)"
+                                                @onclick="@(() => Remove(row))">Remove</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <div class="add">
+                    <label for="add-winner">Add a winner</label>
+                    <NebaAutocomplete TValue="string" TItem="SidePrizeFundBowlerResponse" Id="add-winner"
+                                      Items="@Choices()" DisplayText="@ChoiceText" ItemValue="@(b => b.BowlerId)"
+                                      EmptyLabel="Choose an eligible bowler" Value="@null" ValueChanged="Add" />
+                </div>
+            </div>
+
+            @if (_fund.Undecided.Count > 0)
+            {
+                <p class="undecided">
+                    <strong>Cannot tell:</strong>
+                    @_fund.Undecided.Select(b => b.Name).Humanize("and") @(_fund.Undecided.Count == 1 ? "has" : "have")
+                    no birth date or gender on record. Add it to the bowler's record to include them.
+                </p>
+            }
+
+            <p class="note" role="status">@PaidText</p>
+
+            @if (_error is not null)
+            {
+                <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_error" Dismissible="false" />
+            }
+
+            <button type="button" class="neba-btn neba-btn-primary save-winners" disabled="@_isBusy" @onclick="SaveAsync">
+                Save winners
+            </button>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<DirtyFormGuard IsDirty="@_isDirty" />
+
+@code {
+    private sealed class Row
+    {
+        public required string BowlerId { get; init; }
+        public required string Name { get; init; }
+        public int? ResultPlace { get; init; }
+        public bool ShowsScholarship { get; init; }
+        public bool IsEligible { get; init; } = true;
+        public int? Place { get; set; }
+        public decimal? Amount { get; set; }
+        public bool IsScholarship { get; set; }
+    }
+
+    private SidePrizeFundsResponse? _funds;
+    private SidePrizeFundResponse? _fund;
+    private List<Row> _rows = [];
+    private string? _loadError;
+    private string? _error;
+    private bool _isSuggested;
+    private bool _isBusy;
+    private bool _isDirty;
+    private (string Id, string FundId)? _open;
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string FundId { get; set; } = string.Empty;
+
+    private string Base => $"/tournaments/{Id}/portal/side-prize-funds";
+
+    private List<SidePrizeFundBowlerResponse> Choices()
+        => [.. _fund!.Eligible.Where(bowler => _rows.TrueForAll(row => row.BowlerId != bowler.BowlerId))];
+
+    private string PaidText
+    {
+        get
+        {
+            var paid = _rows.Sum(row => row.Amount ?? 0m);
+            var left = _fund!.Total - paid;
+            var lead = $"Paying {SidePrizeFundText.Money(paid)} of {SidePrizeFundText.Money(_fund.Total)}.";
+
+            return left switch
+            {
+                0 => lead,
+                > 0 => lead + $" {SidePrizeFundText.Money(left)} stays unpaid.",
+                _ => lead + $" {SidePrizeFundText.Money(-left)} more than the fund."
+            };
+        }
+    }
+
+    private static string ChoiceText(SidePrizeFundBowlerResponse bowler)
+        => $"{bowler.Name} ({bowler.ResultPlace.Ordinalize()})";
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (_open == (Id, FundId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _open = (Id, FundId);
+        _funds = null;
+        _fund = null;
+        _rows = [];
+        _error = null;
+        _isBusy = false;
+        _isDirty = false;
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var open = (Id, FundId);
+        var id = Id;
+        _loadError = null;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "ListSidePrizeFunds", ct => SidePrizeFundsApi.ListAsync(id, ct));
+
+        if (open != (Id, FundId))
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            _funds = null;
+            _loadError = result.FirstError.Description;
+            return;
+        }
+
+        _funds = result.Value;
+        _fund = _funds.Funds.FirstOrDefault(fund => fund.Id == FundId);
+        _isSuggested = _fund is { Winners.Count: 0, Suggestions.Count: > 0 } && _funds.CanSaveWinners;
+        _isDirty = _isSuggested;
+        _rows = [];
+
+        if (_fund is not null)
+        {
+            var eligible = _fund.Eligible.ToDictionary(bowler => bowler.BowlerId);
+            _rows = [.. (_fund.Winners.Count > 0 ? _fund.Winners : _fund.Suggestions).Select(winner =>
+            {
+                var bowler = eligible.GetValueOrDefault(winner.BowlerId);
+
+                return new Row
+                {
+                    BowlerId = winner.BowlerId,
+                    Name = winner.Name,
+                    ResultPlace = bowler?.ResultPlace,
+                    // A saved mark stays on screen, so it can be cleared.
+                    ShowsScholarship = winner.IsScholarship || bowler?.MayTakeScholarship == true,
+                    IsEligible = winner.IsEligible,
+                    Place = winner.Place,
+                    Amount = winner.Amount,
+                    IsScholarship = winner.IsScholarship
+                };
+            })];
+        }
+    }
+
+    private void Changed()
+    {
+        _isDirty = true;
+        _error = null;
+    }
+
+    private void Remove(Row row)
+    {
+        _rows.Remove(row);
+        Changed();
+    }
+
+    private void Add(string? bowlerId)
+    {
+        if (Choices().Find(choice => choice.BowlerId == bowlerId) is not { } bowler)
+        {
+            return;
+        }
+
+        _rows.Add(new Row
+        {
+            BowlerId = bowler.BowlerId,
+            Name = bowler.Name,
+            ResultPlace = bowler.ResultPlace,
+            ShowsScholarship = bowler.MayTakeScholarship,
+            Place = (_rows.Max(row => row.Place) ?? 0) + 1,
+            IsScholarship = bowler.StartsAsScholarship
+        });
+        Changed();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_rows.Exists(row => !row.IsEligible))
+        {
+            _error = "Remove the bowlers who no longer qualify before saving.";
+            return;
+        }
+
+        if (_rows.Exists(row => row.Place is not > 0 || row.Amount is not > 0))
+        {
+            _error = "Enter a place and an amount for each winner.";
+            return;
+        }
+
+        var open = (Id, FundId);
+        var id = Id;
+        var fundId = FundId;
+        var request = new SaveSidePrizeFundWinnersRequest
+        {
+            TournamentId = id,
+            FundId = fundId,
+            Winners =
+            [
+                .. _rows.Select(row => new SidePrizeFundWinnerInput
+                {
+                    BowlerId = row.BowlerId,
+                    Place = row.Place!.Value,
+                    Amount = row.Amount!.Value,
+                    IsScholarship = row.IsScholarship
+                })
+            ]
+        };
+        _error = null;
+        _isBusy = true;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "SaveSidePrizeFundWinners",
+            ct => SidePrizeFundsApi.SaveWinnersAsync(id, fundId, request, ct));
+
+        if (open != (Id, FundId))
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            _error = result.FirstError.Description;
+        }
+        else
+        {
+            // Cleared before the reload, so a failed reload does not ask to discard saved work.
+            _isDirty = false;
+            ToastService.Show("Winners Saved", "The winners were saved.", NotifySeverity.Success);
+            await LoadAsync();
+        }
+
+        _isBusy = false;
+    }
+}
