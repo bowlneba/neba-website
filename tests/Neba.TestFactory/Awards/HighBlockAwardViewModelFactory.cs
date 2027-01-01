@@ -24,7 +24,7 @@ public static class HighBlockAwardViewModelFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new HighBlockAwardViewModel
         {
-            Season = $"{faker.Date.PastDateOnly(100).Year} Season",
+            Season = $"{faker.Date.PastDateOnly(100, new DateOnly(2026, 12, 1)).Year} Season",
             Bowlers = [faker.Person.FullName],
             Score = faker.Random.Int(1250, 1400)
         })];

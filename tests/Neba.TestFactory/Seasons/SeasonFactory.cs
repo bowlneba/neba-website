@@ -37,7 +37,7 @@ public static class SeasonFactory
         List<Season> seasons = [.. Enumerable.Range(0, count).Select(_ => new Season
         {
             Id = new SeasonId(Ulid.BogusString(faker)),
-            Description = $"{faker.Date.PastDateOnly(100).Year} Season",
+            Description = $"{faker.Date.PastDateOnly(100, new DateOnly(2026, 12, 1)).Year} Season",
             StartDate = faker.Date.PastDateOnly(5),
             EndDate = faker.Date.FutureDateOnly(5),
             Complete = faker.Random.Bool()
