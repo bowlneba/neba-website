@@ -58,7 +58,7 @@ Run the full suite once, after commit 15.
 - [x] 2. Clear the sponsor page cache when sponsorships change
 - [x] 3. Add the Manage Side Prize Funds permission
 - [x] 4. Add the side prize fund domain
-- [ ] 5. Add the side prize fund tables
+- [x] 5. Add the side prize fund tables
 - [ ] 6. Count side fund money in earnings and season stats
 - [ ] 7. Print side fund winners on the prize list
 - [ ] 8. Add the endpoints that set up side prize funds
@@ -1479,7 +1479,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **4. Add the side prize fund domain**
   Files: the IDs, inputs, aggregate, children, suggester and errors in `Features/Tournaments/Domain`; factories; unit tests (age rule, places equal money, winners, ties).
   Why: every rule in one place, tested without a database.
-- [ ] **5. Add the side prize fund tables**
+- [x] **5. Add the side prize fund tables**
   Files: four configurations, `AppDbContext`, `AuditingConfiguration`, migration `AddSidePrizeFunds`, constraint tests, `docs/go-live/v1.6.0.md`.
   Why: schema on its own, so the migration is reviewed by itself.
 - [ ] **6. Count side fund money in earnings and season stats**
