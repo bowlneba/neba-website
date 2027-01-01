@@ -8,6 +8,7 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 
@@ -45,6 +46,8 @@ public sealed class CreateArticleTests : IDisposable
     private readonly Mock<INewsApi> _mockNewsApi;
     private readonly Mock<ITournamentApiService> _mockTournamentApiService;
     private readonly Mock<ITournamentsApi> _mockTournamentsApi;
+    private static readonly DateTimeOffset Now = new(2027, 7, 15, 18, 30, 0, TimeSpan.Zero);
+
     private readonly Mock<IClientTimeZoneService> _mockClientTimeZoneService;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
@@ -86,7 +89,11 @@ public sealed class CreateArticleTests : IDisposable
         _ctx.Services.AddSingleton(_mockNewsApi.Object);
         _ctx.Services.AddSingleton(_mockTournamentApiService.Object);
         _ctx.Services.AddSingleton(_mockTournamentsApi.Object);
+        _mockClientTimeZoneService
+            .Setup(s => s.ToLocalAsync(Now))
+            .ReturnsAsync(Now.ToOffset(TimeSpan.FromHours(-4)));
         _ctx.Services.AddSingleton(_mockClientTimeZoneService.Object);
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
@@ -96,6 +103,20 @@ public sealed class CreateArticleTests : IDisposable
     {
         _ctx.Dispose();
         _toastService.Dispose();
+    }
+
+    [Fact(DisplayName = "Publish date should default to now on the author's clock")]
+    public void PublishDate_ShouldDefaultToNowOnAuthorsClock()
+    {
+        // Arrange
+        // The browser zone mock puts the author four hours behind the clock's UTC time.
+
+        // Act
+        var cut = RenderCreateArticle();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+            cut.Find("#publish-date").GetAttribute("value").ShouldBe("2027-07-15T14:30:00"));
     }
 
     [Fact(DisplayName = "Should navigate straight to the news list when Cancel is clicked and the form is untouched")]

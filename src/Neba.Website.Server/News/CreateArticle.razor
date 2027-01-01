@@ -19,6 +19,7 @@
 @inject NavigationManager NavigationManager
 @inject ToastService ToastService
 @inject IClientTimeZoneService ClientTimeZoneService
+@inject TimeProvider TimeProvider
 @inject ILogger<CreateArticle> Logger
 
 <PageTitle>Create Article - BowlNEBA</PageTitle>
@@ -232,6 +233,18 @@
     public string? TournamentId { get; set; }
 
     private string SlugPlaceholder => SlugPreviewGenerator.Generate(_model.Title);
+
+    // The default publish date is "now" on the author's clock, which only the browser knows.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _model.PublishDateLocal = (await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow())).DateTime;
+        StateHasChanged();
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -482,7 +495,7 @@
         public string PublicationStatus { get; set; } = "Draft";
 
         [Required(ErrorMessage = "Publish date is required.")]
-        public DateTime PublishDateLocal { get; set; } = DateTime.Now;
+        public DateTime PublishDateLocal { get; set; }
 
         public string? TournamentId { get; set; }
     }
