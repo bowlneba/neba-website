@@ -450,3 +450,9 @@ sixlabors.lic
 
 # Local notes that must never be committed (security findings, ticket drafts)
 /private/
+
+# press-release skill output
+press-release.md
+press-release-images/
+playwright.press.config.ts
+tests/e2e/press-release/
