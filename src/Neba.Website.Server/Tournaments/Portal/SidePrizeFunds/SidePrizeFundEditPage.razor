@@ -1,0 +1,312 @@
+@page "/tournaments/{Id}/portal/side-prize-funds/new"
+@page "/tournaments/{Id}/portal/side-prize-funds/{FundId}"
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Sponsors
+@using Neba.Api.Contracts.Tournaments.SidePrizeFunds
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = TournamentAreas.SidePrizeFundsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ISidePrizeFundsApi SidePrizeFundsApi
+@inject ISponsorsApi SponsorsApi
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+
+<PageTitle>@Title - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="@Title" HelpDocName="side-prize-funds">
+    <Actions><a class="neba-btn neba-btn-secondary" href="@Base">All funds</a></Actions>
+</ManagementPageHeader>
+
+<DelayedSkeleton IsLoading="@_isLoading" Label="Loading the fund">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_loadError is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadError" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_funds is { TeamSize: > 1 })
+        {
+            <p>Team tournaments have no side prize funds.</p>
+        }
+        else if (_funds is not null && _form is null)
+        {
+            <p>That fund is no longer here.</p>
+            <p><a href="@Base">See all funds</a></p>
+        }
+        else if (_funds is not null && _form is not null)
+        {
+            <div class="cols">
+                <div>
+                    <fieldset>
+                        <legend>Fund and rules</legend>
+                        <div class="row">
+                            <div class="name">
+                                <FormLabel TValue="string" TargetId="fund-name" Required="true">Name</FormLabel>
+                                <input id="fund-name" class="neba-input" maxlength="100" @bind="_form.Name" @bind:after="Changed" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label>Youngest <input type="number" min="1" placeholder="Any" @bind="_form.MinimumAge" @bind:after="Changed" /></label>
+                            <label>Oldest <input type="number" min="1" placeholder="Any" @bind="_form.MaximumAge" @bind:after="Changed" /></label>
+                            <label>
+                                Gender
+                                <select @bind="_form.Gender" @bind:after="Changed">
+                                    <option value="">Any</option>
+                                    <option value="F">Women</option>
+                                    <option value="M">Men</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p class="note">
+                            Oldest age counts on @SidePrizeFundText.Day(_funds.StartDate), the first day. Youngest age counts on
+                            @SidePrizeFundText.Day(_funds.EndDate), the last day.
+                        </p>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Money</legend>
+                        <FundMoneyLines Form="_form" Sponsors="_sponsors" OnChanged="Changed" />
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Places</legend>
+                        <FundPlaces Form="_form" OnChanged="Changed" />
+                    </fieldset>
+
+                    @if (_error is not null)
+                    {
+                        <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_error" Dismissible="false" />
+                    }
+
+                    <div class="actions">
+                        <button type="button" class="neba-btn neba-btn-primary save-fund" disabled="@_isBusy" @onclick="SaveAsync">
+                            Save fund
+                        </button>
+                        @if (FundId is not null)
+                        {
+                            <button type="button" class="neba-btn neba-btn-secondary remove-fund" disabled="@_isBusy"
+                                    @onclick="@(() => _isRemoving = true)">Remove fund</button>
+                        }
+                    </div>
+                </div>
+                <FundWhoCanWin Form="_form" />
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<ConfirmActionModal IsOpen="@_isRemoving"
+                    Title="@("Remove " + _savedName + "?")"
+                    Message="@RemoveMessage"
+                    ConfirmLabel="Remove fund"
+                    BusyLabel="Removing..."
+                    CancelLabel="Keep fund"
+                    IsBusy="@_isBusy"
+                    OnConfirm="RemoveAsync"
+                    OnCancel="@(() => _isRemoving = false)" />
+
+<DirtyFormGuard IsDirty="@_isDirty" />
+
+@code {
+    private SidePrizeFundsResponse? _funds;
+    private FundForm? _form;
+    private IReadOnlyCollection<FundMoneyLines.SponsorChoice> _sponsors = [];
+    private string[] _winners = [];
+    private string _savedName = string.Empty;
+    private string? _loadError;
+    private string? _error;
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private bool _isDirty;
+    private bool _isRemoving;
+    private (string Id, string? FundId)? _open;
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? FundId { get; set; }
+
+    private string Base => $"/tournaments/{Id}/portal/side-prize-funds";
+
+    private string Title
+    {
+        get
+        {
+            if (FundId is null)
+            {
+                return "Add fund";
+            }
+
+            return _savedName.Length == 0 ? "Side Prize Fund" : _savedName;
+        }
+    }
+
+    private string RemoveMessage => _winners.Length switch
+    {
+        0 => "The fund leaves the tournament's page.",
+        var count => $"Its {"saved winner".ToQuantity(count)} {(count == 1 ? "is" : "are")} removed too: {_winners.Humanize("and")}. "
+            + "Their fund money leaves their season winnings and earnings."
+    };
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (_open == (Id, FundId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _open = (Id, FundId);
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var open = (Id, FundId);
+        var id = Id;
+        _isLoading = true;
+        _funds = null;
+        _form = null;
+        _winners = [];
+        _savedName = string.Empty;
+        _loadError = null;
+        _error = null;
+        _isBusy = false;
+        _isDirty = false;
+        _isRemoving = false;
+
+        var fundsTask = ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "ListSidePrizeFunds", ct => SidePrizeFundsApi.ListAsync(id, ct));
+        var sponsorsTask = ApiExecutor.ExecuteAsync(
+            "Sponsors", "ListActiveSponsors", SponsorsApi.ListActiveSponsorsAsync);
+        await Task.WhenAll(fundsTask, sponsorsTask);
+
+        var funds = await fundsTask;
+        var sponsors = await sponsorsTask;
+
+        if (open != (Id, FundId))
+        {
+            return;
+        }
+
+        _isLoading = false;
+
+        if (funds.IsError || sponsors.IsError)
+        {
+            _loadError = funds.IsError ? funds.FirstError.Description : sponsors.FirstError.Description;
+            return;
+        }
+
+        _funds = funds.Value;
+        _sponsors = [.. sponsors.Value.Items.Select(s => new FundMoneyLines.SponsorChoice(s.SponsorId, s.Name))];
+
+        if (FundId is null)
+        {
+            _form = new FundForm();
+        }
+        else if (funds.Value.Funds.FirstOrDefault(f => f.Id == FundId) is { } fund)
+        {
+            _form = FundForm.From(fund);
+            _savedName = fund.Name;
+            _winners = [.. fund.Winners.Select(w => w.Name)];
+        }
+    }
+
+    private void Changed()
+    {
+        _isDirty = true;
+        _error = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = _form!.Problem();
+        if (_error is not null)
+        {
+            return;
+        }
+
+        var open = (Id, FundId);
+        var id = Id;
+        var fundId = FundId;
+        var fund = _form.ToInput();
+        _isBusy = true;
+
+        var result = fundId is null
+            ? await CreateAsync(new CreateSidePrizeFundRequest { TournamentId = id, Fund = fund })
+            : await ApiExecutor.ExecuteAsync(
+                "SidePrizeFunds", "EditSidePrizeFund",
+                ct => SidePrizeFundsApi.EditAsync(
+                    id, fundId, new EditSidePrizeFundRequest { TournamentId = id, FundId = fundId, Fund = fund }, ct));
+
+        if (open != (Id, FundId))
+        {
+            return;
+        }
+
+        _isBusy = false;
+
+        if (result.IsError)
+        {
+            _error = result.FirstError.Description;
+            return;
+        }
+
+        ToastService.Show("Fund Saved", "The fund shows on the tournament's page.", NotifySeverity.Success);
+        await LeaveAsync();
+    }
+
+    private async Task<ErrorOr<Success>> CreateAsync(CreateSidePrizeFundRequest request)
+    {
+        var created = await ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "CreateSidePrizeFund",
+            ct => SidePrizeFundsApi.CreateAsync(request.TournamentId, request, ct));
+
+        return created.IsError ? created.Errors : Result.Success;
+    }
+
+    private async Task RemoveAsync()
+    {
+        var open = (Id, FundId);
+        var id = Id;
+        var fundId = FundId!;
+        _isBusy = true;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "DeleteSidePrizeFund", ct => SidePrizeFundsApi.DeleteAsync(id, fundId, ct));
+
+        if (open != (Id, FundId))
+        {
+            return;
+        }
+
+        _isBusy = false;
+        _isRemoving = false;
+
+        if (result.IsError)
+        {
+            ToastService.Show("Remove Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
+        }
+
+        ToastService.Show("Fund Removed", "\"" + _savedName + "\" was removed.", NotifySeverity.Success);
+        await LeaveAsync();
+    }
+
+    private async Task LeaveAsync()
+    {
+        _isDirty = false;
+
+        // Without this render the guard still holds the dirty flag and asks to discard saved work.
+        StateHasChanged();
+        await Task.Yield();
+
+        Navigation.NavigateTo(Base);
+    }
+}

@@ -1,0 +1,79 @@
+import { test, expect, type Page } from '@playwright/test';
+import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
+import { mockSideFundTournament } from './mock-api/mock-side-prizes';
+
+useMockLock('side-funds');
+
+const MOCK_API = 'http://localhost:5151';
+const tournament = () => mockSideFundTournament(test.info().project.name);
+const address = () => `/tournaments/${tournament()}/portal/side-prize-funds`;
+
+test.beforeEach(async ({ page }) => {
+  await page.request.post(`${MOCK_API}/__mock/side-prizes/reset?id=${tournament()}`);
+  await page.request.post('/__test/login?permissions=Tournaments.ManageSideFunds');
+});
+
+async function open(page: Page): Promise<void> {
+  await gotoInteractive(page, address());
+  await expect(page.getByRole('heading', { name: 'Side Prize Funds', level: 1 })).toBeVisible();
+}
+
+// A change reaches the server when the field loses focus.
+async function enter(page: Page, label: string, value: string): Promise<void> {
+  const field = page.getByRole('spinbutton', { name: label });
+  await field.fill(value);
+  await field.blur();
+}
+
+async function addFund(page: Page, pays: string): Promise<void> {
+  await page.getByRole('link', { name: 'Add fund' }).click();
+  await expect(page.getByRole('heading', { name: 'Add fund', level: 1 })).toBeVisible();
+  await page.getByRole('textbox', { name: /^Name/ }).fill('Youth Prize Fund');
+  await page.getByRole('textbox', { name: /^Name/ }).blur();
+  await enter(page, 'Oldest', '17');
+  await enter(page, 'NEBA amount', '100');
+  await enter(page, '1st place pays', pays);
+}
+
+const saveFund = (page: Page) => page.getByRole('button', { name: 'Save fund' }).click();
+
+test('adds a fund once the places balance, edits it and removes it', async ({ page }) => {
+  await open(page);
+  await expect(page.getByText('No side prize funds yet.')).toBeVisible();
+
+  await addFund(page, '60');
+  await expect(page.getByRole('complementary')).toContainText('Anyone, under 18');
+  await saveFund(page);
+  await expect(page.getByText('The places must add up to the money before you can save.')).toBeVisible();
+
+  await enter(page, '1st place pays', '100');
+  await expect(page.getByRole('status').filter({ hasText: 'Matches the money.' })).toBeVisible();
+  await saveFund(page);
+
+  await expect(page).toHaveURL(new RegExp(`${address()}$`));
+  await expect(page.getByRole('row').filter({ hasText: 'Youth Prize Fund' })).toContainText('Under 18');
+
+  await page.getByRole('link', { name: 'Youth Prize Fund' }).click();
+  await enter(page, 'NEBA amount', '150');
+  await enter(page, '1st place pays', '150');
+  await saveFund(page);
+  await expect(page.getByRole('row').filter({ hasText: 'Youth Prize Fund' })).toContainText('$150');
+
+  await page.getByRole('link', { name: 'Youth Prize Fund' }).click();
+  await page.getByRole('button', { name: 'Remove fund' }).click();
+  await expect(page.getByText("The fund leaves the tournament's page.")).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove fund' }).click();
+  await expect(page.getByText('No side prize funds yet.')).toBeVisible();
+});
+
+test('asks before leaving with unsaved changes', async ({ page }) => {
+  await open(page);
+  await addFund(page, '100');
+
+  await page.getByRole('link', { name: 'All funds' }).click();
+
+  await expect(page.getByRole('dialog')).toContainText('Discard unsaved changes?');
+  await page.getByRole('button', { name: 'Stay' }).click();
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Youth Prize Fund');
+});

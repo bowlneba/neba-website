@@ -26,6 +26,7 @@ import { handleArtifactsRequest, mockArtifactTournament } from './mock-artifacts
 import { handleFinesRequest, mockFineTournament } from './mock-fines';
 import { handleReportsRequest, mockReportTournament } from './mock-reports';
 import { handlePrizeListRequest, mockPrizeListTournament } from './mock-prize-list';
+import { handleSidePrizeRequest, mockSidePrizeTournament } from './mock-side-prizes';
 import { handleLineageRequest, mockLineageTournament } from './mock-lineage';
 import { handleTaxPayRequest } from './mock-tax-pay';
 export * from './mock-tax-pay';
@@ -3517,7 +3518,7 @@ function resolveTournamentDetailRoute(pathname: string): object | null {
   if (tournamentId === MOCK_TOURNAMENT_ID) return MOCK_TOURNAMENT_DETAIL;
   const fineTournament =
     mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId) ?? mockReportTournament(tournamentId)
-    ?? mockPrizeListTournament(tournamentId) ?? mockLineageTournament(tournamentId);
+    ?? mockPrizeListTournament(tournamentId) ?? mockLineageTournament(tournamentId) ?? mockSidePrizeTournament(tournamentId);
   if (fineTournament) return { ...MOCK_TOURNAMENT_DETAIL, ...fineTournament, sponsors: [], winners: [] };
   if (EXTRA_TOURNAMENT_DETAILS.has(tournamentId)) return EXTRA_TOURNAMENT_DETAILS.get(tournamentId) ?? null;
   const created = createdTournaments.get(tournamentId);
@@ -3780,6 +3781,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledPrizeList) return;
+
+  const handledSidePrizes = await handleSidePrizeRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+    sponsorName: (id) => MOCK_SPONSORS_ACTIVE.items.find((sponsor) => sponsor.sponsorId === id)?.name ?? 'Sponsor',
+  });
+  if (handledSidePrizes) return;
 
   const handledLineage = await handleLineageRequest(req, res, requestUrl, {
     readBody: readRequestBody,

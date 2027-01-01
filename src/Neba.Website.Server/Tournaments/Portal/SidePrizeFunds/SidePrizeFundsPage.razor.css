@@ -1,0 +1,36 @@
+.funds {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.funds th,
+.funds td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--neba-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.funds th {
+    color: var(--neba-text-muted);
+    font-size: 13px;
+}
+
+.funds .num {
+    padding-right: 24px;
+    text-align: right;
+}
+
+.funds a {
+    color: var(--neba-blue-700);
+    font-weight: 600;
+}
+
+.dark .funds a {
+    color: var(--neba-blue-300);
+}
+
+.empty p {
+    margin: 0 0 8px;
+}

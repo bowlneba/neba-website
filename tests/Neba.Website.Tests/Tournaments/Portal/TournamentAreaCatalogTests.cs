@@ -167,7 +167,7 @@ public sealed class TournamentAreaCatalogTests
         TournamentAreas.PrizeListPolicy.ShouldBe(Permissions.ManagePrizeList.PolicyName);
     }
 
-    [Theory(DisplayName = "Lineage should show to its permission holder, team events included, between Fines and Prize List")]
+    [Theory(DisplayName = "Lineage should show to its permission holder, team events included, before Side Prize Funds and Prize List")]
     [InlineData(false, TestDisplayName = "Singles")]
     [InlineData(true, TestDisplayName = "Team")]
     public void Create_ShouldShowLineageByPermission(bool isTeamEvent)
@@ -183,7 +183,8 @@ public sealed class TournamentAreaCatalogTests
         visible.ShouldContain(TournamentAreas.Lineage);
         TournamentAreas.Lineage.Group.ShouldBe(TournamentAreaGroups.Money);
         all.IndexOf(TournamentAreas.Lineage).ShouldBe(all.IndexOf(TournamentAreas.Fines) + 1);
-        all.IndexOf(TournamentAreas.Lineage).ShouldBe(all.IndexOf(TournamentAreas.PrizeList) - 1);
+        all.IndexOf(TournamentAreas.SidePrizeFunds).ShouldBe(all.IndexOf(TournamentAreas.Lineage) + 1);
+        all.IndexOf(TournamentAreas.PrizeList).ShouldBe(all.IndexOf(TournamentAreas.SidePrizeFunds) + 1);
         TournamentAreas.LineagePolicy.ShouldBe(Permissions.ManageLineage.PolicyName);
     }
 

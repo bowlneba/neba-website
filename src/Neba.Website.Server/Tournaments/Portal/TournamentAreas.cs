@@ -97,6 +97,19 @@ internal static class TournamentAreas
         Permission = Permissions.ManageLineage
     };
 
+    /// <summary>The value of <c>Permissions.ManageSideFunds.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string SidePrizeFundsPolicy = "Permission:Tournaments.ManageSideFunds";
+
+    public static readonly TournamentArea SidePrizeFunds = new()
+    {
+        Name = "Side Prize Funds",
+        Group = TournamentAreaGroups.Money,
+        Path = "side-prize-funds",
+        Icon = "savings",
+        HiddenForTeams = true,
+        Permission = Permissions.ManageSideFunds
+    };
+
     /// <summary>The value of <c>Permissions.ManagePrizeList.PolicyName</c>, which an attribute cannot read.</summary>
     public const string PrizeListPolicy = "Permission:Tournaments.ManagePrizeList";
 

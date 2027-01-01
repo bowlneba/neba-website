@@ -63,7 +63,7 @@ Run the full suite once, after commit 15.
 - [x] 7. Print side fund winners on the prize list
 - [x] 8. Add the endpoints that set up side prize funds
 - [x] 9. Add the endpoint that saves side fund winners
-- [ ] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
+- [x] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
 - [ ] 11. Add the side fund winners page
 - [ ] 12. Return side prize funds on public tournament and sponsor reads
 - [ ] 13. Show side prize funds on the tournament page
@@ -1494,7 +1494,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **9. Add the endpoint that saves side fund winners**
   Files: `SaveSidePrizeFundWinners` and tests.
   Why: the one write that moves money into earnings.
-- [ ] **10. Add the Side Prize Funds list and fund form to the Tournament Portal**
+- [x] **10. Add the Side Prize Funds list and fund form to the Tournament Portal**
   Files: the area and catalog, `TournamentAreaCatalogTests`, `ApiServicesConfiguration`, `SidePrizeFundText`, list and fund pages, `FundForm`, preview, the three components, mock routes, bUnit tests, first half of `PortalSideFunds.spec.ts`.
   Why: staff can set a fund up.
 - [ ] **11. Add the side fund winners page**

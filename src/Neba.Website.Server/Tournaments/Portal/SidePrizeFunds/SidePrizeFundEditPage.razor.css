@@ -1,0 +1,87 @@
+.cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 28px;
+    align-items: start;
+}
+
+fieldset {
+    min-width: 0;
+    margin: 0 0 24px;
+    padding: 0;
+    border: 0;
+    border-top: 2px solid var(--neba-blue-700);
+}
+
+.dark fieldset {
+    border-color: var(--neba-blue-300);
+}
+
+legend {
+    float: left;
+    width: 100%;
+    padding: 8px 0;
+    font: 700 17px var(--neba-font-display);
+}
+
+/* The floated legend keeps the border above it. Deep, so the child components' rows drop below it too. */
+.cols ::deep fieldset > * {
+    clear: both;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-end;
+    padding: 8px 0;
+}
+
+.name {
+    flex: 1 1 260px;
+}
+
+.row label {
+    display: grid;
+    gap: 3px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+input[type=number],
+select {
+    width: 130px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid #7d8696;
+    border-radius: 6px;
+    background: var(--neba-surface);
+    color: var(--neba-text);
+    font: inherit;
+}
+
+.dark input[type=number],
+.dark select {
+    border-color: #59636e;
+}
+
+.note {
+    margin: 0;
+    color: var(--neba-text-muted);
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 2px solid var(--neba-border);
+}
+
+@media (max-width: 1100px) {
+    .cols {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
