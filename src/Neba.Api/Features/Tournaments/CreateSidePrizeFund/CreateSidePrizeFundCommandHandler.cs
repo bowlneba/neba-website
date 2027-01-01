@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
-using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
 
@@ -14,7 +13,6 @@ namespace Neba.Api.Features.Tournaments.CreateSidePrizeFund;
 
 internal sealed class CreateSidePrizeFundCommandHandler(
     AppDbContext appDbContext,
-    SidePrizeFundReader reader,
     IKeyedLockProvider locks,
     IFusionCache cache)
     : ICommandHandler<CreateSidePrizeFundCommand, SidePrizeFundId>
@@ -30,20 +28,14 @@ internal sealed class CreateSidePrizeFundCommandHandler(
             return SidePrizeFundErrors.Busy;
         }
 
-        // The eviction needs the season.
-        var seasonId = await appDbContext.Tournaments
+        // The eviction needs the season, and a new fund needs the type.
+        var tournament = await appDbContext.Tournaments
             .Where(t => t.Id == command.TournamentId)
-            .Select(t => (SeasonId?)t.SeasonId)
+            .Select(t => new { t.SeasonId, t.TournamentType })
             .SingleOrDefaultAsync(cancellationToken);
-        if (seasonId is null)
+        if (tournament is null)
         {
             return TournamentErrors.TournamentNotFound(command.TournamentId);
-        }
-
-        var facts = await reader.ReadFactsAsync(command.TournamentId, cancellationToken);
-        if (facts.IsError)
-        {
-            return facts.Errors;
         }
 
         var sponsorIds = command.Fund.Contributions.Select(c => c.SponsorId).Distinct().ToList();
@@ -62,7 +54,7 @@ internal sealed class CreateSidePrizeFundCommandHandler(
             return SidePrizeFundErrors.DuplicateName;
         }
 
-        var fund = SidePrizeFund.Create(command.TournamentId, facts.Value.TournamentType, command.Fund);
+        var fund = SidePrizeFund.Create(command.TournamentId, tournament.TournamentType, command.Fund);
         if (fund.IsError)
         {
             return fund.Errors;
@@ -70,7 +62,7 @@ internal sealed class CreateSidePrizeFundCommandHandler(
 
         appDbContext.SidePrizeFunds.Add(fund.Value);
         await appDbContext.SaveChangesAsync(cancellationToken);
-        await SidePrizeFundCacheEviction.EvictAsync(cache, command.TournamentId, seasonId.Value, cashChanged: false);
+        await SidePrizeFundCacheEviction.EvictAsync(cache, command.TournamentId, tournament.SeasonId, cashChanged: false);
 
         return fund.Value.Id;
     }

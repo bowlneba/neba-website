@@ -95,7 +95,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     {
         await using var db = fixture.CreateDbContext();
 
-        return await new CreateSidePrizeFundCommandHandler(db, new SidePrizeFundReader(db), Locks(id), _cache)
+        return await new CreateSidePrizeFundCommandHandler(db, Locks(id), _cache)
             .HandleAsync(
                 new CreateSidePrizeFundCommand { TournamentId = id, Fund = definition },
                 TestContext.Current.CancellationToken);
@@ -202,7 +202,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await new CreateSidePrizeFundCommandHandler(db, new SidePrizeFundReader(db), _locks.Object, _cache)
+        var result = await new CreateSidePrizeFundCommandHandler(db, _locks.Object, _cache)
             .HandleAsync(
                 new CreateSidePrizeFundCommand { TournamentId = id, Fund = Definition() },
                 TestContext.Current.CancellationToken);
