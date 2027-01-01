@@ -75,6 +75,10 @@ A tick shows beside each cash prize of a bowler under 18 on the tournament's las
 
 ![The place prizes, with a SMART tick](images/prize-list/places.png)
 
+## Side prize funds
+
+Winners of a [side prize fund](side-prize-funds.md) print in a section of their own, one for each fund. Enter them on the **Side Prize Funds** page, not here. If you save winners after making the list, make it again.
+
 ## Team events
 
 | Event | High qualifier | High side cut | Bowling balls |
@@ -115,6 +119,7 @@ Delete any old 2026 printout that staff uploaded by hand: open **Artifacts**, th
 
 ## Related
 
+- [Side prize funds](side-prize-funds.md)
 - [Tournament Artifacts](tournament-artifacts.md)
 - [Earnings](1099-earnings.md)
 - [Finals reports](finals-reports.md)

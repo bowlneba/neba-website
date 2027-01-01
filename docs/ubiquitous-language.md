@@ -1201,6 +1201,22 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ---
 
+### Side Prize Fund
+
+**Definition**: Money set aside in a singles Tournament that only bowlers who meet its rules can win, such as a Youth Prize Fund. Sponsors, NEBA or both contribute. It is not [Added Money](#added-money) and does not change the main prize fund.
+
+**Rules**:
+
+- Has an age range, a gender or both. The oldest age counts on the tournament's first day, the youngest on its last
+- A tournament's fund names are unique
+- The amounts for the places add up to the money contributed
+- Winners are chosen once the tournament is completed and its results are recorded. Their places are places in the fund, not in the tournament
+- Winnings count toward season winnings, and toward 1099 earnings unless marked as a [Scholarship Prize](#scholarship-prize)
+
+**In Code**: `SidePrizeFund`, `SidePrizeFundContribution`, `SidePrizeFundPlace`, `SidePrizeFundWinner`; tables in the `financial` schema
+
+---
+
 ### High Qualifier
 
 **Definition**: The top qualifying seed of a Tournament, who is paid a set amount for it. In team events each partner is paid.
@@ -1344,6 +1360,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 **In Code**:
 
 - `AddedMoney` on `TournamentDetailDto`/`SeasonTournamentDto` and their downstream responses/view models — computed as `SponsorMoney + NebaAddedMoney` in `GetTournamentQueryHandler`/`ListTournamentsInSeasonQueryHandler`
+- [Side Prize Fund](#side-prize-fund) money is not part of Added Money
 - `TournamentDetailViewModel.AddedMoneyBreakdown` — the per-contributor lines shown under the total: sponsors with a positive amount (largest first, ties A to Z), then NEBA last
 
 ---

@@ -68,7 +68,7 @@ Run the full suite once, after commit 15.
 - [x] 12. Return side prize funds on public tournament and sponsor reads
 - [x] 13. Show side prize funds on the tournament page
 - [x] 14. Show side prize funds on tournament cards and sponsor pages
-- [ ] 15. Document side prize funds
+- [x] 15. Document side prize funds
 - [ ] 16. Run dotnet format
 
 Tick a subject here and in "Commit plan" together.
@@ -1509,7 +1509,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **14. Show side prize funds on tournament cards and sponsor pages**
   Files: `TournamentUpcomingCard`, `TournamentHero`, `SeasonTournamentViewModel`, `TournamentApiService`, `SponsorDetail.razor`, its view model and mapping, bUnit and e2e tests.
   Why: people see a fund before they open the tournament.
-- [ ] **15. Document side prize funds**
+- [x] **15. Document side prize funds**
   Files: `docs/help/side-prize-funds.md` with screenshots, prize list and earnings help, `docs/ubiquitous-language.md`.
   Why: help and glossary, written against the finished screens.
 - [ ] **16. Run dotnet format**
