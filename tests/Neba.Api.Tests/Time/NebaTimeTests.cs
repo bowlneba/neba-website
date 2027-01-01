@@ -106,10 +106,10 @@ public sealed class NebaTimeTests
         TimeProvider clock = null;
 
         // Act
-        var today = () => NebaTime.Today(clock);
+        DateOnly ReadToday() => NebaTime.Today(clock);
 
         // Assert
-        Should.Throw<ArgumentNullException>(() => today());
+        Should.Throw<ArgumentNullException>(() => ReadToday());
     }
 #nullable enable
 }
