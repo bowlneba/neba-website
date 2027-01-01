@@ -157,6 +157,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | `GetBowlerAddress` | No | 404, the same as an unknown bowler |
 | `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
+| `ListSidePrizeFunds` winner picker (behind `Tournaments.ManageSideFunds`) | Yes | None: history; it lists bowlers with a result in that tournament |
 | `ListRegisteredBowlers` (the fine picker, behind `Fines.Give`) | No | Filtered by `!bowler.IsDeceased` in the handler |
 | `GiveFine` | No | Refused with 422 `BowlerFine.Bowler.NotSelectable` |
 | `ListNonRenewals` (#304) | No | Filtered by `!bowler.IsDeceased` in the handler |

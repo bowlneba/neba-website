@@ -6,6 +6,7 @@ using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Sponsors.Domain;
 using Neba.Api.Features.Tournaments;
@@ -17,6 +18,7 @@ using Neba.Api.Features.Tournaments.ListSidePrizeFunds;
 using Neba.Api.Features.Tournaments.SaveSidePrizeFundWinners;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Sponsors;
@@ -423,6 +425,37 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     private string[] PublicTags(TournamentId id)
         => [$"neba:tournaments:{id}", $"neba:tournaments:{_season.Id}", "neba:sponsors"];
 
+    [Theory(DisplayName = "Edit, delete and save winners should answer busy when the lock is not free")]
+    [InlineData("edit", TestDisplayName = "Edit")]
+    [InlineData("delete", TestDisplayName = "Delete")]
+    [InlineData("winners", TestDisplayName = "Save winners")]
+    public async Task Writes_ShouldReturnBusy(string write)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = TournamentId.New();
+        var fundId = SidePrizeFundId.New();
+        _locks
+            .Setup(l => l.TryAcquireAsync(SidePrizeFundLock.Key(id), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        List<Error>? errors = write switch
+        {
+            "edit" => (await new EditSidePrizeFundCommandHandler(db, _locks.Object, _cache).HandleAsync(
+                new EditSidePrizeFundCommand { TournamentId = id, FundId = fundId, Fund = Definition() }, ct)).Errors,
+            "delete" => (await new DeleteSidePrizeFundCommandHandler(db, _locks.Object, _cache, _publisher.Object).HandleAsync(
+                new DeleteSidePrizeFundCommand { TournamentId = id, FundId = fundId }, ct)).Errors,
+            _ => (await new SaveSidePrizeFundWinnersCommandHandler(db, new SidePrizeFundReader(db), _locks.Object, _cache)
+                .HandleAsync(
+                    new SaveSidePrizeFundWinnersCommand { TournamentId = id, FundId = fundId, Winners = [] }, ct)).Errors
+        };
+
+        // Assert
+        errors.ShouldHaveSingleItem().ShouldBe(SidePrizeFundErrors.Busy);
+    }
+
     [Theory(DisplayName = "Edit and delete should clear the tournament, season and sponsor caches")]
     [InlineData(true, TestDisplayName = "Edit")]
     [InlineData(false, TestDisplayName = "Delete")]
@@ -468,4 +501,78 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         (await _cache.GetOrSetAsync(stats, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("kept");
     }
 
+    [Theory(DisplayName = "List should not offer to save winners or suggest any")]
+    [InlineData(false, TestDisplayName = "Tournament not completed")]
+    [InlineData(true, TestDisplayName = "Team tournament")]
+    public async Task List_ShouldNotOfferWinners(bool team)
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync();
+        (await CreateAsync(tournament.Id, Definition())).IsError.ShouldBeFalse();
+        await using (var db = fixture.CreateDbContext())
+        {
+            var stored = await db.Tournaments.SingleAsync(t => t.Id == tournament.Id, TestContext.Current.CancellationToken);
+            if (team)
+            {
+                db.Entry(stored).Property(t => t.TournamentType).CurrentValue = TournamentType.Doubles;
+            }
+            else
+            {
+                db.Entry(stored).Property(t => t.Status).CurrentValue = TournamentStatus.Scheduled;
+            }
+
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var result = await ListAsync(tournament.Id);
+
+        // Assert
+        result.Value.CanSaveWinners.ShouldBeFalse();
+        result.Value.TeamSize.ShouldBe(team ? 2 : 1);
+        result.Value.Funds.ShouldHaveSingleItem().Suggestions.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "List should name a bowler whose record cannot tell, and flag a winner who no longer qualifies")]
+    public async Task List_ShouldShowUndecidedAndIneligible()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        await SaveWinnerAsync(tournament.Id, fundId, youth.Id);
+        await using (var db = fixture.CreateDbContext())
+        {
+            var stored = await db.Bowlers.SingleAsync(b => b.Id == youth.Id, ct);
+            db.Entry(stored).Property(b => b.DateOfBirth).CurrentValue = null;
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var result = await ListAsync(tournament.Id);
+
+        // Assert
+        var fund = result.Value.Funds.ShouldHaveSingleItem();
+        fund.Winners.ShouldHaveSingleItem().IsEligible.ShouldBeFalse();
+        fund.Eligible.ShouldBeEmpty();
+        fund.Undecided.ShouldHaveSingleItem().Name.ShouldBe(youth.Name.ToDisplayName());
+    }
+
+    [Fact(DisplayName = "List should read a tournament whose bowling center has closed")]
+    public async Task List_ShouldReadClosedCenterTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var center = BowlingCenterFactory.Create(status: BowlingCenterStatus.Closed);
+        var tournament = TournamentFactory.Create(
+            startDate: Day, endDate: Day, seasonId: _season.Id, bowlingCenterId: center.CertificationNumber);
+        _dbContext.AddRange(center, tournament);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await ListAsync(tournament.Id);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+    }
 }
