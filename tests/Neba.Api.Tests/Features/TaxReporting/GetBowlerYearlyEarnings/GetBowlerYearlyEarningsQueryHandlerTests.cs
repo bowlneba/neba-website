@@ -123,4 +123,39 @@ public sealed class GetBowlerYearlyEarningsQueryHandlerTests(AppDbContextFixture
         payout.Position.ShouldBe(3);
         payout.Amount.ShouldBe(400m);
     }
+
+    [Fact(DisplayName = "HandleAsync should map each side prize fund win")]
+    public async Task HandleAsync_ShouldMapSideFundWins()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (over, _) = await SeedTwoEarnersAsync();
+        await using (var seed = fixture.CreateDbContext())
+        {
+            var tournamentId = await seed.Tournaments.Select(t => t.Id).SingleAsync(ct);
+            var fund = SidePrizeFundFactory.Create(tournamentId);
+            fund.ReplaceWinners(
+                [SidePrizeFundWinnerDefinitionFactory.Create(over.Id, amount: 100m)],
+                SidePrizeFundFactsFactory.Create(bowlers: new Dictionary<BowlerId, SidePrizeFundBowler>
+                {
+                    [over.Id] = SidePrizeFundBowlerFactory.Create()
+                })).IsError.ShouldBeFalse();
+            seed.SidePrizeFunds.Add(fund);
+            await seed.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var handler = new GetBowlerYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
+
+        // Act
+        var result = await handler.HandleAsync(
+            new GetBowlerYearlyEarningsQuery { Year = 2026, BowlerId = over.Id }, ct);
+
+        // Assert
+        var win = result.Value.SideFundEarnings.ShouldHaveSingleItem();
+        win.FundName.ShouldBe("Youth Prize Fund");
+        win.Amount.ShouldBe(100m);
+        win.EndDate.ShouldBe(new DateOnly(2026, 6, 7));
+        win.IsScholarship.ShouldBeFalse();
+    }
 }

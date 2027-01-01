@@ -555,9 +555,9 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     }
 
     [Theory(DisplayName = "Side prize cash should follow the tournament's year and status")]
-    [InlineData(2026, "Completed", 1)]
-    [InlineData(2027, "Completed", 0)]
-    [InlineData(2026, "Cancelled", 0)]
+    [InlineData(2026, "Completed", 1, TestDisplayName = "2026, Completed")]
+    [InlineData(2027, "Completed", 0, TestDisplayName = "2027, Completed")]
+    [InlineData(2026, "Cancelled", 0, TestDisplayName = "2026, Cancelled")]
     public async Task ListAsync_ShouldFollowYearAndStatus(int year, string status, int earners)
     {
         // Arrange
@@ -652,9 +652,9 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     }
 
     [Theory(DisplayName = "Side fund cash should follow the tournament's year and status")]
-    [InlineData(2026, "Completed", 1)]
-    [InlineData(2027, "Completed", 0)]
-    [InlineData(2026, "Cancelled", 0)]
+    [InlineData(2026, "Completed", 1, TestDisplayName = "2026, Completed")]
+    [InlineData(2027, "Completed", 0, TestDisplayName = "2027, Completed")]
+    [InlineData(2026, "Cancelled", 0, TestDisplayName = "2026, Cancelled")]
     public async Task ListAsync_ShouldFollowYearAndStatus_ForSideFunds(int year, string status, int earners)
     {
         // Arrange
