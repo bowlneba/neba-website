@@ -19,6 +19,7 @@ interface Fund {
 const funds = new Map<string, Fund[]>();
 let nextFund = 1;
 
+const GENDER_NAMES: Record<string, string> = { F: 'Female', M: 'Male' };
 const bowlerId = (n: number) => `01JX000000000000000004119${n}`;
 const NAMES: Record<string, string> = { [bowlerId(1)]: 'Alex Sample', [bowlerId(2)]: 'Jordan Example', [bowlerId(3)]: 'Taylor Mock' };
 const eligible = [1, 2, 3].map((n) => ({
@@ -31,7 +32,7 @@ function response(fund: Fund, sponsorName: (id: string) => string) {
 
   return {
     id: fund.id, name: fund.name, minimumAge: fund.minimumAge, maximumAge: fund.maximumAge,
-    gender: fund.gender === 'F' ? 'Female' : fund.gender === 'M' ? 'Male' : undefined,
+    gender: GENDER_NAMES[fund.gender ?? ''],
     nebaMoney: fund.nebaMoney, total,
     contributions: fund.contributions.map((money) => ({ ...money, sponsorName: sponsorName(money.sponsorId) })),
     places: fund.places,

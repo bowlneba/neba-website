@@ -116,14 +116,11 @@ internal sealed class EditTournamentCommandHandler(
 
         if (isTeamEvent)
         {
-            if (fundLock is null)
-            {
-                return SidePrizeFundErrors.Busy;
-            }
+            var noFunds = await EnsureNoSidePrizeFundsAsync(fundLock, tournament.Id, cancellationToken);
 
-            if (await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournament.Id, cancellationToken))
+            if (noFunds.IsError)
             {
-                return SidePrizeFundErrors.SinglesOnly;
+                return noFunds.Errors;
             }
         }
 
@@ -161,6 +158,18 @@ internal sealed class EditTournamentCommandHandler(
         ScheduleBackgroundJobs(command, previousLogo, tournament, previousSeasonId);
 
         return new EditTournamentResult { SideCutsDeleted = sideCutChange == SideCutTypeChange.Deleted };
+    }
+
+    private async Task<ErrorOr<Success>> EnsureNoSidePrizeFundsAsync(
+        IDisposable? fundLock, TournamentId tournamentId, CancellationToken cancellationToken)
+    {
+        return fundLock switch
+        {
+            null => SidePrizeFundErrors.Busy,
+            _ when await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournamentId, cancellationToken)
+                => SidePrizeFundErrors.SinglesOnly,
+            _ => Result.Success
+        };
     }
 
     private sealed record TournamentEdit(

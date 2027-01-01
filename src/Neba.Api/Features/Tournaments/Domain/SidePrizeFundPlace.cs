@@ -12,20 +12,12 @@ public sealed class SidePrizeFundPlace
     /// <summary>What it pays.</summary>
     public decimal Amount { get; private set; }
 
-    internal static ErrorOr<SidePrizeFundPlace> Create(SidePrizeFundPlaceDefinition d)
+    internal static ErrorOr<SidePrizeFundPlace> Create(SidePrizeFundPlaceDefinition d) => d switch
     {
-        if (d.Amount is <= 0 or > SidePrizeFund.MaximumAmount)
-        {
-            return SidePrizeFundErrors.AmountInvalid;
-        }
-
-        if (d.Place < 1)
-        {
-            return SidePrizeFundErrors.PlacesNotConsecutive;
-        }
-
-        return new SidePrizeFundPlace { Id = SidePrizeFundPlaceId.New(), Place = d.Place, Amount = d.Amount };
-    }
+        { Amount: <= 0 or > SidePrizeFund.MaximumAmount } => SidePrizeFundErrors.AmountInvalid,
+        { Place: < 1 } => SidePrizeFundErrors.PlacesNotConsecutive,
+        _ => new SidePrizeFundPlace { Id = SidePrizeFundPlaceId.New(), Place = d.Place, Amount = d.Amount }
+    };
 
     internal void Set(decimal amount) => Amount = amount;
 }

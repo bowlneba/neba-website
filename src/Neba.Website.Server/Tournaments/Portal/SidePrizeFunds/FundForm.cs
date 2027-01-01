@@ -67,15 +67,14 @@ public sealed class FundForm
             return "Enter an amount for each money line.";
         }
 
-        if (Places.Any(p => p.Amount is not > 0))
-        {
-            return "Enter what each place pays.";
-        }
+        var isPlaceBlank = Places.Any(p => p.Amount is not > 0);
 
-        return Money > 0 && PlacesTotal == Money
-            ? null
-            : "The places must add up to the money before you can save.";
+        return isPlaceBlank ? "Enter what each place pays." : TotalProblem();
     }
+
+    private string? TotalProblem() => Money > 0 && PlacesTotal == Money
+        ? null
+        : "The places must add up to the money before you can save.";
 
     /// <summary>What to send. Call only when <see cref="Problem"/> is null.</summary>
     public SidePrizeFundInput ToInput() => new()

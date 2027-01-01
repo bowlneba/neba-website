@@ -17,17 +17,14 @@ public sealed class SidePrizeFundContribution
 
     internal static ErrorOr<SidePrizeFundContribution> Create(SidePrizeFundContributionDefinition d)
     {
-        if (d.Amount is <= 0 or > SidePrizeFund.MaximumAmount)
-        {
-            return SidePrizeFundErrors.AmountInvalid;
-        }
-
-        return new SidePrizeFundContribution
-        {
-            Id = SidePrizeFundContributionId.New(),
-            SponsorId = d.SponsorId,
-            Amount = d.Amount
-        };
+        return d.Amount is <= 0 or > SidePrizeFund.MaximumAmount
+            ? SidePrizeFundErrors.AmountInvalid
+            : new SidePrizeFundContribution
+            {
+                Id = SidePrizeFundContributionId.New(),
+                SponsorId = d.SponsorId,
+                Amount = d.Amount
+            };
     }
 
     internal void Set(decimal amount) => Amount = amount;

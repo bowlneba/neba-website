@@ -12,9 +12,7 @@ internal sealed class SidePrizeFundContributionConfiguration
     {
         // Financial: holds 1099 amounts.
         builder.ToTable("side_prize_fund_contributions", AppDbContext.FinancialSchema, table =>
-        {
-            table.HasCheckConstraint("ck_side_prize_fund_contributions_amount", "amount > 0");
-        });
+            table.HasCheckConstraint("ck_side_prize_fund_contributions_amount", "amount > 0"));
 
         builder.ConfigureShadowId();
 

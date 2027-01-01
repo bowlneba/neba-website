@@ -70,12 +70,12 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     // One finished singles tournament with one youth who placed first.
     private async Task<(Tournament Tournament, Bowler Youth)> SeedAsync(TournamentType? type = null)
     {
-        var youth = BowlerFactory.Create(dateOfBirth: new DateOnly(2011, 3, 1), gender: Gender.Male);
+        var youth = BowlerFactory.Create(gender: Gender.Male, dateOfBirth: new DateOnly(2011, 3, 1));
         var tournament = TournamentFactory.Create(
+            tournamentType: type,
             startDate: Day,
             endDate: Day,
             seasonId: _season.Id,
-            tournamentType: type,
             status: TournamentStatus.Completed,
             results: [TournamentResultFactory.Create(bowlerId: youth.Id, place: 1, prizeMoney: 100m)]);
         tournament.MarkResultsRecorded(SidePrizeFactsFactory.ValidResultsRecordedAt).IsError.ShouldBeFalse();
@@ -565,7 +565,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         var center = BowlingCenterFactory.Create(status: BowlingCenterStatus.Closed);
         var tournament = TournamentFactory.Create(
-            startDate: Day, endDate: Day, seasonId: _season.Id, bowlingCenterId: center.CertificationNumber);
+            startDate: Day, endDate: Day, bowlingCenterId: center.CertificationNumber, seasonId: _season.Id);
         _dbContext.AddRange(center, tournament);
         await _dbContext.SaveChangesAsync(ct);
 

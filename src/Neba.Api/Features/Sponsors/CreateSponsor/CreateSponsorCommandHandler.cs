@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Sponsors.Domain;
 using Neba.Api.Features.Storage.Domain;
@@ -76,7 +77,7 @@ internal sealed class CreateSponsorCommandHandler(
 
         await appDbContext.SaveChangesAsync(cancellationToken);
 
-        await cache.RemoveByTagAsync("neba:sponsors", token: cancellationToken);
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.Tag, token: cancellationToken);
 
         return new CreatedSponsor
         {

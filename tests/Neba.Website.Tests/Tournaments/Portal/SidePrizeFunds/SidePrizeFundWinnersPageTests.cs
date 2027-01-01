@@ -95,7 +95,7 @@ public sealed class SidePrizeFundWinnersPageTests : IDisposable
     public void Render_ShouldSayNobodyCanWin()
     {
         // Arrange
-        _fund = SidePrizeFundResponseFactory.Create(eligible: [], winners: [], suggestions: []);
+        _fund = SidePrizeFundResponseFactory.Create(winners: [], suggestions: [], eligible: []);
 
         // Act
         var cut = Render();

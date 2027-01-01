@@ -33,12 +33,7 @@
         {
             <p>Team tournaments have no side prize funds.</p>
         }
-        else if (_funds is not null && _form is null)
-        {
-            <p>That fund is no longer here.</p>
-            <p><a href="@Base">See all funds</a></p>
-        }
-        else if (_funds is not null && _form is not null)
+        else if (_form is not null && _funds is not null)
         {
             <div class="cols">
                 <div>
@@ -96,6 +91,11 @@
                 </div>
                 <FundWhoCanWin Form="@_form" />
             </div>
+        }
+        else if (_funds is not null)
+        {
+            <p>That fund is no longer here.</p>
+            <p><a href="@Base">See all funds</a></p>
         }
     </ChildContent>
 </DelayedSkeleton>

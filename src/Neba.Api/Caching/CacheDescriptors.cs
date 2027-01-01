@@ -191,6 +191,11 @@ public static class CacheDescriptors
     public static class Sponsors
     {
         /// <summary>
+        /// The tag every cached value that shows sponsor data carries.
+        /// </summary>
+        public const string Tag = "neba:sponsors";
+
+        /// <summary>
         /// Tag for sponsor pages that list tournaments and side prize funds. Cleared by tournament changes, which
         /// must not clear <c>neba:sponsors</c>: every tournament page carries that one.
         /// </summary>
@@ -203,7 +208,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:sponsors:list:scope:{(callerHasSponsorManagementPermission ? ManagementScope : PublicScope)}",
-                Tags = ["neba", "neba:sponsors"]
+                Tags = ["neba", Tag]
             };
 
         /// <summary>
@@ -223,7 +228,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:sponsors:{slug}:detail:scope:{(callerHasSponsorManagementPermission ? ManagementScope : PublicScope)}",
-                Tags = ["neba", "neba:sponsors", SponsorshipsTag, $"neba:sponsors:{slug}"]
+                Tags = ["neba", Tag, SponsorshipsTag, $"neba:sponsors:{slug}"]
             };
     }
 
@@ -458,7 +463,7 @@ public static class CacheDescriptors
                 Key = $"{Tag}:{seasonId}:list:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
                 // The bowling centers tag, because it embeds each host center's city and state; the sponsors
                 // tag, because it embeds sponsor names and logos.
-                Tags = ["neba", Tag, $"{Tag}:{seasonId}", BowlingCenters.Tag, "neba:sponsors"]
+                Tags = ["neba", Tag, $"{Tag}:{seasonId}", BowlingCenters.Tag, Sponsors.Tag]
             };
 
         /// <summary>
@@ -487,7 +492,7 @@ public static class CacheDescriptors
                 Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
                 // The bowling centers tag, because it embeds the host center's city and state; the bowlers
                 // tag, because it embeds the names of winners; the sponsors tag, for sponsor names and logos.
-                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag, Bowlers.Tag, "neba:sponsors"]
+                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag, Bowlers.Tag, Sponsors.Tag]
             };
 
         /// <summary>

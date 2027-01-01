@@ -18,7 +18,6 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     private SquadScoresViewModel? _scores;
     private bool _failed;
     private bool _loading;
-    private string? _view;
     private bool _scoresOpened;
 
     [Inject] private ApiExecutor ApiExecutor { get; set; } = default!;
@@ -52,7 +51,11 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     private bool HasSwitch => (IsScheduled || HasResults) && (HasScores || Funds.Count > 0);
 
     // Lane assignments or results first, unless the address names a squad and there are scores to show for it.
-    private string View => _view ?? (SquadId is not null && (_loading || HasScores) ? ScoresView : FirstView);
+    private string View
+    {
+        get => field ?? (SquadId is not null && (_loading || HasScores) ? ScoresView : FirstView);
+        set;
+    }
 
     private bool ShowingScores => View == ScoresView;
 
@@ -103,7 +106,7 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     private void Show(string view)
     {
         _scoresOpened |= ShowingScores;
-        _view = view;
+        View = view;
     }
 
     private void ShowFirst() => Show(FirstView);

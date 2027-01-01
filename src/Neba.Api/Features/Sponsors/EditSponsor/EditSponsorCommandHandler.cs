@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.BackgroundJobs;
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Sponsors.Domain;
 using Neba.Api.Features.Storage.Domain;
@@ -82,7 +83,7 @@ internal sealed class EditSponsorCommandHandler(
 
         await appDbContext.SaveChangesAsync(cancellationToken);
 
-        await cache.RemoveByTagAsync("neba:sponsors", token: cancellationToken);
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.Tag, token: cancellationToken);
         await cache.RemoveByTagAsync($"neba:sponsors:{sponsor.Slug}", token: cancellationToken);
 
         if (previousLogo is not null && previousLogo != command.Logo)

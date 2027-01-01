@@ -123,34 +123,29 @@ public sealed class SidePrizeFund : AggregateRoot
         var ageFits = AgeFits(dateOfBirth, startDate, endDate);
 
         // One false settles it; otherwise one unknown leaves it unknown.
-        return genderFits == false || ageFits == false ? false : genderFits & ageFits;
-    }
-
-    private bool? GenderFits(Gender? gender)
-    {
-        if (Gender is null)
+        return (genderFits, ageFits) switch
         {
-            return true;
-        }
-
-        return gender is null ? null : gender == Gender;
+            (false, _) or (_, false) => false,
+            (true, true) => true,
+            _ => null
+        };
     }
+
+    private bool? GenderFits(Gender? gender) => (Gender, gender) switch
+    {
+        (null, _) => true,
+        (_, null) => null,
+        _ => gender == Gender
+    };
 
     private bool? AgeFits(DateOnly? dateOfBirth, DateOnly startDate, DateOnly endDate)
-    {
-        if (MinimumAge is null && MaximumAge is null)
+        => (MinimumAge, MaximumAge, dateOfBirth) switch
         {
-            return true;
-        }
-
-        if (dateOfBirth is not { } born)
-        {
-            return null;
-        }
-
-        return (MinimumAge is not { } min || born.AddYears(min) <= endDate)
-            && (MaximumAge is not { } max || born.AddYears(max + 1) > startDate);
-    }
+            (null, null, _) => true,
+            (_, _, null) => null,
+            (var min, var max, { } born) => (min is null || born.AddYears(min.Value) <= endDate)
+                && (max is null || born.AddYears(max.Value + 1) > startDate)
+        };
 
     internal ErrorOr<Success> ReplaceWinners(
         IReadOnlyCollection<SidePrizeFundWinnerDefinition> definitions, SidePrizeFundFacts facts)
@@ -227,12 +222,8 @@ public sealed class SidePrizeFund : AggregateRoot
         }
 
         var winner = SidePrizeFundWinner.Create(d);
-        if (winner.IsError)
-        {
-            return winner.Errors;
-        }
-
-        return d.IsScholarship && !TournamentResult.AllowsScholarship(bowler.DateOfBirth, facts.EndDate.Year)
+        return !winner.IsError && d.IsScholarship
+            && !TournamentResult.AllowsScholarship(bowler.DateOfBirth, facts.EndDate.Year)
             ? TournamentResultErrors.ScholarshipNotAllowed
             : winner;
     }
@@ -286,12 +277,9 @@ public sealed class SidePrizeFund : AggregateRoot
 
         var money = d.NebaMoney + d.Contributions.Sum(c => c.Amount);
 
-        if (money <= 0 || d.Places.Sum(p => p.Amount) != money)
-        {
-            return SidePrizeFundErrors.PlacesMustEqualMoney;
-        }
-
-        return (contributions.ConvertAll(c => c.Value), places.ConvertAll(p => p.Value));
+        return money <= 0 || d.Places.Sum(p => p.Amount) != money
+            ? SidePrizeFundErrors.PlacesMustEqualMoney
+            : (contributions.ConvertAll(c => c.Value), places.ConvertAll(p => p.Value));
     }
 
     private List<(string Bowler, decimal Amount, bool Scholarship)> Cash()
