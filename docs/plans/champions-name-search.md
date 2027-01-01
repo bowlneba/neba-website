@@ -57,7 +57,7 @@ All section names are under "Phase 2: UI".
 
 - [x] 1. Add the Champions name search plan
 - [x] 2. Say "1 bowler" in Champions tier headings
-- [ ] 3. Add the Champions name search script
+- [x] 3. Add the Champions name search script
 - [ ] 4. Mark the Champions lists for name search
 - [ ] 5. Add name search to the Champions page
 
