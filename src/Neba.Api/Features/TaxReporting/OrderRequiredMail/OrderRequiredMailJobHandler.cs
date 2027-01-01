@@ -49,7 +49,7 @@ internal sealed class OrderRequiredMailJobHandler(
 
     private static int LatestDueTaxYear(DateTimeOffset now)
     {
-        var lastYear = now.Year - 1;
+        var lastYear = TaxYear.Containing(now) - 1;
 
         return TaxFilingCalendar.IsAutomaticMailDue(lastYear, now) ? lastYear : lastYear - 1;
     }
