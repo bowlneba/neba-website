@@ -331,10 +331,12 @@ public sealed class SeasonTournamentViewModelTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
         var endsToday = SeasonTournamentViewModelFactory.Create(
             startDate: new DateOnly(2026, 12, 31),
-            endDate: new DateOnly(2026, 12, 31)) with { Clock = clock };
+            endDate: new DateOnly(2026, 12, 31)) with
+        { Clock = clock };
         var startsTomorrow = SeasonTournamentViewModelFactory.Create(
             startDate: new DateOnly(2027, 1, 1),
-            endDate: new DateOnly(2027, 1, 1)) with { Clock = clock };
+            endDate: new DateOnly(2027, 1, 1)) with
+        { Clock = clock };
 
         // Act
         var isPast = endsToday.IsPast;

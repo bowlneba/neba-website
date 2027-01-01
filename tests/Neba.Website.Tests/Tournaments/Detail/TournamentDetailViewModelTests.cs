@@ -39,7 +39,8 @@ public sealed class TournamentDetailViewModelTests
         var model = TournamentDetailViewModelFactory.Create(
             startDate: new DateOnly(2026, 12, 31),
             endDate: new DateOnly(2026, 12, 31),
-            status: "Scheduled") with { Clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)) };
+            status: "Scheduled") with
+        { Clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)) };
 
         // Act
         var isUpcoming = model.IsUpcoming;
