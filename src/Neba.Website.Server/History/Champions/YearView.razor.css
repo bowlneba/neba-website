@@ -189,3 +189,10 @@
         display: none;
     }
 }
+
+/* Name search: Champions.razor.js sets is-searching and hidden */
+.is-searching .year-section.is-collapsed .year-body { display: block; }
+.is-searching .year-head { cursor: default; }
+.is-searching .year-head__chevron { visibility: hidden; }
+.is-searching [data-champ-total] { display: none; }
+.year-table tbody tr[hidden] { display: none; }

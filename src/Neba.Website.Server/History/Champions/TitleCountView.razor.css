@@ -194,3 +194,10 @@
         transition: none;
     }
 }
+
+/* Name search: Champions.razor.js sets is-searching and hidden */
+.is-searching .tier-section.is-collapsed .tier-body { display: block; }
+.is-searching .tier-head { cursor: default; }
+.is-searching .tier-head__chevron { visibility: hidden; }
+.is-searching [data-champ-total] { display: none; }
+.bowler-card[hidden] { display: none; }

@@ -129,6 +129,22 @@ public sealed class YearViewTests : IDisposable
         cut.Markup.ShouldContain("champ-sep");
     }
 
+    [Fact(DisplayName = "Should mark rows and champion links with what the search reads")]
+    public void Render_ShouldMarkRowsAndChampionLinks()
+    {
+        // Arrange
+        var title = BowlerTitleViewModelFactory.Create(bowlerName: "Jane Smith");
+        var year = TitlesByYearViewModelFactory.Create(year: 2024, titles: [title]);
+
+        // Act
+        var cut = Render([year], []);
+
+        // Assert
+        var link = cut.Find("[data-champ-year] [data-champ-row] [data-champ-name]");
+        link.GetAttribute("data-name").ShouldBe("Jane Smith");
+        link.GetAttribute("data-bowler-id").ShouldBe(title.BowlerId);
+    }
+
     // ── OnParametersSet — collapse initialization ─────────────────────────
 
     [Fact(DisplayName = "Should expand the 3 most recent years on initial load")]

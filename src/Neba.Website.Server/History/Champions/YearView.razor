@@ -3,15 +3,21 @@
     var eventRows = GetEventRows(year).ToList();
     var champCount = year.Titles.Select(t => t.BowlerId).Distinct().Count();
 
-    <div class="@YearSectionClass(year.Year)" @key="@year.Year">
+    <div class="@YearSectionClass(year.Year)" @key="@year.Year" data-champ-year>
         <div class="year-head" role="button" tabindex="0"
              @onclick="@(() => ToggleYear(year.Year))"
              @onkeydown="@(e => { if (e.Key is "Enter" or " ") ToggleYear(year.Year); })">
             <span class="year-head__chevron"><span class="msym">expand_more</span></span>
             <h2 class="year-head__title font-display">@year.Year</h2>
             <span class="year-head__meta">
-                <span><b>@eventRows.Count</b> @("event".ToQuantity(eventRows.Count, ShowQuantityAs.None))</span>
-                <span><b>@champCount</b> @("champion".ToQuantity(champCount, ShowQuantityAs.None))</span>
+                <span>
+                    <span data-champ-total><b>@eventRows.Count</b> @("event".ToQuantity(eventRows.Count, ShowQuantityAs.None))</span>
+                    <span data-champ-shown="event"></span>
+                </span>
+                <span>
+                    <span data-champ-total><b>@champCount</b> @("champion".ToQuantity(champCount, ShowQuantityAs.None))</span>
+                    <span data-champ-shown="champion"></span>
+                </span>
             </span>
         </div>
         <div class="year-body">
@@ -26,7 +32,7 @@
                 <tbody>
                     @foreach (var row in eventRows)
                     {
-                        <tr @key="@row.TournamentId">
+                        <tr @key="@row.TournamentId" data-champ-row>
                             <td class="col-month">@ChampionsHelpers.MonthAbbreviation(row.Month)</td>
                             <td class="col-type">
                                 <TournamentTypeBadge TournamentType="@row.TournamentType" />
@@ -38,6 +44,9 @@
                                     var summary  = LookupSummary(champion.BowlerId);
                                     <a class="champ-link"
                                        @key="@champion.BowlerId"
+                                       data-champ-name
+                                       data-name="@champion.BowlerName"
+                                       data-bowler-id="@champion.BowlerId"
                                        href="javascript:void(0)"
                                        @onclick="@(() => InvokeChampion(summary, champion))"
                                        @onclick:preventDefault>@champion.BowlerName</a>
