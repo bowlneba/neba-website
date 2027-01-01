@@ -20,6 +20,7 @@ using Neba.Api.Features.Tournaments.DeleteSidePrizeFund;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditSidePrizeFund;
 using Neba.Api.Features.Tournaments.ListSidePrizeFunds;
+using Neba.Api.Features.Tournaments.SaveSidePrizeFundWinners;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
@@ -86,6 +87,12 @@ public sealed class SidePrizeFundEndpointsAuthorizationTests(SecurityDbContextFi
             .ReturnsAsync(Result.Deleted);
         builder.Services.AddSingleton(deleteSidePrizeFund.Object);
 
+        var saveWinners = new Mock<NebaMessaging.ICommandHandler<SaveSidePrizeFundWinnersCommand, Updated>>(MockBehavior.Strict);
+        saveWinners
+            .Setup(h => h.HandleAsync(It.IsAny<SaveSidePrizeFundWinnersCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Updated);
+        builder.Services.AddSingleton(saveWinners.Object);
+
         builder.Services
             .AddFastEndpoints(options =>
             {
@@ -94,7 +101,8 @@ public sealed class SidePrizeFundEndpointsAuthorizationTests(SecurityDbContextFi
                     nameof(ListSidePrizeFundsEndpoint) or
                     nameof(CreateSidePrizeFundEndpoint) or
                     nameof(EditSidePrizeFundEndpoint) or
-                    nameof(DeleteSidePrizeFundEndpoint);
+                    nameof(DeleteSidePrizeFundEndpoint) or
+                    nameof(SaveSidePrizeFundWinnersEndpoint);
             })
             .AddVersioning();
 
@@ -139,16 +147,23 @@ public sealed class SidePrizeFundEndpointsAuthorizationTests(SecurityDbContextFi
         { "GET", Base, HttpStatusCode.OK },
         { "POST", Base, HttpStatusCode.Created },
         { "PUT", Base + "/" + SidePrizeFundIds.ValidFundId, HttpStatusCode.NoContent },
-        { "DELETE", Base + "/" + SidePrizeFundIds.ValidFundId, HttpStatusCode.NoContent }
+        { "DELETE", Base + "/" + SidePrizeFundIds.ValidFundId, HttpStatusCode.NoContent },
+        { "PUT", Base + "/" + SidePrizeFundIds.ValidFundId + "/winners", HttpStatusCode.NoContent }
     };
 
     private async Task<HttpResponseMessage> SendAsync(string method, string route, string? accessToken, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), route);
 
+        ArgumentNullException.ThrowIfNull(route);
+
         if (method == "POST")
         {
             request.Content = JsonContent.Create(CreateSidePrizeFundRequestFactory.Create());
+        }
+        else if (route.EndsWith("/winners", StringComparison.Ordinal))
+        {
+            request.Content = JsonContent.Create(SaveSidePrizeFundWinnersRequestFactory.Create());
         }
         else if (method == "PUT")
         {

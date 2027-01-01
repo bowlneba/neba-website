@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.BackgroundJobs;
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
@@ -13,6 +14,7 @@ using Neba.Api.Features.Tournaments.DeleteSidePrizeFund;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditSidePrizeFund;
 using Neba.Api.Features.Tournaments.ListSidePrizeFunds;
+using Neba.Api.Features.Tournaments.SaveSidePrizeFundWinners;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
@@ -318,5 +320,67 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+    }
+
+    private async Task<ErrorOr<Updated>> SaveWinnersAsync(
+        TournamentId id, SidePrizeFundId fundId, params SidePrizeFundWinnerDefinition[] winners)
+    {
+        await using var db = fixture.CreateDbContext();
+
+        return await new SaveSidePrizeFundWinnersCommandHandler(db, new SidePrizeFundReader(db), Locks(id), _cache)
+            .HandleAsync(
+                new SaveSidePrizeFundWinnersCommand { TournamentId = id, FundId = fundId, Winners = winners },
+                TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "Save winners should replace the fund's winners and clear the season's caches")]
+    public async Task SaveWinners_ShouldReplaceAndEvict()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        var tag = CacheDescriptors.Stats.SeasonTag(_season.Id);
+        await _cache.GetOrSetAsync(tag, _ => Task.FromResult("stale"), tags: [tag], token: ct);
+
+        // Act
+        var first = await SaveWinnersAsync(
+            tournament.Id, fundId, SidePrizeFundWinnerDefinitionFactory.Create(youth.Id, amount: 600m, isScholarship: true));
+        var changed = await SaveWinnersAsync(
+            tournament.Id, fundId, SidePrizeFundWinnerDefinitionFactory.Create(youth.Id, amount: 400m));
+
+        // Assert
+        first.IsError.ShouldBeFalse();
+        changed.IsError.ShouldBeFalse();
+        var fund = await fixture.CreateDbContext().SidePrizeFunds.Include(f => f.Winners).SingleAsync(ct);
+        var winner = fund.Winners.ShouldHaveSingleItem();
+        winner.Amount.ShouldBe(400m);
+        winner.IsScholarship.ShouldBeFalse();
+        (await _cache.GetOrSetAsync(tag, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+
+        // Clearing them removes the row.
+        (await SaveWinnersAsync(tournament.Id, fundId)).IsError.ShouldBeFalse();
+        (await fixture.CreateDbContext().SidePrizeFunds.Include(f => f.Winners).SingleAsync(ct))
+            .Winners.ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Save winners should refuse what cannot be saved")]
+    [InlineData("fund", "SidePrizeFund.NotFound")]
+    [InlineData("tournament", "Tournament.NotFound")]
+    [InlineData("bowler", "SidePrizeFund.NotInTournament")]
+    public async Task SaveWinners_ShouldRefuse(string problem, string code)
+    {
+        // Arrange
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+
+        // Act
+        var result = await SaveWinnersAsync(
+            problem == "tournament" ? TournamentId.New() : tournament.Id,
+            problem == "fund" ? SidePrizeFundId.New() : fundId,
+            SidePrizeFundWinnerDefinitionFactory.Create(problem == "bowler" ? BowlerId.New() : youth.Id, amount: 600m));
+
+        // Assert
+        result.FirstError.Code.ShouldBe(code);
     }
 }

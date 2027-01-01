@@ -62,7 +62,7 @@ Run the full suite once, after commit 15.
 - [x] 6. Count side fund money in earnings and season stats
 - [x] 7. Print side fund winners on the prize list
 - [x] 8. Add the endpoints that set up side prize funds
-- [ ] 9. Add the endpoint that saves side fund winners
+- [x] 9. Add the endpoint that saves side fund winners
 - [ ] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
 - [ ] 11. Add the side fund winners page
 - [ ] 12. Return side prize funds on public tournament and sponsor reads
@@ -1491,7 +1491,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **8. Add the endpoints that set up side prize funds**
   Files: contracts and `ISidePrizeFundsApi`; `ListSidePrizeFunds`, `CreateSidePrizeFund`, `EditSidePrizeFund`, `DeleteSidePrizeFund`; reader, lock, validator, result sender, eviction; `ApplicationConfiguration`; `EditTournament` team refusal; tests.
   Why: the list response already carries winners and suggestions, so the next commit only adds the save.
-- [ ] **9. Add the endpoint that saves side fund winners**
+- [x] **9. Add the endpoint that saves side fund winners**
   Files: `SaveSidePrizeFundWinners` and tests.
   Why: the one write that moves money into earnings.
 - [ ] **10. Add the Side Prize Funds list and fund form to the Tournament Portal**
