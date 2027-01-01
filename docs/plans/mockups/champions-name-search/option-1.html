@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option 1: In the toolbar row</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/app.css">
+<style>.page {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+}
+
+/* Hero */
+.hero {
+    background: var(--tournaments-hero-gradient);
+    border-radius: var(--radius-xl);
+    padding: 3rem 2.5rem 3.5rem;
+    color: #fff;
+    margin-bottom: 2rem;
+}
+
+.hero h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin: 0 0 1.75rem;
+}
+
+.hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+}
+
+.hero-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.hero-stat__num {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+}
+
+.hero-stat__label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.72);
+}
+
+/* Toolbar */
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.toolbar-spacer {
+    flex: 1;
+}
+
+.toolbar-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.toolbar-btn {
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--neba-gray-200);
+    border-radius: var(--radius-md);
+    background: #fff;
+    color: var(--neba-gray-700);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.toolbar-btn:hover {
+    background: var(--neba-gray-050);
+    border-color: var(--neba-gray-300);
+}
+
+/* Segmented control */
+.segmented {
+    display: inline-flex;
+    background: var(--neba-gray-100);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 2px;
+}
+
+.segmented__btn {
+    padding: 0.35rem 1rem;
+    border: none;
+    border-radius: calc(var(--radius-md) - 2px);
+    background: transparent;
+    color: var(--neba-gray-600);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.segmented__btn.is-active {
+    background: #fff;
+    color: var(--neba-blue-700);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* View visibility */
+.view {
+    display: none;
+}
+
+.view.is-active {
+    display: block;
+}
+
+/* Hero skeleton stat placeholders */
+.hero-stat-skeleton__num {
+    width: 3rem;
+    height: 2rem;
+    margin-bottom: 0.25rem;
+    opacity: 0.35;
+}
+
+.hero-stat-skeleton__label {
+    width: 5.5rem;
+    height: 0.65rem;
+    opacity: 0.25;
+}
+
+/* Disable cursor on toolbar buttons when busy */
+.toolbar-btn:disabled,
+.segmented__btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+    .hero              { padding: 2.25rem 1.5rem 2.5rem; }
+    .hero h1           { font-size: 2.4rem; }
+    .hero-stats        { gap: 1.5rem; }
+    .hero-stat__num    { font-size: 1.5rem; }
+}
+.tier-section {
+    margin-bottom: 2rem;
+}
+
+.tier-section:first-child {
+    margin-top: 0;
+}
+
+/* Tier header */
+.tier-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+.tier-head__chevron {
+    display: flex;
+    align-items: center;
+    color: var(--neba-gray-500);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+}
+
+.tier-section.is-collapsed .tier-head__chevron {
+    transform: rotate(-90deg);
+}
+
+.tier-head__rule {
+    flex: 1;
+    height: 1px;
+    background: var(--neba-gray-200);
+}
+
+.tier-head__title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--t-ink);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.tier-head__range {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--neba-gray-500);
+    margin-left: 0.5rem;
+}
+
+.tier-head__count {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--neba-gray-500);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Tier body */
+.tier-body {
+    padding: 0.5rem 0 0.25rem;
+}
+
+.tier-section.is-collapsed .tier-body {
+    display: none;
+}
+
+/* Count sub-groups */
+.count-group {
+    margin-bottom: 1.25rem;
+}
+
+.count-group__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.25rem 0 0.5rem;
+    border-bottom: 1px solid var(--neba-gray-100);
+    margin-bottom: 0.6rem;
+}
+
+.count-group__num {
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--t-ink);
+}
+
+.count-group__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--neba-gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.count-group__tally {
+    margin-left: auto;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--neba-gray-400);
+}
+
+.count-group__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.5rem;
+}
+
+/* Bowler cards */
+.bowler-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--tier-std-ring);
+    border-radius: var(--radius-lg);
+    background: var(--tier-std-bg);
+    color: var(--tier-std-ink);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: box-shadow 0.15s, transform 0.15s;
+    box-shadow: var(--shadow-card);
+}
+
+.bowler-card:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-1px);
+}
+
+.bowler-card__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.bowler-card__name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.bowler-card__count {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    opacity: 0.6;
+}
+
+.bowler-card__chev {
+    flex-shrink: 0;
+    color: currentColor;
+    opacity: 0.4;
+}
+
+/* Elite tier overrides */
+.tier-section[data-tier="elite"] .bowler-card {
+    background: var(--tier-elite-bg);
+    color: var(--tier-elite-ink);
+    border-color: var(--tier-elite-ring);
+}
+
+.tier-section[data-tier="elite"] .count-group__num,
+.tier-section[data-tier="elite"] .count-group__label {
+    color: var(--tier-elite-ink);
+}
+
+/* Mid (Decorated) tier overrides */
+.tier-section[data-tier="mid"] .bowler-card {
+    background: var(--tier-mid-bg);
+    color: var(--tier-mid-ink);
+    border-color: var(--tier-mid-ring);
+}
+
+.hof-badge {
+    height: 1.25rem;
+    width: auto;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+    .tier-head__title { font-size: 1.1rem; }
+    .tier-head__range { display: block; margin-left: 0; font-size: 0.82rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tier-head__chevron,
+    .bowler-card,
+    .bowler-card:hover {
+        animation: none;
+        transition: none;
+    }
+}
+.year-section {
+    border-bottom: 1px solid var(--neba-gray-200);
+}
+
+.year-section:first-child {
+    border-top: 1px solid var(--neba-gray-200);
+}
+
+/* Year header */
+.year-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+.year-section.is-collapsed .year-head {
+    padding-bottom: 1rem;
+}
+
+.year-head__chevron {
+    display: flex;
+    align-items: center;
+    color: var(--neba-gray-500);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+}
+
+.year-section.is-collapsed .year-head__chevron {
+    transform: rotate(-90deg);
+}
+
+.year-head__title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--t-ink);
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.year-head__meta {
+    display: flex;
+    gap: 1.25rem;
+    font-size: 0.82rem;
+    color: var(--neba-gray-500);
+    margin-left: auto;
+}
+
+/* Year body */
+.year-body {
+    overflow: hidden;
+    padding-bottom: 1.25rem;
+}
+
+.year-section.is-collapsed .year-body {
+    display: none;
+}
+
+/* Year table */
+.year-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.year-table thead th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--neba-gray-500);
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--neba-gray-200);
+}
+
+.year-table tbody td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--neba-gray-100);
+    vertical-align: middle;
+}
+
+.year-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.col-month {
+    width: 4rem;
+    white-space: nowrap;
+    color: var(--neba-gray-500);
+}
+
+.col-type {
+    width: 10rem;
+}
+
+.col-champs {
+    color: var(--t-ink);
+    overflow-wrap: anywhere;
+}
+
+/* Champion links */
+.champ-link {
+    color: var(--neba-blue-700);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.champ-link:hover {
+    text-decoration: underline;
+}
+
+.champ-sep {
+    margin: 0 0.35rem;
+    color: var(--neba-gray-400);
+}
+
+@media (max-width: 760px) {
+    .year-head {
+        gap: 0.5rem;
+    }
+
+    .year-head__meta {
+        gap: 0.75rem;
+        font-size: 0.78rem;
+    }
+
+    /* Each event becomes a card: month and type on top, champions stacked below */
+    .year-table,
+    .year-table tbody {
+        display: block;
+    }
+
+    .year-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .year-table tbody tr {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "month type"
+            "champs champs";
+        align-items: center;
+        column-gap: 0.75rem;
+        row-gap: 0.4rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--neba-gray-100);
+    }
+
+    .year-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .year-table tbody td {
+        display: block;
+        padding: 0;
+        border-bottom: none;
+        width: auto;
+    }
+
+    .year-table .col-month {
+        grid-area: month;
+        font-weight: 600;
+    }
+
+    .year-table .col-type {
+        grid-area: type;
+        width: auto;
+    }
+
+    .year-table .col-champs {
+        grid-area: champs;
+    }
+
+    .champ-link {
+        display: block;
+        padding: 0.15rem 0;
+    }
+
+    .champ-sep {
+        display: none;
+    }
+}
+.type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.type-pill::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.7;
+}
+
+.type-singles { background: var(--neba-blue-50);  color: var(--neba-blue-700); }
+.type-doubles { background: #f4ecfb;              color: #7a3fb8; }
+.type-trios   { background: #fff4e6;              color: #9a3412; }
+.type-baker   { background: #ecfdf5;              color: #047857; }
+.type-senior  { background: #fffbeb;              color: #92400e; }
+.type-women   { background: #fce7f3;              color: #be185d; }
+.type-youth   { background: #ccfbf1;              color: #0f766e; }
+.type-major   { background: #bf4545;              color: #ffffff; }
+
+[hidden]{display:none!important}
+.is-searching .tier-section.is-collapsed .tier-body,.is-searching .year-section.is-collapsed .year-body{display:block}
+.is-searching .tier-head,.is-searching .year-head{cursor:default}
+.is-searching .tier-head__chevron,.is-searching .year-head__chevron{visibility:hidden}
+.toolbar-btn:disabled{opacity:.45;cursor:not-allowed}
+.champ-search{display:flex;align-items:center;gap:.5rem;padding:0 .9rem;background:#fff;border:1px solid var(--neba-gray-300);border-radius:var(--radius-md)}
+.champ-search .msym{color:var(--neba-gray-500);font-size:1.2rem}
+.champ-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:.5rem 0;font:inherit;font-size:1rem;color:var(--t-ink)}
+.champ-search:focus-within{outline:3px solid var(--neba-blue-700);outline-offset:2px}
+.champ-status{margin:0;font-size:.85rem;color:var(--neba-gray-600)}
+.champ-status--empty{text-align:center;font-size:1rem;padding:2.5rem 0}
+body{margin:0;background:#fff}
+.champ-search{width:18rem}.champ-status{margin:-.75rem 0 1rem}.champ-status:empty{margin:0}.champ-status--empty{margin:0}
+@media(max-width:760px){.champ-search{order:3;width:100%}}</style></head><body>
+<div class="page"><div class="hero"><h1 class="font-display">Champions</h1><div class="hero-stats"><div class="hero-stat"><span class="hero-stat__num">109</span><span class="hero-stat__label">Titles Awarded</span></div><div class="hero-stat"><span class="hero-stat__num">12</span><span class="hero-stat__label">Champions</span></div><div class="hero-stat"><span class="hero-stat__num">3</span><span class="hero-stat__label">Hall of Famers</span></div><div class="hero-stat"><span class="hero-stat__num">1963</span><span class="hero-stat__label">First Year</span></div></div></div>
+<div class="toolbar"><div class="segmented"><button class="segmented__btn is-active">By Titles</button><button class="segmented__btn">By Year</button></div><div class="champ-search"><span class="msym" aria-hidden="true">search</span><input id="champ-search" type="search" placeholder="Search by name" aria-label="Search champions by name" autocomplete="off"></div><div class="toolbar-spacer"></div><div class="toolbar-actions"><button class="toolbar-btn">Expand All</button><button class="toolbar-btn">Collapse All</button></div></div><p class="champ-status" role="status"></p>
+<div id="champions-view-container"><div class="view is-active"><div class="tier-section" data-tier="elite" data-group><div class="tier-head" role="button" tabindex="0"><span class="tier-head__chevron"><span class="msym">expand_more</span></span><span class="tier-head__rule"></span><h2 class="tier-head__title font-display">Elite <span class="tier-head__range">20+ titles</span></h2><span class="tier-head__count" data-count="bowler"></span></div><div class="tier-body"><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">27</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Ray Dufresne"><span class="bowler-card__body"><span class="bowler-card__name">Ray Dufresne</span></span><span class="bowler-card__count">27</span><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-hof.jpg" class="hof-badge" alt="Hall of Fame"><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">21</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Marty Kowalczyk"><span class="bowler-card__body"><span class="bowler-card__name">Marty Kowalczyk</span></span><span class="bowler-card__count">21</span><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-hof.jpg" class="hof-badge" alt="Hall of Fame"><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div></div></div><div class="tier-section" data-tier="mid" data-group><div class="tier-head" role="button" tabindex="0"><span class="tier-head__chevron"><span class="msym">expand_more</span></span><span class="tier-head__rule"></span><h2 class="tier-head__title font-display">Decorated <span class="tier-head__range">10 – 19 titles</span></h2><span class="tier-head__count" data-count="bowler"></span></div><div class="tier-body"><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">16</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="José Marchetti"><span class="bowler-card__body"><span class="bowler-card__name">José Marchetti</span></span><span class="bowler-card__count">16</span><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-hof.jpg" class="hof-badge" alt="Hall of Fame"><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">12</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Dana Pelletier"><span class="bowler-card__body"><span class="bowler-card__name">Dana Pelletier</span></span><span class="bowler-card__count">12</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button><button class="bowler-card" data-item data-name="Joe Brannigan"><span class="bowler-card__body"><span class="bowler-card__name">Joe Brannigan</span></span><span class="bowler-card__count">12</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div></div></div><div class="tier-section" data-tier="std" data-group><div class="tier-head" role="button" tabindex="0"><span class="tier-head__chevron"><span class="msym">expand_more</span></span><span class="tier-head__rule"></span><h2 class="tier-head__title font-display">Champions <span class="tier-head__range">1 – 9 titles</span></h2><span class="tier-head__count" data-count="bowler"></span></div><div class="tier-body"><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">7</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Chris Ouellette"><span class="bowler-card__body"><span class="bowler-card__name">Chris Ouellette</span></span><span class="bowler-card__count">7</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">4</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Joanna Silveira"><span class="bowler-card__body"><span class="bowler-card__name">Joanna Silveira</span></span><span class="bowler-card__count">4</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button><button class="bowler-card" data-item data-name="Pat Nadeau"><span class="bowler-card__body"><span class="bowler-card__name">Pat Nadeau</span></span><span class="bowler-card__count">4</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">2</span><span class="count-group__label">titles</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Sam Joslin"><span class="bowler-card__body"><span class="bowler-card__name">Sam Joslin</span></span><span class="bowler-card__count">2</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button><button class="bowler-card" data-item data-name="Lee Fontaine"><span class="bowler-card__body"><span class="bowler-card__name">Lee Fontaine</span></span><span class="bowler-card__count">2</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div><div class="count-group" data-group><div class="count-group__head"><span class="count-group__num">1</span><span class="count-group__label">title</span><span class="count-group__tally" data-count="bowler"></span></div><div class="count-group__grid"><button class="bowler-card" data-item data-name="Kim Abernathy"><span class="bowler-card__body"><span class="bowler-card__name">Kim Abernathy</span></span><span class="bowler-card__count">1</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button><button class="bowler-card" data-item data-name="Alex Thibodeau"><span class="bowler-card__body"><span class="bowler-card__name">Alex Thibodeau</span></span><span class="bowler-card__count">1</span><span class="bowler-card__chev"><span class="msym">chevron_right</span></span></button></div></div></div></div></div><div class="view"><div class="year-section" data-year><div class="year-head" role="button" tabindex="0"><span class="year-head__chevron"><span class="msym">expand_more</span></span><h2 class="year-head__title font-display">2026</h2><span class="year-head__meta"><span><b data-events></b></span><span><b data-champs></b></span></span></div><div class="year-body"><table class="year-table"><thead><tr><th class="col-month">Month</th><th class="col-type">Tournament Type</th><th class="col-champs">Champions</th></tr></thead><tbody><tr data-row><td class="col-month">Jan</td><td class="col-type"><span class="type-pill type-singles">Singles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Ray Dufresne">Ray Dufresne</a></td></tr><tr data-row><td class="col-month">Mar</td><td class="col-type"><span class="type-pill type-doubles">Doubles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="José Marchetti">José Marchetti</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Joanna Silveira">Joanna Silveira</a></td></tr><tr data-row><td class="col-month">May</td><td class="col-type"><span class="type-pill type-major">Masters</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Dana Pelletier">Dana Pelletier</a></td></tr><tr data-row><td class="col-month">Oct</td><td class="col-type"><span class="type-pill type-trios">Trios</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Joe Brannigan">Joe Brannigan</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Lee Fontaine">Lee Fontaine</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Kim Abernathy">Kim Abernathy</a></td></tr></tbody></table></div></div><div class="year-section" data-year><div class="year-head" role="button" tabindex="0"><span class="year-head__chevron"><span class="msym">expand_more</span></span><h2 class="year-head__title font-display">2025</h2><span class="year-head__meta"><span><b data-events></b></span><span><b data-champs></b></span></span></div><div class="year-body"><table class="year-table"><thead><tr><th class="col-month">Month</th><th class="col-type">Tournament Type</th><th class="col-champs">Champions</th></tr></thead><tbody><tr data-row><td class="col-month">Feb</td><td class="col-type"><span class="type-pill type-singles">Singles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Chris Ouellette">Chris Ouellette</a></td></tr><tr data-row><td class="col-month">Apr</td><td class="col-type"><span class="type-pill type-doubles">Doubles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Marty Kowalczyk">Marty Kowalczyk</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Pat Nadeau">Pat Nadeau</a></td></tr><tr data-row><td class="col-month">Sep</td><td class="col-type"><span class="type-pill type-major">Invitational</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="José Marchetti">José Marchetti</a></td></tr><tr data-row><td class="col-month">Nov</td><td class="col-type"><span class="type-pill type-baker">Baker</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Sam Joslin">Sam Joslin</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Alex Thibodeau">Alex Thibodeau</a></td></tr></tbody></table></div></div><div class="year-section" data-year><div class="year-head" role="button" tabindex="0"><span class="year-head__chevron"><span class="msym">expand_more</span></span><h2 class="year-head__title font-display">2024</h2><span class="year-head__meta"><span><b data-events></b></span><span><b data-champs></b></span></span></div><div class="year-body"><table class="year-table"><thead><tr><th class="col-month">Month</th><th class="col-type">Tournament Type</th><th class="col-champs">Champions</th></tr></thead><tbody><tr data-row><td class="col-month">Mar</td><td class="col-type"><span class="type-pill type-singles">Singles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Ray Dufresne">Ray Dufresne</a></td></tr><tr data-row><td class="col-month">Jun</td><td class="col-type"><span class="type-pill type-doubles">Doubles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Joe Brannigan">Joe Brannigan</a><span class="champ-sep">·</span><a class="champ-link" href="javascript:void(0)" data-name="Joanna Silveira">Joanna Silveira</a></td></tr><tr data-row><td class="col-month">Dec</td><td class="col-type"><span class="type-pill type-major">Tournament of Champions</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Marty Kowalczyk">Marty Kowalczyk</a></td></tr></tbody></table></div></div><div class="year-section is-collapsed" data-year><div class="year-head" role="button" tabindex="0"><span class="year-head__chevron"><span class="msym">expand_more</span></span><h2 class="year-head__title font-display">2023</h2><span class="year-head__meta"><span><b data-events></b></span><span><b data-champs></b></span></span></div><div class="year-body"><table class="year-table"><thead><tr><th class="col-month">Month</th><th class="col-type">Tournament Type</th><th class="col-champs">Champions</th></tr></thead><tbody><tr data-row><td class="col-month">Apr</td><td class="col-type"><span class="type-pill type-singles">Singles</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="Dana Pelletier">Dana Pelletier</a></td></tr><tr data-row><td class="col-month">Oct</td><td class="col-type"><span class="type-pill type-senior">Senior</span></td><td class="col-champs"><a class="champ-link" href="javascript:void(0)" data-name="José Marchetti">José Marchetti</a></td></tr></tbody></table></div></div></div></div></div>
+<script>
+const $=(s,r=document)=>[...r.querySelectorAll(s)];
+const norm=t=>t.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const input=document.querySelector('#champ-search'), page=document.querySelector('.page'), status=document.querySelector('.champ-status');
+function apply(){
+  const term=norm(input.value), on=term!=='';
+  page.classList.toggle('is-searching',on);
+  const hit=el=>norm(el.dataset.name).includes(term);
+  $('[data-item]').forEach(e=>e.hidden=!hit(e));
+  $('[data-group]').forEach(g=>{const n=$('[data-item]:not([hidden])',g).length;g.hidden=!n;const c=g.querySelector(':scope > div > [data-count]');if(c)c.textContent=plural(n,'bowler');});
+  $('[data-row]').forEach(r=>r.hidden=!$('.champ-link',r).some(hit));
+  $('[data-year]').forEach(y=>{const rows=$('[data-row]:not([hidden])',y);y.hidden=!rows.length;
+    const ids=new Set(rows.flatMap(r=>$('.champ-link',r).map(a=>a.dataset.name)));
+    y.querySelector('[data-events]').parentElement.innerHTML='<b data-events>'+rows.length+'</b> '+(rows.length===1?'event':'events');
+    y.querySelector('[data-champs]').parentElement.innerHTML='<b data-champs>'+ids.size+'</b> '+(ids.size===1?'champion':'champions');});
+  const all=$('.bowler-card').length, shown=$('.bowler-card:not([hidden])').length;
+  status.textContent=!on?'':shown?`Showing ${shown} of ${all} champions`:'No champions found.';
+  status.classList.toggle('champ-status--empty',on&&!shown);
+  $('.toolbar-btn').forEach(b=>b.disabled=on);
+}
+input.addEventListener('input',apply);
+$('.tier-head,.year-head').forEach(h=>{const t=()=>{if(!page.classList.contains('is-searching'))h.parentElement.classList.toggle('is-collapsed')};h.addEventListener('click',t);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+$('.segmented__btn').forEach((b,i)=>b.addEventListener('click',()=>{$('.segmented__btn').forEach((x,j)=>x.classList.toggle('is-active',i===j));$('.view').forEach((v,j)=>v.classList.toggle('is-active',i===j))}));
+$('.toolbar-btn').forEach((b,i)=>b.addEventListener('click',()=>{const v=document.querySelector('.view.is-active');$('.tier-section,.year-section',v).forEach(s=>s.classList.toggle('is-collapsed',i===1))}));
+const q=new URLSearchParams(location.search); if(q.get('q')){input.value=q.get('q')} if(q.get('view')==='year')$('.segmented__btn')[1].click();
+apply();
+</script></body></html>
