@@ -242,7 +242,10 @@
             return;
         }
 
-        _model.PublishDateLocal = (await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow())).DateTime;
+        var now = (await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow())).DateTime;
+
+        // The form is already on screen: keep a date the author picked while the browser answered.
+        _model.PublishDateLocal ??= now;
         StateHasChanged();
     }
 
@@ -312,7 +315,7 @@
     {
         _errorMessage = null;
 
-        if (await ClientTimeZoneService.ToUtcOrNullAsync(_model.PublishDateLocal, Logger) is not { } publishDate)
+        if (await ClientTimeZoneService.ToUtcOrNullAsync(_model.PublishDateLocal!.Value, Logger) is not { } publishDate)
         {
             _errorMessage = "The publish date and time does not exist on that day because the clocks move forward. Choose another time.";
             return;
@@ -495,7 +498,7 @@
         public string PublicationStatus { get; set; } = "Draft";
 
         [Required(ErrorMessage = "Publish date is required.")]
-        public DateTime PublishDateLocal { get; set; }
+        public DateTime? PublishDateLocal { get; set; }
 
         public string? TournamentId { get; set; }
     }

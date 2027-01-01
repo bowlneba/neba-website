@@ -119,6 +119,22 @@ public sealed class CreateArticleTests : IDisposable
             cut.Find("#publish-date").GetAttribute("value").ShouldBe("2027-07-15T14:30:00"));
     }
 
+    [Fact(DisplayName = "Should keep a publish date typed before the author's time zone resolves")]
+    public async Task PublishDate_ShouldKeepTypedValue_WhenTimeZoneResolvesLater()
+    {
+        // Arrange
+        var authorNow = new TaskCompletionSource<DateTimeOffset>();
+        _mockClientTimeZoneService.Setup(s => s.ToLocalAsync(Now)).Returns(authorNow.Task);
+        var cut = RenderCreateArticle();
+        await cut.Find("#publish-date").ChangeAsync(new ChangeEventArgs { Value = "2027-08-01T09:00:00" });
+
+        // Act
+        await cut.InvokeAsync(() => authorNow.SetResult(Now.ToOffset(TimeSpan.FromHours(-4))));
+
+        // Assert
+        cut.Find("#publish-date").GetAttribute("value").ShouldBe("2027-08-01T09:00:00");
+    }
+
     [Fact(DisplayName = "Should navigate straight to the news list when Cancel is clicked and the form is untouched")]
     public void Click_ShouldNavigateToNewsList_WhenCancelClickedAndFormIsUntouched()
     {
