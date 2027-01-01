@@ -295,7 +295,7 @@ export const MOCK_SERIES_NO_FINALE_ID = '01JX0000000000000000000501'; // past Se
 export const MOCK_SERIES_LOGO_ID = '01JX0000000000000000000502'; // logo edit; one copy per project
 export const MOCK_SERIES_NAME = 'Vincent Hall Memorial Series';
 export const MOCK_SERIES_LOGO_URL = 'http://localhost:5151/mock-storage/series/logo/vincent-hall.png';
-export const MOCK_SERIES_FINALE_DATE = '2030-09-28'; // a Saturday
+export const MOCK_SERIES_FINALE_DATE = '2100-09-25'; // a Saturday
 export const MOCK_SERIES_QUALIFYING_STAGE_TOURNAMENT_ID = '01JX0000000000000000000300';
 export const MOCK_SERIES_PLACEMENT_STAGE_TOURNAMENT_ID = '01JX0000000000000000000304';
 export const MOCK_PLAIN_TOURNAMENT_NAME = 'NEBA Spring Classic';
@@ -1998,7 +1998,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   sponsors: [],
   oilPatterns: [],
   hasOilPattern: false,
-  oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
+  oilPatternRevealDateTime: '2100-01-01T00:00:00+00:00',
   winners: [],
   results: [],
 };
@@ -2055,7 +2055,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000042', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
   hasOilPattern: true,
-  oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
+  oilPatternRevealDateTime: '2100-01-01T00:00:00+00:00',
   winners: [],
   results: [],
 };
@@ -2855,8 +2855,8 @@ const sideFundTournaments: [string, object][] = [
     ...MOCK_TOURNAMENT_DETAIL,
     id: MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID,
     name: 'NEBA Youth Fund Open',
-    startDate: '2027-10-16',
-    endDate: '2027-10-17',
+    startDate: '2100-10-16',
+    endDate: '2100-10-17',
     status: 'Scheduled',
     winners: [],
     results: [],
@@ -3225,7 +3225,8 @@ export const MOCK_SEASONS = {
       id: MOCK_SEASON_ID,
       description: '2025-2026 Season',
       startDate: '2025-09-01',
-      endDate: '2026-05-31',
+      // The schedule shows the season that holds the current year, so this one must never expire.
+      endDate: `${new Date().getFullYear()}-12-31`,
     },
   ],
 };

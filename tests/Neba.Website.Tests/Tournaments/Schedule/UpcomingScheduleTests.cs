@@ -219,7 +219,8 @@ public sealed class UpcomingScheduleTests
     public void GroupEntriesBySeason_ShouldGroupFinaleBySeasonId()
     {
         // Arrange
-        var tournament = Upcoming("t", Season2026.Label);
+        var tournament = SeasonTournamentViewModelFactory.Create(
+            id: "t", season: Season2026.Label, startDate: new DateOnly(2026, 11, 7), endDate: new DateOnly(2026, 11, 7));
         var finale = SeriesFinaleItemViewModelFactory.Create(seasonId: Season2027.Id, date: new DateOnly(2027, 3, 1));
         var entries = UpcomingSchedule.Merge([tournament], [finale], newestFirst: false);
 
