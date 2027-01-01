@@ -268,9 +268,15 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
         await SaveWinnerAsync(tournament.Id, fundId, youth.Id);
         var published = 0;
+        var loaded = (Contributions: 0, Places: 0);
         _publisher
             .Setup(p => p.PublishAndClear(It.IsAny<SidePrizeFund>()))
-            .Callback<Neba.Api.Domain.IAggregateRoot>(fund => published = fund.DomainEvents.OfType<SidePrizeCashChanged>().Count());
+            .Callback<Neba.Api.Domain.IAggregateRoot>(root =>
+            {
+                var fund = (SidePrizeFund)root;
+                published = fund.DomainEvents.OfType<SidePrizeCashChanged>().Count();
+                loaded = (fund.Contributions.Count, fund.Places.Count);
+            });
 
         // Act
         var first = await DeleteAsync(tournament.Id, fundId);
@@ -280,6 +286,8 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         first.IsError.ShouldBeFalse();
         again.IsError.ShouldBeFalse();
         published.ShouldBe(1);
+        // The audit log only records children that were loaded.
+        loaded.ShouldBe((1, 1));
         _publisher.Verify(p => p.PublishAndClear(It.IsAny<SidePrizeFund>()), Times.Once);
         (await fixture.CreateDbContext().SidePrizeFunds.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
     }

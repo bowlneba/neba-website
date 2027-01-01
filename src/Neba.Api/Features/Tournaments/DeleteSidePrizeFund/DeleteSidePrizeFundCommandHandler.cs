@@ -40,8 +40,12 @@ internal sealed class DeleteSidePrizeFundCommandHandler(
             return TournamentErrors.TournamentNotFound(command.TournamentId);
         }
 
+        // Every child is loaded, so the audit log records each row that goes.
         var fund = await appDbContext.SidePrizeFunds
+            .Include(f => f.Contributions)
+            .Include(f => f.Places)
             .Include(f => f.Winners)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(f => f.Id == command.FundId && f.TournamentId == command.TournamentId, cancellationToken);
         if (fund is null)
         {
