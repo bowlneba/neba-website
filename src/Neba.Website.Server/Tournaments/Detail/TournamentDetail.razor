@@ -496,12 +496,12 @@ else
                             </div>
                         }
 
-                        @if (_model.HasSponsors)
+                        @if (_model.HasListedSponsors)
                         {
                             <div class="td-rail-sponsors">
                                 <h2 class="td-section-title">Sponsors</h2>
                                 <div class="td-rail-sponsors__list">
-                                    @foreach (var sponsor in _model.Sponsors)
+                                    @foreach (var sponsor in _model.ListedSponsors)
                                     {
                                         <a href="/sponsors/@sponsor.Slug" class="neba-card td-rail-sponsor-card">
                                             @if (sponsor.LogoUrl is not null)

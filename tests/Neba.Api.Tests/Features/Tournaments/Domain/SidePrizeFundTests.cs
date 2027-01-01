@@ -119,7 +119,7 @@ public sealed class SidePrizeFundTests
             { "SidePrizeFund.PlacesNotConsecutive", valid with { Places = [SidePrizeFundPlaceDefinitionFactory.Create(2)] } },
             { "SidePrizeFund.PlacesMustEqualMoney", valid with { Places = paying(99.99m) } },
             { "SidePrizeFund.PlacesMustEqualMoney", valid with { Places = paying(100.01m) } },
-            { "SidePrizeFund.PlacesMustEqualMoney", valid with { NebaMoney = 0m, Places = [] } }
+            { "SidePrizeFund.PlacesMustEqualMoney", valid with { NebaMoney = 0m, Contributions = [], Places = paying(10m) } }
         };
     }
 
@@ -153,6 +153,44 @@ public sealed class SidePrizeFundTests
         result.IsError.ShouldBeFalse();
         result.Value.Name.ShouldBe("Youth");
         result.Value.Total.ShouldBe(100.75m);
+    }
+
+    [Theory(DisplayName = "Create should accept money with no places yet")]
+    [InlineData(0, 100, TestDisplayName = "Sponsor money only")]
+    [InlineData(100, 0, TestDisplayName = "NEBA money only")]
+    [InlineData(0, 0, TestDisplayName = "No money at all")]
+    public void Create_ShouldSucceed_WhenThereAreNoPlaces(int nebaMoney, int sponsorMoney)
+    {
+        // Arrange
+        var definition = SidePrizeFundDefinitionFactory.Create(
+            nebaMoney: nebaMoney,
+            contributions: sponsorMoney > 0 ? [SidePrizeFundContributionDefinitionFactory.Create(amount: sponsorMoney)] : [],
+            places: []);
+
+        // Act
+        var result = SidePrizeFund.Create(TournamentId.New(), TournamentType.Singles, definition);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Places.ShouldBeEmpty();
+        result.Value.Total.ShouldBe(nebaMoney + sponsorMoney);
+    }
+
+    [Fact(DisplayName = "Update should refuse places that do not match the money once any are added")]
+    public void Update_ShouldReturnError_WhenPlacesAddedThatDoNotMatchMoney()
+    {
+        // Arrange
+        var fund = SidePrizeFund.Create(
+            TournamentId.New(), TournamentType.Singles,
+            SidePrizeFundDefinitionFactory.Create(nebaMoney: 100m, contributions: [], places: [])).Value;
+
+        // Act
+        var result = fund.Update(SidePrizeFundDefinitionFactory.Create(
+            nebaMoney: 100m, contributions: [], places: SidePrizeFundPlaceDefinitionFactory.Paying(60m)));
+
+        // Assert
+        result.FirstError.ShouldBe(SidePrizeFundErrors.PlacesMustEqualMoney);
+        fund.Places.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Update should keep the ids of lines and places that stay")]

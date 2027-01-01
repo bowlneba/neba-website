@@ -39,10 +39,27 @@ public sealed class FundFormTests
         { "No sponsor", form => form.Sponsors[0].SponsorId = null, "Pick a sponsor on each line, or remove it." },
         { "No sponsor amount", form => form.Sponsors[0].Amount = null, "Enter an amount for each money line." },
         { "Negative NEBA", form => form.NebaMoney = -1m, "Enter an amount for each money line." },
-        { "No place amount", form => form.Places[0].Amount = null, "Enter what each place pays." },
+        { "Second place blank", form => { form.Places[0].Amount = 300m; form.Places.Add(new()); }, "Enter what each place pays." },
         { "Places under", form => form.Places[0].Amount = 500m, "The places must add up to the money before you can save." },
         { "Places over", form => form.Places[0].Amount = 700m, "The places must add up to the money before you can save." }
     };
+
+    [Fact(DisplayName = "Problem should allow saving money with no places entered")]
+    public void Problem_ShouldBeNull_WhenNoPlaceHasAnAmount()
+    {
+        // Arrange
+        var form = Valid();
+        form.Places[0].Amount = null;
+
+        // Act
+        var problem = form.Problem();
+        var input = form.ToInput();
+
+        // Assert
+        problem.ShouldBeNull();
+        input.Places.ShouldBeEmpty();
+        input.Contributions.ShouldHaveSingleItem();
+    }
 
     [Theory(DisplayName = "Problem should name the first thing stopping a save")]
     [MemberData(nameof(Problems), DisableDiscoveryEnumeration = true)]

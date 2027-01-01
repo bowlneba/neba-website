@@ -248,13 +248,14 @@ public sealed record TournamentDetailViewModel
 
     /// <summary>
     /// Contributor lines for the added money breakdown: sponsors with a positive amount, largest first
-    /// (ties A to Z), then NEBA's own contribution last. Empty when no one is attributed.
+    /// (ties A to Z), then NEBA's own contribution last. A sponsor is one line, with its tournament and
+    /// side prize fund money together. Empty when no one is attributed.
     /// </summary>
     public IReadOnlyList<AddedMoneyLineViewModel> AddedMoneyBreakdown
     {
         get
         {
-            var lines = Sponsors
+            var lines = ListedSponsors
                 .Where(sponsor => sponsor.SponsorshipAmount > 0)
                 .OrderByDescending(sponsor => sponsor.SponsorshipAmount)
                 .ThenBy(sponsor => sponsor.Name, StringComparer.OrdinalIgnoreCase)
@@ -284,6 +285,49 @@ public sealed record TournamentDetailViewModel
     /// True when at least one sponsor is present.
     /// </summary>
     public bool HasSponsors => Sponsors.Count > 0;
+
+    /// <summary>
+    /// The sponsors for the page's sponsor list: the tournament's own sponsors, then any sponsor that only
+    /// puts money in a side prize fund. A sponsor is listed once; its amount is its tournament sponsorship
+    /// plus what it gives to side prize funds.
+    /// </summary>
+    public IReadOnlyList<TournamentDetailSponsorViewModel> ListedSponsors
+    {
+        get
+        {
+            var fundMoney = SidePrizeFunds
+                .SelectMany(f => f.Sources)
+                .Where(source => source.SponsorSlug is not null)
+                .GroupBy(source => source.SponsorSlug!, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => (Source: g.First(), Amount: g.Sum(source => source.Amount)), StringComparer.OrdinalIgnoreCase);
+
+            var listed = Sponsors
+                .Select(s => fundMoney.TryGetValue(s.Slug, out var fund)
+                    ? s with { SponsorshipAmount = s.SponsorshipAmount + fund.Amount }
+                    : s)
+                .ToList();
+
+            var slugs = Sponsors.Select(s => s.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            listed.AddRange(fundMoney
+                .Where(entry => !slugs.Contains(entry.Key))
+                .Select(entry => new TournamentDetailSponsorViewModel
+                {
+                    SponsorId = entry.Key,
+                    Name = entry.Value.Source.Name,
+                    Slug = entry.Key,
+                    LogoUrl = entry.Value.Source.LogoUrl,
+                    TitleSponsor = false,
+                    SponsorshipAmount = entry.Value.Amount
+                }));
+
+            return listed;
+        }
+    }
+
+    /// <summary>
+    /// True when the sponsor list has anyone to show.
+    /// </summary>
+    public bool HasListedSponsors => ListedSponsors.Count > 0;
 
     /// <summary>
     /// True when at least one oil pattern is present.

@@ -19,8 +19,9 @@ internal static class TournamentDetailMappingExtensions
             TitleEligible = response.TitleEligible,
             EntryFee = response.EntryFee,
             RegistrationUrl = response.RegistrationUrl,
-            AddedMoney = response.AddedMoney,
-            NebaAddedMoney = response.NebaAddedMoney,
+            // Side prize fund money is added money too, so the headline and the breakdown include it.
+            AddedMoney = FundMoney(response) is var fundMoney and > 0 ? (response.AddedMoney ?? 0m) + fundMoney : response.AddedMoney,
+            NebaAddedMoney = response.NebaAddedMoney + response.SidePrizeFunds.SelectMany(f => f.Sources).Where(s => s.SponsorSlug is null).Sum(s => s.Amount),
             EntryCount = response.EntryCount,
             PatternLengthCategory = response.PatternLengthCategory,
             PatternRatioCategory = response.PatternRatioCategory,
@@ -41,6 +42,9 @@ internal static class TournamentDetailMappingExtensions
             Articles = [.. response.Articles.Select(a => a.ToViewModel())],
         };
     }
+
+    private static decimal FundMoney(TournamentDetailResponse response)
+        => response.SidePrizeFunds.Sum(f => f.Sources.Sum(s => s.Amount));
 
     extension(TournamentDetailSponsorResponse response)
     {
