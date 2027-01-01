@@ -132,4 +132,7 @@ public sealed record SponsorDetailDto
     /// Tournaments sponsored by this sponsor, most recent first.
     /// </summary>
     public IReadOnlyCollection<SponsorDetailTournamentDto> TournamentsSponsored { get; init; } = [];
+
+    /// <summary>Side prize funds the sponsor put money in, newest first.</summary>
+    public IReadOnlyCollection<SponsorDetailSidePrizeFundDto> SidePrizeFundsSponsored { get; init; } = [];
 }

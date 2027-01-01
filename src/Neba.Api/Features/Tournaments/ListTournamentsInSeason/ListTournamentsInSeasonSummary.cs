@@ -23,6 +23,7 @@ internal sealed class ListTournamentsInSeasonSummary
                 [
                     new SeasonTournamentResponse
                     {
+                        SidePrizeFunds = [new SeasonTournamentSidePrizeFundResponse { Name = "Youth Prize Fund", Total = 600m, SponsorNames = ["Acme Lanes"] }],
                         Id = "01JSTX1234567890ABCDEFGH1J",
                         Name = "Spring Open",
                         StartDate = new DateOnly(2025, 3, 15),

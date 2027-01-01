@@ -140,4 +140,7 @@ public sealed record SeasonTournamentDto
 
     /// <summary>The Series this tournament is a Stage of, or null.</summary>
     public TournamentSeriesDto? Series { get; init; }
+
+    /// <summary>Side prize funds, ordered by name.</summary>
+    public IReadOnlyCollection<SeasonTournamentSidePrizeFundDto> SidePrizeFunds { get; init; } = [];
 }

@@ -17,7 +17,10 @@ public sealed class GetSponsorDetailEndpointTests
     public async Task HandleAsync_ShouldReturnOkWithMappedSponsorDetail_WhenQuerySucceeds()
     {
         // Arrange
-        var dto = SponsorDetailDtoFactory.Bogus(count: 1, seed: 555).Single();
+        var dto = SponsorDetailDtoFactory.Bogus(count: 1, seed: 555).Single() with
+        {
+            SidePrizeFundsSponsored = [SponsorDetailSidePrizeFundDtoFactory.Create()]
+        };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var queryHandlerMock = new Mock<IQueryHandler<GetSponsorDetailQuery, ErrorOr<SponsorDetailDto>>>(MockBehavior.Strict);

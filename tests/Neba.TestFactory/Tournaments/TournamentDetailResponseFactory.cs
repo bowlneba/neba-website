@@ -47,7 +47,8 @@ public static class TournamentDetailResponseFactory
         IReadOnlyCollection<DefendingTeamResponse>? defendingChampions = null,
         TournamentSeriesResponse? series = null,
         bool? hasOilPattern = null,
-        bool missingFinalsRatio = false)
+        bool missingFinalsRatio = false,
+        IReadOnlyCollection<TournamentSidePrizeFundResponse>? sidePrizeFunds = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -82,6 +83,7 @@ public static class TournamentDetailResponseFactory
             Winners = winners ?? [],
             Results = results ?? [],
             Articles = articles ?? [],
+            SidePrizeFunds = sidePrizeFunds ?? [],
             TeamSize = teamSize ?? 1,
             PreviousTournamentId = previousTournamentId,
             DefendingChampions = defendingChampions ?? [],
@@ -126,6 +128,7 @@ public static class TournamentDetailResponseFactory
                 Winners = [.. f.PickRandom(winners, f.Random.Int(0, 3)).Select(w => w.ToDisplayName())],
                 Results = TournamentResultResponseFactory.Bogus(f.Random.Int(0, 10), f),
                 Articles = [.. f.PickRandom(articles, f.Random.Int(0, 2))],
+                SidePrizeFunds = [],
             });
 
         if (seed.HasValue)

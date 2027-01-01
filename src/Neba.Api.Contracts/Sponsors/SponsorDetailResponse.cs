@@ -157,4 +157,7 @@ public sealed record SponsorDetailResponse
     /// Tournaments sponsored by this sponsor, most recent first.
     /// </summary>
     public required IReadOnlyCollection<SponsorDetailTournamentResponse> TournamentsSponsored { get; init; }
+
+    /// <summary>Side prize funds the sponsor put money in, newest first.</summary>
+    public required IReadOnlyCollection<SponsorDetailSidePrizeFundResponse> SidePrizeFundsSponsored { get; init; }
 }

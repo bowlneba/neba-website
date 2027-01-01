@@ -7,6 +7,7 @@ using FastEndpoints.AspVersioning;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Contracts.Tournaments.SidePrizeFunds;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
 using Neba.Api.RateLimiting;
@@ -147,6 +148,29 @@ internal sealed class GetTournamentEndpoint(
                 SideCutIndicator = r.SideCutIndicator is { } c
                     ? $"#{c.R:X2}{c.G:X2}{c.B:X2}"
                     : null,
+            })],
+            SidePrizeFunds = [.. dto.SidePrizeFunds.Select(fund => new TournamentSidePrizeFundResponse
+            {
+                Name = fund.Name,
+                MinimumAge = fund.MinimumAge,
+                MaximumAge = fund.MaximumAge,
+                Gender = fund.Gender,
+                Total = fund.Total,
+                Sources = [.. fund.Sources.Select(source => new TournamentSidePrizeFundSourceResponse
+                {
+                    Name = source.Name,
+                    SponsorSlug = source.SponsorSlug,
+                    LogoUrl = source.LogoUrl,
+                    Amount = source.Amount
+                })],
+                Places = [.. fund.Places.Select(place => new SidePrizeFundPlaceResponse { Place = place.Place, Amount = place.Amount })],
+                Winners = [.. fund.Winners.Select(winner => new TournamentSidePrizeFundWinnerResponse
+                {
+                    BowlerId = winner.BowlerId,
+                    Name = winner.Name,
+                    Place = winner.Place,
+                    Amount = winner.Amount
+                })]
             })],
             Articles = [.. dto.Articles.Select(a => new TournamentDetailArticleResponse
             {

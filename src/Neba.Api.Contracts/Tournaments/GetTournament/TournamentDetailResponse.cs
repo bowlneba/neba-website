@@ -190,4 +190,7 @@ public sealed record TournamentDetailResponse
     /// Published articles associated with this tournament; empty when none exist.
     /// </summary>
     public IReadOnlyCollection<TournamentDetailArticleResponse> Articles { get; init; } = [];
+
+    /// <summary>Side prize funds, ordered by name.</summary>
+    public required IReadOnlyCollection<TournamentSidePrizeFundResponse> SidePrizeFunds { get; init; }
 }

@@ -56,5 +56,33 @@
   Winners: [
     Kathy Cassin
   ],
-  TeamSize: 1
+  TeamSize: 1,
+  SidePrizeFunds: [
+    {
+      Name: Youth Prize Fund,
+      MaximumAge: 17,
+      Total: 600.0,
+      Sources: [
+        {
+          Name: Acme Lanes,
+          SponsorSlug: acme-lanes,
+          Amount: 600.0
+        }
+      ],
+      Places: [
+        {
+          Place: 1,
+          Amount: 600.0
+        }
+      ],
+      Winners: [
+        {
+          BowlerId: 01JZ8K3M4N5P6Q7R8S9T0V1W2B,
+          Name: Dana Ruiz,
+          Place: 1,
+          Amount: 600.0
+        }
+      ]
+    }
+  ]
 }

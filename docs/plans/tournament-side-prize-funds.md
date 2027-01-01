@@ -65,7 +65,7 @@ Run the full suite once, after commit 15.
 - [x] 9. Add the endpoint that saves side fund winners
 - [x] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
 - [x] 11. Add the side fund winners page
-- [ ] 12. Return side prize funds on public tournament and sponsor reads
+- [x] 12. Return side prize funds on public tournament and sponsor reads
 - [ ] 13. Show side prize funds on the tournament page
 - [ ] 14. Show side prize funds on tournament cards and sponsor pages
 - [ ] 15. Document side prize funds
@@ -1500,7 +1500,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **11. Add the side fund winners page**
   Files: `SidePrizeFundWinnersPage`, bUnit tests, rest of the spec.
   Why: staff can record who won.
-- [ ] **12. Return side prize funds on public tournament and sponsor reads**
+- [x] **12. Return side prize funds on public tournament and sponsor reads**
   Files: `GetTournament`, `ListTournamentsInSeason`, `SeasonTournamentDtoMapping`, `GetSponsorDetail`, `docs/go-live/v1.6.0.md`, their contracts and Summaries, mock fields, tests.
   Why: the data the public pages need.
 - [ ] **13. Show side prize funds on the tournament page**

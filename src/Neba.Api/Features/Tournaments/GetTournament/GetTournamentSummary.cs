@@ -3,6 +3,7 @@ using System.Net.Mime;
 using FastEndpoints;
 
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Contracts.Tournaments.SidePrizeFunds;
 
 namespace Neba.Api.Features.Tournaments.GetTournament;
 
@@ -17,6 +18,18 @@ internal sealed class GetTournamentSummary : Summary<GetTournamentEndpoint>
             contentType: MediaTypeNames.Application.Json,
             example: new TournamentDetailResponse
             {
+                SidePrizeFunds =
+                [
+                    new TournamentSidePrizeFundResponse
+                    {
+                        Name = "Youth Prize Fund",
+                        MaximumAge = 17,
+                        Total = 600m,
+                        Sources = [new TournamentSidePrizeFundSourceResponse { Name = "NEBA", Amount = 600m }],
+                        Places = [new SidePrizeFundPlaceResponse { Place = 1, Amount = 600m }],
+                        Winners = []
+                    }
+                ],
                 Id = "01JSTX1234567890ABCDEFGH1J",
                 Name = "Spring Open",
                 Season = "2024-2025 Season",

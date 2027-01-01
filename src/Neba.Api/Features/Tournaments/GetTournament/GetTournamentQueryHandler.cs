@@ -179,6 +179,9 @@ internal sealed class GetTournamentQueryHandler(
         var teamSize = TournamentType.FromValue(row.TournamentTypeValue).TeamSize;
         var entryCount = await entryCountReader.ReadAsync(query.Id, cancellationToken);
 
+        var cancelled = string.Equals(row.Status, TournamentStatus.Cancelled.Name, StringComparison.Ordinal);
+        var funds = await PublicSidePrizeFunds.LoadAsync(appDbContext, _fileStorageService, [query.Id], cancellationToken);
+
         var sponsors = row.Sponsors
             .Select(s => new TournamentDetailSponsorDto
             {
@@ -264,6 +267,29 @@ internal sealed class GetTournamentQueryHandler(
             Results = results,
             EntryCount = entryCount,
             Articles = row.Articles,
+            SidePrizeFunds = [.. funds[query.Id].Select(fund => new TournamentSidePrizeFundDto
+            {
+                Name = fund.Name,
+                MinimumAge = fund.MinimumAge,
+                MaximumAge = fund.MaximumAge,
+                Gender = fund.Gender,
+                Total = fund.Total,
+                Sources = [.. fund.Sources.Select(source => new TournamentSidePrizeFundSourceDto
+                {
+                    Name = source.Name,
+                    SponsorSlug = source.SponsorSlug,
+                    LogoUrl = source.LogoUrl,
+                    Amount = source.Amount
+                })],
+                Places = [.. fund.Places.Select(place => new TournamentSidePrizeFundPlaceDto { Place = place.Place, Amount = place.Amount })],
+                Winners = cancelled ? [] : [.. fund.Winners.Select(winner => new TournamentSidePrizeFundWinnerDto
+                {
+                    BowlerId = winner.BowlerId,
+                    Name = winner.Name,
+                    Place = winner.Place,
+                    Amount = winner.Amount
+                })]
+            })],
         };
     }
 }

@@ -138,4 +138,7 @@ public sealed record SeasonTournamentResponse
     /// or the caller isn't authenticated.
     /// </summary>
     public DateTimeOffset? OilPatternRevealDateTime { get; init; }
+
+    /// <summary>Side prize funds, ordered by name.</summary>
+    public required IReadOnlyCollection<SeasonTournamentSidePrizeFundResponse> SidePrizeFunds { get; init; }
 }

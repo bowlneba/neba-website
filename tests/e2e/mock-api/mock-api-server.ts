@@ -3600,7 +3600,23 @@ function sendPortalScoreSheet(res: ServerResponse, pathname: string): boolean {
   return true;
 }
 
+// The side prize fields are required on these responses, and most mocks predate them. Filled in place: tests change
+// the returned objects.
+function withSidePrizeFields(pathname: string, data: object | null): object | null {
+  if (data === null) return null;
+  if (/^\/tournaments\/01[^/]+$/.test(pathname)) (data as { sidePrizeFunds?: object[] }).sidePrizeFunds ??= [];
+  if (/^\/seasons\/[^/]+\/tournaments$/.test(pathname)) {
+    for (const tournament of (data as { items: { sidePrizeFunds?: object[] }[] }).items) tournament.sidePrizeFunds ??= [];
+  }
+  if (/^\/sponsors\/[^/]+$/.test(pathname)) (data as { sidePrizeFundsSponsored?: object[] }).sidePrizeFundsSponsored ??= [];
+  return data;
+}
+
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
+  return withSidePrizeFields(pathname, resolveAnyGetRoute(pathname, searchParams));
+}
+
+function resolveAnyGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
     resolveTaxReportingGetRoute(pathname, searchParams) ??
