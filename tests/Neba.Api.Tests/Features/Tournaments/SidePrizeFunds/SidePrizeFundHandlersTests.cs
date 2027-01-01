@@ -294,8 +294,8 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         (await fixture.CreateDbContext().SidePrizeFunds.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
     }
 
-    [Fact(DisplayName = "Delete should give not found for an unknown tournament")]
-    public async Task Delete_ShouldGiveNotFound_WhenTournamentUnknown()
+    [Fact(DisplayName = "Delete should succeed for an unknown tournament, whose funds are already gone")]
+    public async Task Delete_ShouldSucceed_WhenTournamentUnknown()
     {
         // Arrange
 
@@ -303,7 +303,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         var result = await DeleteAsync(TournamentId.New(), SidePrizeFundId.New());
 
         // Assert
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.IsError.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "List should give each fund with its winners, suggestions and who can win")]

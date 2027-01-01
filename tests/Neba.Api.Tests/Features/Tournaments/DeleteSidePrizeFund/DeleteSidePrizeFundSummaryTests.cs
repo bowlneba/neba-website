@@ -12,7 +12,6 @@ public sealed class DeleteSidePrizeFundSummaryTests
     [InlineData(400, TestDisplayName = "400")]
     [InlineData(401, TestDisplayName = "401")]
     [InlineData(403, TestDisplayName = "403")]
-    [InlineData(404, TestDisplayName = "404")]
     [InlineData(409, TestDisplayName = "409")]
     public void Constructor_ShouldRegisterResponse(int statusCode)
     {

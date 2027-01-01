@@ -46,7 +46,6 @@ public sealed class DeleteSidePrizeFundEndpointTests
     }
 
     [Theory(DisplayName = "HandleAsync should map each error to its status")]
-    [InlineData("NotFound", StatusCodes.Status404NotFound, TestDisplayName = "Not found")]
     [InlineData("Conflict", StatusCodes.Status409Conflict, TestDisplayName = "Conflict")]
     [InlineData("Validation", StatusCodes.Status422UnprocessableEntity, TestDisplayName = "Broken rule")]
     public async Task HandleAsync_ShouldMapErrors(string error, int expected)
@@ -54,7 +53,6 @@ public sealed class DeleteSidePrizeFundEndpointTests
         // Arrange
         var endpoint = CreateEndpoint(error switch
         {
-            "NotFound" => TournamentErrors.TournamentNotFound(TournamentId.New()),
             "Conflict" => SidePrizeFundErrors.Busy,
             _ => SidePrizeFundErrors.PlacesMustEqualMoney
         });

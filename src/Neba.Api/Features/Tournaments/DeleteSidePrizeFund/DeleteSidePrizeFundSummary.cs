@@ -14,7 +14,7 @@ internal sealed class DeleteSidePrizeFundSummary
     public DeleteSidePrizeFundSummary()
     {
         Summary = "Removes a side prize fund.";
-        Description = "For staff. Removes the fund and its saved winners. Removing a fund that is already gone succeeds.";
+        Description = "For staff. Removes the fund and its saved winners. Removing a fund that is already gone succeeds, as does removing one from a tournament that is gone.";
 
         Response(204, "The fund is gone.");
         Response<ProblemDetails>(400, "The request is not well formed.",
@@ -22,8 +22,6 @@ internal sealed class DeleteSidePrizeFundSummary
         Response<ProblemDetails>(401, "Not signed in.",
             contentType: MediaTypeNames.Application.ProblemJson);
         Response<ProblemDetails>(403, "The caller may not manage side prize funds.",
-            contentType: MediaTypeNames.Application.ProblemJson);
-        Response<ProblemDetails>(404, "The tournament was not found.",
             contentType: MediaTypeNames.Application.ProblemJson);
         Response<ProblemDetails>(409, "Another save is running.",
             contentType: MediaTypeNames.Application.ProblemJson);

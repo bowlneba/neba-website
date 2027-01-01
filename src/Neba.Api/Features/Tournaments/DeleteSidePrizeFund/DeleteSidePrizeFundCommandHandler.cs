@@ -37,7 +37,7 @@ internal sealed class DeleteSidePrizeFundCommandHandler(
             .SingleOrDefaultAsync(cancellationToken);
         if (seasonId is null)
         {
-            return TournamentErrors.TournamentNotFound(command.TournamentId);
+            return Result.Deleted;
         }
 
         // Every child is loaded, so the audit log records each row that goes.
