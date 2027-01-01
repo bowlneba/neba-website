@@ -483,6 +483,12 @@ public sealed class Permissions
     public static readonly Permissions ManagePrizeList = new("Tournaments.ManagePrizeList", "Manage Prize List");
 
     /// <summary>
+    /// Permission to set up side prize funds and record their winners. Held by Admin, Webmaster, Manager and
+    /// Tournament Director.
+    /// </summary>
+    public static readonly Permissions ManageSideFunds = new("Tournaments.ManageSideFunds", "Manage Side Prize Funds");
+
+    /// <summary>
     /// Permission to see and make a tournament's lineage statement. Held by Admin, Webmaster, Manager and Tournament
     /// Director.
     /// </summary>

@@ -56,7 +56,7 @@ Run the full suite once, after commit 15.
 
 - [x] 1. Add the side prize fund plan
 - [x] 2. Clear the sponsor page cache when sponsorships change
-- [ ] 3. Add the Manage Side Prize Funds permission
+- [x] 3. Add the Manage Side Prize Funds permission
 - [ ] 4. Add the side prize fund domain
 - [ ] 5. Add the side prize fund tables
 - [ ] 6. Count side fund money in earnings and season stats
@@ -1473,7 +1473,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **2. Clear the sponsor page cache when sponsorships change**
   Files: the five tournament handlers under "Sponsor page cache fix" and their tests (written first, seen to fail).
   Why: the sponsor page can show an old list for 30 days.
-- [ ] **3. Add the Manage Side Prize Funds permission**
+- [x] **3. Add the Manage Side Prize Funds permission**
   Files: `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`, `SecurityRoleSeederTests`, `PermissionsTests`.
   Why: the endpoints need it to exist and be granted.
 - [ ] **4. Add the side prize fund domain**
