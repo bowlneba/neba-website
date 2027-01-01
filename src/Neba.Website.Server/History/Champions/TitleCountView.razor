@@ -8,7 +8,7 @@
             <h2 class="tier-head__title font-display">
                 Elite <span class="tier-head__range">20+ titles</span>
             </h2>
-            <span class="tier-head__count">@GetEliteBowlers().Count bowlers</span>
+            <span class="tier-head__count">@("bowler".ToQuantity(GetEliteBowlers().Count, formatProvider: DisplayCulture.English))</span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetEliteBowlers()))
@@ -51,7 +51,7 @@
             <h2 class="tier-head__title font-display">
                 Decorated <span class="tier-head__range">10 – 19 titles</span>
             </h2>
-            <span class="tier-head__count">@GetMidBowlers().Count bowlers</span>
+            <span class="tier-head__count">@("bowler".ToQuantity(GetMidBowlers().Count, formatProvider: DisplayCulture.English))</span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetMidBowlers()))
@@ -94,7 +94,7 @@
             <h2 class="tier-head__title font-display">
                 Champions <span class="tier-head__range">1 – 9 titles</span>
             </h2>
-            <span class="tier-head__count">@GetStdBowlers().Count bowlers</span>
+            <span class="tier-head__count">@("bowler".ToQuantity(GetStdBowlers().Count, formatProvider: DisplayCulture.English))</span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetStdBowlers()))

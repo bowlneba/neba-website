@@ -162,6 +162,19 @@ public sealed class TitleCountViewTests : IDisposable
         countTally.TextContent.ShouldContain("bowlers");
     }
 
+    [Fact(DisplayName = "Should say '1 bowler' in a tier heading with one bowler")]
+    public void Render_ShouldUseSingularTierCount_WhenTierHasOneBowler()
+    {
+        // Arrange
+        var bowler = BowlerTitleSummaryViewModelFactory.Create(titleCount: 5);
+
+        // Act
+        var cut = Render([bowler]);
+
+        // Assert
+        cut.Find("[data-tier=\"std\"] .tier-head__count").TextContent.Trim().ShouldBe("1 bowler");
+    }
+
     // ── ToggleTier ────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should collapse the elite tier when its header is clicked")]
