@@ -69,7 +69,7 @@ Run the full suite once, after commit 15.
 - [x] 13. Show side prize funds on the tournament page
 - [x] 14. Show side prize funds on tournament cards and sponsor pages
 - [x] 15. Document side prize funds
-- [ ] 16. Run dotnet format
+- [x] 16. Run dotnet format
 
 Tick a subject here and in "Commit plan" together.
 
@@ -1512,5 +1512,5 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **15. Document side prize funds**
   Files: `docs/help/side-prize-funds.md` with screenshots, prize list and earnings help, `docs/ubiquitous-language.md`.
   Why: help and glossary, written against the finished screens.
-- [ ] **16. Run dotnet format**
+- [x] **16. Run dotnet format**
   Run `dotnet format` at the repo root and commit what it changes, by name. If nothing changes, tick this without a commit.
