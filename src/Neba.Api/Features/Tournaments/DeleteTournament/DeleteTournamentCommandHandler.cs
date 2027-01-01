@@ -18,9 +18,12 @@ namespace Neba.Api.Features.Tournaments.DeleteTournament;
 internal sealed class DeleteTournamentCommandHandler(
         AppDbContext appDbContext,
         IBackgroundJobScheduler backgroundJobScheduler,
+        IKeyedLockProvider locks,
         IFusionCache cache)
     : ICommandHandler<DeleteTournamentCommand, Deleted>
 {
+    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(30);
+
     public async Task<ErrorOr<Deleted>> HandleAsync(DeleteTournamentCommand command, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
@@ -54,6 +57,14 @@ internal sealed class DeleteTournamentCommandHandler(
                 cancellationToken))
         {
             return TournamentErrors.HasFines(command.TournamentId);
+        }
+
+        // Held through the save, so winners cannot be saved between the check below and the delete.
+        using var fundLock = await locks.TryAcquireAsync(
+            SidePrizeFundLock.Key(command.TournamentId), LockWait, cancellationToken);
+        if (fundLock is null)
+        {
+            return SidePrizeFundErrors.Busy;
         }
 
         // Side prize funds cascade away, and season winnings and earnings count what their winners were paid.

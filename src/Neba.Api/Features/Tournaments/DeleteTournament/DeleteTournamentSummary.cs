@@ -16,6 +16,6 @@ internal sealed class DeleteTournamentSummary : Summary<DeleteTournamentEndpoint
         Response(204, "Tournament deleted, or no tournament existed with the given ID.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.DeleteTournament permission.");
-        Response(409, "The tournament has recorded championship, entry, result, or match play history, has fines, side prize fund winners or paid registrations, or is a Stage in a Series, and cannot be deleted.");
+        Response(409, "The tournament has recorded championship, entry, result, or match play history, has fines, side prize fund winners or paid registrations, or is a Stage in a Series, and cannot be deleted. Also returned while someone else is saving its side prize funds; try again.");
     }
 }

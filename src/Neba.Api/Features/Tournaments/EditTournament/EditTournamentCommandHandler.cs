@@ -22,11 +22,14 @@ internal sealed class EditTournamentCommandHandler(
         AppDbContext appDbContext,
         IFusionCache cache,
         IBackgroundJobScheduler backgroundJobScheduler,
+        IKeyedLockProvider locks,
         TimeProvider timeProvider,
         IPermissionDenialReader permissionDenialReader,
         ILogger<EditTournamentCommandHandler> logger)
     : ICommandHandler<EditTournamentCommand, EditTournamentResult>
 {
+    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(30);
+
     public async Task<ErrorOr<EditTournamentResult>> HandleAsync(EditTournamentCommand command, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
@@ -105,11 +108,23 @@ internal sealed class EditTournamentCommandHandler(
             return updateResult.Errors;
         }
 
-        // Side prize funds are for singles only.
-        if (tournament.TournamentType.TeamSize > 1
-            && await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournament.Id, cancellationToken))
+        // Side prize funds are for singles only. The lock is held through the save, so none can be added meanwhile.
+        var isTeamEvent = tournament.TournamentType.TeamSize > 1;
+        using var fundLock = isTeamEvent
+            ? await locks.TryAcquireAsync(SidePrizeFundLock.Key(tournament.Id), LockWait, cancellationToken)
+            : null;
+
+        if (isTeamEvent)
         {
-            return SidePrizeFundErrors.SinglesOnly;
+            if (fundLock is null)
+            {
+                return SidePrizeFundErrors.Busy;
+            }
+
+            if (await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournament.Id, cancellationToken))
+            {
+                return SidePrizeFundErrors.SinglesOnly;
+            }
         }
 
         var sideCutChange = SideCutTypeChange.Unchanged;

@@ -56,11 +56,28 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
 
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+    // The lock's key is the tournament's, so any other key fails the test.
+    private static IKeyedLockProvider Locks(bool granted = true)
+    {
+        var held = new Mock<IDisposable>(MockBehavior.Strict);
+        held.Setup(l => l.Dispose());
+        var mock = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        mock
+            .Setup(l => l.TryAcquireAsync(
+                It.Is<string>(key => key.StartsWith("side-prize-funds:", StringComparison.Ordinal)),
+                TimeSpan.FromSeconds(30),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(granted ? held.Object : null);
+
+        return mock.Object;
+    }
+
     private EditTournamentCommandHandler CreateHandler(
         IBackgroundJobScheduler? backgroundJobScheduler = null,
         TimeProvider? timeProvider = null,
         AppDbContext? dbContext = null,
-        IPermissionDenialReader? permissionDenialReader = null)
+        IPermissionDenialReader? permissionDenialReader = null,
+        IKeyedLockProvider? locks = null)
     {
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         var scheduler = backgroundJobScheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object;
@@ -68,6 +85,7 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
             dbContext ?? _dbContext,
             cache,
             scheduler,
+            locks ?? Locks(),
             timeProvider ?? new FakeTimeProvider(Now),
             permissionDenialReader ?? DenialReader(denied: false),
             NullLogger<EditTournamentCommandHandler>.Instance);
@@ -1249,5 +1267,24 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
 
         // Assert
         result.FirstError.ShouldBe(SidePrizeFundErrors.SinglesOnly);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a team type while someone else holds the side prize funds")]
+    public async Task HandleAsync_ShouldReturnBusy_WhenSidePrizeFundsAreLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = await SeedTournamentAsync(season, ct);
+        var command = ValidCommand(tournament.Id, startDate: season.StartDate, endDate: season.StartDate) with
+        {
+            TournamentType = TournamentType.Doubles
+        };
+
+        // Act
+        var result = await CreateHandler(locks: Locks(granted: false)).HandleAsync(command, ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SidePrizeFundErrors.Busy);
     }
 }
