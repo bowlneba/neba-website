@@ -450,8 +450,9 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"{Tag}:{seasonId}:list:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
-                // The bowling centers tag, because it embeds each host center's city and state.
-                Tags = ["neba", Tag, $"{Tag}:{seasonId}", BowlingCenters.Tag]
+                // The bowling centers tag, because it embeds each host center's city and state; the sponsors
+                // tag, because it embeds sponsor names and logos.
+                Tags = ["neba", Tag, $"{Tag}:{seasonId}", BowlingCenters.Tag, "neba:sponsors"]
             };
 
         /// <summary>
@@ -479,8 +480,8 @@ public static class CacheDescriptors
             {
                 Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
                 // The bowling centers tag, because it embeds the host center's city and state; the bowlers
-                // tag, because it embeds the names of winners.
-                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag, Bowlers.Tag]
+                // tag, because it embeds the names of winners; the sponsors tag, for sponsor names and logos.
+                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag, Bowlers.Tag, "neba:sponsors"]
             };
 
         /// <summary>

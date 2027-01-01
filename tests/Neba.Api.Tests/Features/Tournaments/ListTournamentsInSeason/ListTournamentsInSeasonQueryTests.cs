@@ -93,4 +93,22 @@ public sealed class ListTournamentsInSeasonQueryTests
         // Assert
         query.Cache.Tags.ShouldContain($"neba:tournaments:{seasonId}");
     }
+
+    [Fact(DisplayName = "Cache tags should contain the sponsors tag, so a sponsor edit clears the list")]
+    public void Cache_Tags_ShouldContainSponsorsTag()
+    {
+        // Arrange
+
+        // Act
+        var query = new ListTournamentsInSeasonQuery
+        {
+            SeasonId = SeasonId.New(),
+            CallerIsAuthenticated = false,
+            CallerHasTournamentManagementPermission = false,
+            CallerMaySetLanePattern = false
+        };
+
+        // Assert
+        query.Cache.Tags.ShouldContain("neba:sponsors");
+    }
 }
