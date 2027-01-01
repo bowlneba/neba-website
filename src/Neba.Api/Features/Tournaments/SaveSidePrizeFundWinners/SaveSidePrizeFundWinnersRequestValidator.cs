@@ -14,7 +14,7 @@ internal sealed class SaveSidePrizeFundWinnersRequestValidator : Validator<SaveS
         RuleFor(r => r.TournamentId).IsUlid("Tournament ID", "SaveSidePrizeFundWinnersRequest.TournamentId");
         RuleFor(r => r.FundId).IsUlid("Fund ID", "SaveSidePrizeFundWinnersRequest.FundId");
         RuleFor(r => r.Winners).NotNull().WithMessage("The winners are required.");
-        RuleForEach(r => r.Winners).ChildRules(winner =>
+        RuleForEach(r => r.Winners).NotNull().ChildRules(winner =>
         {
             winner.RuleFor(w => w.BowlerId).IsUlid("Bowler ID", "SaveSidePrizeFundWinnersRequest.Winners.BowlerId");
             winner.RuleFor(w => w.Amount)

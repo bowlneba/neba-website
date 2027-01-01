@@ -1,3 +1,5 @@
+using ErrorOr;
+
 namespace Neba.Api.Features.Tournaments.Domain;
 
 /// <summary>What one place of a side prize fund pays.</summary>
@@ -10,11 +12,19 @@ public sealed class SidePrizeFundPlace
     /// <summary>What it pays.</summary>
     public decimal Amount { get; private set; }
 
-    internal static SidePrizeFundPlace Create(SidePrizeFundPlaceDefinition d)
+    internal static ErrorOr<SidePrizeFundPlace> Create(SidePrizeFundPlaceDefinition d)
     {
-        var place = new SidePrizeFundPlace { Id = SidePrizeFundPlaceId.New(), Place = d.Place };
-        place.Set(d.Amount);
-        return place;
+        if (d.Amount is <= 0 or > SidePrizeFund.MaximumAmount)
+        {
+            return SidePrizeFundErrors.AmountInvalid;
+        }
+
+        if (d.Place < 1)
+        {
+            return SidePrizeFundErrors.PlacesNotConsecutive;
+        }
+
+        return new SidePrizeFundPlace { Id = SidePrizeFundPlaceId.New(), Place = d.Place, Amount = d.Amount };
     }
 
     internal void Set(decimal amount) => Amount = amount;

@@ -6,5 +6,5 @@ namespace Neba.TestFactory.Tournaments;
 public static class SidePrizeFundContributionFactory
 {
     internal static SidePrizeFundContribution Create(SponsorId? sponsorId = null, decimal? amount = null)
-        => SidePrizeFundContribution.Create(SidePrizeFundContributionDefinitionFactory.Create(sponsorId, amount));
+        => SidePrizeFundContribution.Create(SidePrizeFundContributionDefinitionFactory.Create(sponsorId, amount)).Value;
 }

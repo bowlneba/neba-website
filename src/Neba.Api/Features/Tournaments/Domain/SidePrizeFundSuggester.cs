@@ -25,7 +25,7 @@ internal static class SidePrizeFundSuggester
             // Only a split rounds, so a sole winner of a place with cents is paid exactly that.
             var share = tie.Count() == 1 ? money : TournamentPrizeList.Share(money, tie.Count());
             winners.AddRange(tie.Select(b => new SidePrizeFundWinnerDefinition(
-                b.Key, next, share, b.Value.DateOfBirth is { } born && born.AddYears(18) > facts.EndDate)));
+                b.Key, next, share, b.Value.IsMinorOn(facts.EndDate))));
             next += tie.Count();
         }
 

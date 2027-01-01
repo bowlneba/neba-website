@@ -7,5 +7,5 @@ public static class SidePrizeFundWinnerFactory
 {
     internal static SidePrizeFundWinner Create(
         BowlerId? bowlerId = null, int? place = null, decimal? amount = null, bool isScholarship = false)
-        => SidePrizeFundWinner.Create(SidePrizeFundWinnerDefinitionFactory.Create(bowlerId, place, amount, isScholarship));
+        => SidePrizeFundWinner.Create(SidePrizeFundWinnerDefinitionFactory.Create(bowlerId, place, amount, isScholarship)).Value;
 }

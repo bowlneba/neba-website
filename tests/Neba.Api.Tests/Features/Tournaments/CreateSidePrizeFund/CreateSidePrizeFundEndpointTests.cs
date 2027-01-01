@@ -50,4 +50,23 @@ public sealed class CreateSidePrizeFundEndpointTests
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "HandleAsync should send the request's fund as a command and answer with its address")]
+    public async Task HandleAsync_ShouldSendCommand()
+    {
+        // Arrange
+        var endpoint = CreateEndpoint(SidePrizeFundId.New());
+        var request = CreateSidePrizeFundRequestFactory.Create();
+
+        // Act
+        // A unit-built endpoint has no LinkGenerator, so writing the Location header throws after the command ran.
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => endpoint.HandleAsync(request, TestContext.Current.CancellationToken));
+
+        // Assert
+        var sent = _sent.ShouldNotBeNull();
+        sent.TournamentId.ToString().ShouldBe(request.TournamentId);
+        sent.Fund.Name.ShouldBe(request.Fund.Name);
+        sent.Fund.NebaMoney.ShouldBe(request.Fund.NebaMoney);
+    }
 }

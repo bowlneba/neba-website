@@ -26,10 +26,10 @@ public sealed class SidePrizeFundTests
 
     // The tournament runs 2026-10-03 to 2026-10-04.
     [Theory(DisplayName = "IsEligible should count maximum age on the start date and minimum age on the end date")]
-    [InlineData(null, 17, "2008-10-03", false)]
-    [InlineData(null, 17, "2008-10-04", true)]
-    [InlineData(50, null, "1976-10-04", true)]
-    [InlineData(50, null, "1976-10-05", false)]
+    [InlineData(null, 17, "2008-10-03", false, TestDisplayName = "Under 18, birthday the day before")]
+    [InlineData(null, 17, "2008-10-04", true, TestDisplayName = "Under 18, birthday that day")]
+    [InlineData(50, null, "1976-10-04", true, TestDisplayName = "50 and over, turns 50 on time")]
+    [InlineData(50, null, "1976-10-05", false, TestDisplayName = "50 and over, turns 50 too late")]
     public void IsEligible_ShouldApplyAgeRule(int? minimumAge, int? maximumAge, string born, bool expected)
     {
         // Arrange
@@ -43,8 +43,8 @@ public sealed class SidePrizeFundTests
     }
 
     [Theory(DisplayName = "IsEligible should treat a 29 February birthday as 28 February in other years")]
-    [InlineData("2026-02-27", true)]
-    [InlineData("2026-02-28", false)]
+    [InlineData("2026-02-27", true, TestDisplayName = "Leap day, February 27")]
+    [InlineData("2026-02-28", false, TestDisplayName = "Leap day, February 28")]
     public void IsEligible_ShouldHandleLeapDayBirth(string start, bool expected)
     {
         // Arrange
@@ -58,12 +58,12 @@ public sealed class SidePrizeFundTests
     }
 
     [Theory(DisplayName = "IsEligible should leave a bowler with a missing record undecided unless another rule shuts them out")]
-    [InlineData("F", "2011-03-01", true)]
-    [InlineData("M", "2011-03-01", false)]
-    [InlineData("M", null, false)]
-    [InlineData("F", null, null)]
-    [InlineData(null, "2011-03-01", null)]
-    [InlineData(null, "1980-03-01", false)]
+    [InlineData("F", "2011-03-01", true, TestDisplayName = "Woman, youth")]
+    [InlineData("M", "2011-03-01", false, TestDisplayName = "Man, youth")]
+    [InlineData("M", null, false, TestDisplayName = "Man, no birth date")]
+    [InlineData("F", null, null, TestDisplayName = "Woman, no birth date")]
+    [InlineData(null, "2011-03-01", null, TestDisplayName = "No gender, youth")]
+    [InlineData(null, "1980-03-01", false, TestDisplayName = "No gender, adult")]
     public void IsEligible_ShouldCombineRules(string? gender, string? born, bool? expected)
     {
         // Arrange
@@ -278,10 +278,10 @@ public sealed class SidePrizeFundTests
     }
 
     [Theory(DisplayName = "ReplaceWinners should raise the cash event only when the cash changes")]
-    [InlineData(1, 100, false, false)]
-    [InlineData(2, 100, false, false)]
-    [InlineData(1, 101, false, true)]
-    [InlineData(1, 100, true, true)]
+    [InlineData(1, 100, false, false, TestDisplayName = "First place at the total")]
+    [InlineData(2, 100, false, false, TestDisplayName = "Second place alone")]
+    [InlineData(1, 101, false, true, TestDisplayName = "Places over the total")]
+    [InlineData(1, 100, true, true, TestDisplayName = "Places over with a scholarship")]
     public void ReplaceWinners_ShouldRaiseEvent_OnlyWhenCashChanges(int place, int amount, bool scholarship, bool raises)
     {
         // Arrange
@@ -306,8 +306,8 @@ public sealed class SidePrizeFundTests
     }
 
     [Theory(DisplayName = "PrepareRemoval should raise the cash event only when the fund has winners")]
-    [InlineData(true)]
-    [InlineData(false)]
+    [InlineData(true, TestDisplayName = "Scholarship allowed")]
+    [InlineData(false, TestDisplayName = "Scholarship not allowed")]
     public void PrepareRemoval_ShouldRaiseEvent_WhenWinnersExist(bool hasWinners)
     {
         // Arrange

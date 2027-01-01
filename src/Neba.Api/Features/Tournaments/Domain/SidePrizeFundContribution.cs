@@ -1,3 +1,5 @@
+using ErrorOr;
+
 using Neba.Api.Features.Sponsors.Domain;
 
 namespace Neba.Api.Features.Tournaments.Domain;
@@ -13,11 +15,19 @@ public sealed class SidePrizeFundContribution
     /// <summary>What the sponsor puts in.</summary>
     public decimal Amount { get; private set; }
 
-    internal static SidePrizeFundContribution Create(SidePrizeFundContributionDefinition d)
+    internal static ErrorOr<SidePrizeFundContribution> Create(SidePrizeFundContributionDefinition d)
     {
-        var line = new SidePrizeFundContribution { Id = SidePrizeFundContributionId.New(), SponsorId = d.SponsorId };
-        line.Set(d.Amount);
-        return line;
+        if (d.Amount is <= 0 or > SidePrizeFund.MaximumAmount)
+        {
+            return SidePrizeFundErrors.AmountInvalid;
+        }
+
+        return new SidePrizeFundContribution
+        {
+            Id = SidePrizeFundContributionId.New(),
+            SponsorId = d.SponsorId,
+            Amount = d.Amount
+        };
     }
 
     internal void Set(decimal amount) => Amount = amount;

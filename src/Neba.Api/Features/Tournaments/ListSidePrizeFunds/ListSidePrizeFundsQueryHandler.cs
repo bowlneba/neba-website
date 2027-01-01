@@ -78,7 +78,7 @@ internal sealed class ListSidePrizeFundsQueryHandler(AppDbContext appDbContext, 
                 names[id],
                 bowler.ResultPlace,
                 TournamentResult.AllowsScholarship(bowler.DateOfBirth, facts.EndDate.Year),
-                bowler.DateOfBirth is { } born && born.AddYears(18) > facts.EndDate);
+                bowler.IsMinorOn(facts.EndDate));
 
         return new SidePrizeFundDto(
             fund.Id.ToString(),

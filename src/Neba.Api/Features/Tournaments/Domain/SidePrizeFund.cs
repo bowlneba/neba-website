@@ -67,11 +67,13 @@ public sealed class SidePrizeFund : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        var checkedDefinition = Check(definition);
-        if (checkedDefinition.IsError)
+        var checkedRows = Check(definition);
+        if (checkedRows.IsError)
         {
-            return checkedDefinition.Errors;
+            return checkedRows.Errors;
         }
+
+        var (contributions, places) = checkedRows.Value;
 
         Name = definition.Name.Trim();
         MinimumAge = definition.MinimumAge;
@@ -81,28 +83,28 @@ public sealed class SidePrizeFund : AggregateRoot
 
         // Rows that stay keep their id, so no unique key is deleted and inserted in one save.
         _contributions.RemoveAll(old => !definition.Contributions.Any(d => d.SponsorId == old.SponsorId));
-        foreach (var d in definition.Contributions)
+        foreach (var line in contributions)
         {
-            if (_contributions.Find(c => c.SponsorId == d.SponsorId) is { } existing)
+            if (_contributions.Find(c => c.SponsorId == line.SponsorId) is { } existing)
             {
-                existing.Set(d.Amount);
+                existing.Set(line.Amount);
             }
             else
             {
-                _contributions.Add(SidePrizeFundContribution.Create(d));
+                _contributions.Add(line);
             }
         }
 
         _places.RemoveAll(old => !definition.Places.Any(d => d.Place == old.Place));
-        foreach (var d in definition.Places)
+        foreach (var row in places)
         {
-            if (_places.Find(p => p.Place == d.Place) is { } existing)
+            if (_places.Find(p => p.Place == row.Place) is { } existing)
             {
-                existing.Set(d.Amount);
+                existing.Set(row.Amount);
             }
             else
             {
-                _places.Add(SidePrizeFundPlace.Create(d));
+                _places.Add(row);
             }
         }
 
@@ -166,6 +168,7 @@ public sealed class SidePrizeFund : AggregateRoot
             return SidePrizeFundErrors.DuplicateWinner;
         }
 
+        var winners = new List<SidePrizeFundWinner>(definitions.Count);
         foreach (var d in definitions)
         {
             var checkedWinner = CheckWinner(d, facts);
@@ -173,20 +176,22 @@ public sealed class SidePrizeFund : AggregateRoot
             {
                 return checkedWinner.Errors;
             }
+
+            winners.Add(checkedWinner.Value);
         }
 
         var before = Cash();
 
         _winners.RemoveAll(old => !definitions.Any(d => d.BowlerId == old.BowlerId));
-        foreach (var d in definitions)
+        foreach (var winner in winners)
         {
-            if (_winners.Find(w => w.BowlerId == d.BowlerId) is { } existing)
+            if (_winners.Find(w => w.BowlerId == winner.BowlerId) is { } existing)
             {
-                existing.Set(d);
+                existing.Set(winner);
             }
             else
             {
-                _winners.Add(SidePrizeFundWinner.Create(d));
+                _winners.Add(winner);
             }
         }
 
@@ -207,7 +212,7 @@ public sealed class SidePrizeFund : AggregateRoot
         }
     }
 
-    private ErrorOr<Success> CheckWinner(SidePrizeFundWinnerDefinition d, SidePrizeFundFacts facts)
+    private ErrorOr<SidePrizeFundWinner> CheckWinner(SidePrizeFundWinnerDefinition d, SidePrizeFundFacts facts)
     {
         if (!facts.Bowlers.TryGetValue(d.BowlerId, out var bowler))
         {
@@ -219,22 +224,19 @@ public sealed class SidePrizeFund : AggregateRoot
             return SidePrizeFundErrors.NotEligible;
         }
 
-        if (d.Place < 1)
+        var winner = SidePrizeFundWinner.Create(d);
+        if (winner.IsError)
         {
-            return SidePrizeFundErrors.PlaceInvalid;
-        }
-
-        if (d.Amount is <= 0 or > MaximumAmount)
-        {
-            return SidePrizeFundErrors.AmountInvalid;
+            return winner.Errors;
         }
 
         return d.IsScholarship && !TournamentResult.AllowsScholarship(bowler.DateOfBirth, facts.EndDate.Year)
             ? TournamentResultErrors.ScholarshipNotAllowed
-            : Result.Success;
+            : winner;
     }
 
-    private static ErrorOr<Success> Check(SidePrizeFundDefinition d)
+    private static ErrorOr<(List<SidePrizeFundContribution> Contributions, List<SidePrizeFundPlace> Places)> Check(
+        SidePrizeFundDefinition d)
     {
         var name = d.Name?.Trim();
 
@@ -263,10 +265,14 @@ public sealed class SidePrizeFund : AggregateRoot
             return SidePrizeFundErrors.AmountInvalid;
         }
 
-        if (d.Contributions.Select(c => c.Amount).Concat(d.Places.Select(p => p.Amount))
-            .Any(amount => amount is <= 0 or > MaximumAmount))
+        var contributions = d.Contributions.Select(SidePrizeFundContribution.Create).ToList();
+        var places = d.Places.Select(SidePrizeFundPlace.Create).ToList();
+        var rowErrors = contributions.SelectMany(c => c.ErrorsOrEmptyList)
+            .Concat(places.SelectMany(p => p.ErrorsOrEmptyList))
+            .ToList();
+        if (rowErrors.Count > 0)
         {
-            return SidePrizeFundErrors.AmountInvalid;
+            return rowErrors[0];
         }
 
         if (!d.Places.Select(p => p.Place).Order().SequenceEqual(Enumerable.Range(1, d.Places.Count)))
@@ -276,9 +282,12 @@ public sealed class SidePrizeFund : AggregateRoot
 
         var money = d.NebaMoney + d.Contributions.Sum(c => c.Amount);
 
-        return money > 0 && d.Places.Sum(p => p.Amount) == money
-            ? Result.Success
-            : SidePrizeFundErrors.PlacesMustEqualMoney;
+        if (money <= 0 || d.Places.Sum(p => p.Amount) != money)
+        {
+            return SidePrizeFundErrors.PlacesMustEqualMoney;
+        }
+
+        return (contributions.ConvertAll(c => c.Value), places.ConvertAll(p => p.Value));
     }
 
     private List<(string Bowler, decimal Amount, bool Scholarship)> Cash()

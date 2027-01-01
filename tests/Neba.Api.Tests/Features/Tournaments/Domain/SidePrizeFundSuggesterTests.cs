@@ -79,8 +79,8 @@ public sealed class SidePrizeFundSuggesterTests
     }
 
     [Theory(DisplayName = "Suggest should start SMART ticked only for a winner under 18 on the end date")]
-    [InlineData(2008, 10, 4, false)]
-    [InlineData(2008, 10, 5, true)]
+    [InlineData(2008, 10, 4, false, TestDisplayName = "18 on the end date")]
+    [InlineData(2008, 10, 5, true, TestDisplayName = "18 the day after")]
     public void Suggest_ShouldTickSmart_WhenUnder18(int year, int month, int day, bool expected)
     {
         // Arrange

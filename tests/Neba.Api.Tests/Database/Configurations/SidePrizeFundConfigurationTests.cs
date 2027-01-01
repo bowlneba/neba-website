@@ -89,15 +89,15 @@ public sealed class SidePrizeFundConfigurationTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "The database should refuse a row that breaks a check constraint")]
-    [InlineData("UPDATE financial.side_prize_funds SET maximum_age = NULL", "ck_side_prize_funds_has_rule")]
-    [InlineData("UPDATE financial.side_prize_funds SET neba_money = -1", "ck_side_prize_funds_neba_money")]
-    [InlineData("UPDATE financial.side_prize_funds SET maximum_age = 0", "ck_side_prize_funds_ages")]
-    [InlineData("UPDATE financial.side_prize_funds SET minimum_age = 18", "ck_side_prize_funds_ages")]
-    [InlineData("UPDATE financial.side_prize_fund_contributions SET amount = 0", "ck_side_prize_fund_contributions_amount")]
-    [InlineData("UPDATE financial.side_prize_fund_places SET amount = 0", "ck_side_prize_fund_places_amount")]
-    [InlineData("UPDATE financial.side_prize_fund_places SET place = 0", "ck_side_prize_fund_places_place")]
-    [InlineData("UPDATE financial.side_prize_fund_winners SET amount = 0", "ck_side_prize_fund_winners_amount")]
-    [InlineData("UPDATE financial.side_prize_fund_winners SET place = 0", "ck_side_prize_fund_winners_place")]
+    [InlineData("UPDATE financial.side_prize_funds SET maximum_age = NULL", "ck_side_prize_funds_has_rule", TestDisplayName = "No rule")]
+    [InlineData("UPDATE financial.side_prize_funds SET neba_money = -1", "ck_side_prize_funds_neba_money", TestDisplayName = "Negative NEBA money")]
+    [InlineData("UPDATE financial.side_prize_funds SET maximum_age = 0", "ck_side_prize_funds_ages", TestDisplayName = "Maximum age of zero")]
+    [InlineData("UPDATE financial.side_prize_funds SET minimum_age = 18", "ck_side_prize_funds_ages", TestDisplayName = "Ages in the wrong order")]
+    [InlineData("UPDATE financial.side_prize_fund_contributions SET amount = 0", "ck_side_prize_fund_contributions_amount", TestDisplayName = "Sponsor amount of zero")]
+    [InlineData("UPDATE financial.side_prize_fund_places SET amount = 0", "ck_side_prize_fund_places_amount", TestDisplayName = "Place amount of zero")]
+    [InlineData("UPDATE financial.side_prize_fund_places SET place = 0", "ck_side_prize_fund_places_place", TestDisplayName = "Place zero")]
+    [InlineData("UPDATE financial.side_prize_fund_winners SET amount = 0", "ck_side_prize_fund_winners_amount", TestDisplayName = "Winner amount of zero")]
+    [InlineData("UPDATE financial.side_prize_fund_winners SET place = 0", "ck_side_prize_fund_winners_place", TestDisplayName = "Winner place zero")]
     public async Task CheckConstraint_ShouldRefuseRow(string sql, string constraint)
     {
         // Arrange
@@ -115,9 +115,9 @@ public sealed class SidePrizeFundConfigurationTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "The database should refuse a second row with the same key")]
-    [InlineData("INSERT INTO financial.side_prize_fund_contributions (domain_id, side_prize_fund_id, sponsor_id, amount) SELECT '01JA0000000000000000000001', side_prize_fund_id, sponsor_id, amount FROM financial.side_prize_fund_contributions", "ix_side_prize_fund_contributions_side_prize_fund_id_sponsor_id")]
-    [InlineData("INSERT INTO financial.side_prize_fund_places (domain_id, side_prize_fund_id, place, amount) SELECT '01JA0000000000000000000001', side_prize_fund_id, place, amount FROM financial.side_prize_fund_places", "ix_side_prize_fund_places_side_prize_fund_id_place")]
-    [InlineData("INSERT INTO financial.side_prize_fund_winners (domain_id, side_prize_fund_id, bowler_id, place, amount, is_scholarship) SELECT '01JA0000000000000000000001', side_prize_fund_id, bowler_id, place, amount, is_scholarship FROM financial.side_prize_fund_winners", "ix_side_prize_fund_winners_side_prize_fund_id_bowler_id")]
+    [InlineData("INSERT INTO financial.side_prize_fund_contributions (domain_id, side_prize_fund_id, sponsor_id, amount) SELECT '01JA0000000000000000000001', side_prize_fund_id, sponsor_id, amount FROM financial.side_prize_fund_contributions", "ix_side_prize_fund_contributions_side_prize_fund_id_sponsor_id", TestDisplayName = "Sponsor twice")]
+    [InlineData("INSERT INTO financial.side_prize_fund_places (domain_id, side_prize_fund_id, place, amount) SELECT '01JA0000000000000000000001', side_prize_fund_id, place, amount FROM financial.side_prize_fund_places", "ix_side_prize_fund_places_side_prize_fund_id_place", TestDisplayName = "Place twice")]
+    [InlineData("INSERT INTO financial.side_prize_fund_winners (domain_id, side_prize_fund_id, bowler_id, place, amount, is_scholarship) SELECT '01JA0000000000000000000001', side_prize_fund_id, bowler_id, place, amount, is_scholarship FROM financial.side_prize_fund_winners", "ix_side_prize_fund_winners_side_prize_fund_id_bowler_id", TestDisplayName = "Winner twice")]
     public async Task UniqueIndex_ShouldRefuseDuplicate(string sql, string index)
     {
         // Arrange
@@ -169,8 +169,8 @@ public sealed class SidePrizeFundConfigurationTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "A sponsor or bowler with side fund money cannot be deleted")]
-    [InlineData("DELETE FROM app.sponsors", "fk_side_prize_fund_contributions_sponsors_sponsor_id")]
-    [InlineData("DELETE FROM app.bowlers", "fk_side_prize_fund_winners_bowlers_bowler_id")]
+    [InlineData("DELETE FROM app.sponsors", "fk_side_prize_fund_contributions_sponsors_sponsor_id", TestDisplayName = "Delete a sponsor in use")]
+    [InlineData("DELETE FROM app.bowlers", "fk_side_prize_fund_winners_bowlers_bowler_id", TestDisplayName = "Delete a winning bowler")]
     public async Task Delete_ShouldBeRefused_WhenMoneyHistoryExists(string sql, string constraint)
     {
         // Arrange

@@ -167,10 +167,10 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "Create should refuse a fund that cannot be saved")]
-    [InlineData("team", "SidePrizeFund.SinglesOnly")]
-    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound")]
-    [InlineData("name", "SidePrizeFund.DuplicateName")]
-    [InlineData("tournament", "Tournament.NotFound")]
+    [InlineData("team", "SidePrizeFund.SinglesOnly", TestDisplayName = "Team tournament")]
+    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound", TestDisplayName = "Unknown sponsor")]
+    [InlineData("name", "SidePrizeFund.DuplicateName", TestDisplayName = "Name taken")]
+    [InlineData("tournament", "Tournament.NotFound", TestDisplayName = "Unknown tournament")]
     public async Task Create_ShouldRefuse(string problem, string code)
     {
         // Arrange
@@ -229,9 +229,11 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "Edit should refuse a fund that cannot be saved")]
-    [InlineData("fund", "SidePrizeFund.NotFound")]
-    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound")]
-    [InlineData("name", "SidePrizeFund.DuplicateName")]
+    [InlineData("fund", "SidePrizeFund.NotFound", TestDisplayName = "Unknown fund")]
+    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound", TestDisplayName = "Unknown sponsor")]
+    [InlineData("name", "SidePrizeFund.DuplicateName", TestDisplayName = "Name taken")]
+    [InlineData("rule", "SidePrizeFund.PlacesMustEqualMoney", TestDisplayName = "Broken rule")]
+    [InlineData("tournament", "Tournament.NotFound", TestDisplayName = "Unknown tournament")]
     public async Task Edit_ShouldRefuse(string problem, string code)
     {
         // Arrange
@@ -239,11 +241,20 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
         (await CreateAsync(tournament.Id, Definition("Senior Fund"))).IsError.ShouldBeFalse();
 
+        var definition = problem switch
+        {
+            "rule" => SidePrizeFundDefinitionFactory.Create(
+                nebaMoney: 300m, places: SidePrizeFundPlaceDefinitionFactory.Paying(100m)),
+            "name" => Definition("Senior Fund"),
+            "sponsor" => Definition(sponsorId: SponsorId.New()),
+            _ => Definition()
+        };
+
         // Act
         var result = await EditAsync(
-            tournament.Id,
+            problem == "tournament" ? TournamentId.New() : tournament.Id,
             problem == "fund" ? SidePrizeFundId.New() : fundId,
-            Definition(problem == "name" ? "Senior Fund" : null, problem == "sponsor" ? SponsorId.New() : null));
+            definition);
 
         // Assert
         result.FirstError.Code.ShouldBe(code);
@@ -365,9 +376,9 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     }
 
     [Theory(DisplayName = "Save winners should refuse what cannot be saved")]
-    [InlineData("fund", "SidePrizeFund.NotFound")]
-    [InlineData("tournament", "Tournament.NotFound")]
-    [InlineData("bowler", "SidePrizeFund.NotInTournament")]
+    [InlineData("fund", "SidePrizeFund.NotFound", TestDisplayName = "Unknown fund")]
+    [InlineData("tournament", "Tournament.NotFound", TestDisplayName = "Unknown tournament")]
+    [InlineData("bowler", "SidePrizeFund.NotInTournament", TestDisplayName = "Bowler without a result")]
     public async Task SaveWinners_ShouldRefuse(string problem, string code)
     {
         // Arrange

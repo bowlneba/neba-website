@@ -1,3 +1,5 @@
+using ErrorOr;
+
 using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Features.Tournaments.Domain;
@@ -17,17 +19,33 @@ public sealed class SidePrizeFundWinner
     /// <summary>Whether the money went to SMART.</summary>
     public bool IsScholarship { get; private set; }
 
-    internal static SidePrizeFundWinner Create(SidePrizeFundWinnerDefinition d)
+    internal static ErrorOr<SidePrizeFundWinner> Create(SidePrizeFundWinnerDefinition d)
     {
-        var winner = new SidePrizeFundWinner { Id = SidePrizeFundWinnerId.New(), BowlerId = d.BowlerId };
-        winner.Set(d);
-        return winner;
+        if (d.Place < 1)
+        {
+            return SidePrizeFundErrors.PlaceInvalid;
+        }
+
+        if (d.Amount is <= 0 or > SidePrizeFund.MaximumAmount)
+        {
+            return SidePrizeFundErrors.AmountInvalid;
+        }
+
+        return new SidePrizeFundWinner
+        {
+            Id = SidePrizeFundWinnerId.New(),
+            BowlerId = d.BowlerId,
+            Place = d.Place,
+            Amount = d.Amount,
+            IsScholarship = d.IsScholarship
+        };
     }
 
-    internal void Set(SidePrizeFundWinnerDefinition d)
+    /// <summary>Takes the values of a winner already checked by <see cref="Create"/>.</summary>
+    internal void Set(SidePrizeFundWinner checkedWinner)
     {
-        Place = d.Place;
-        Amount = d.Amount;
-        IsScholarship = d.IsScholarship;
+        Place = checkedWinner.Place;
+        Amount = checkedWinner.Amount;
+        IsScholarship = checkedWinner.IsScholarship;
     }
 }
