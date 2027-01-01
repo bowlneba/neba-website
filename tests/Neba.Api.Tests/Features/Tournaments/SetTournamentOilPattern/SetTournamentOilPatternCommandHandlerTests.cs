@@ -249,6 +249,31 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         scheduler.VerifyAll();
     }
 
+    [Fact(DisplayName = "HandleAsync still clears the caches and schedules the jobs when the request is cancelled after the save")]
+    public async Task HandleAsync_ShouldFinishFollowUp_WhenCancelledAfterSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct: ct);
+        var pattern = await SeedPatternAsync("Viper", ct);
+        await SeedCacheAsync(tournament, ct);
+        var revealAt = Now.AddDays(3);
+        var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        scheduler.Setup(s => s.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt)).Returns("evict");
+        scheduler.Setup(s => s.Schedule(It.IsAny<AnnounceOilPatternToDiscordJob>(), revealAt + Delay)).Returns("announce");
+        var handler = CreateHandler(scheduler.Object);
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _dbContext.SavedChanges += (_, _) => request.Cancel();
+
+        // Act
+        var result = await handler.HandleAsync(Command(tournament.Id, pattern.Id, revealAt), request.Token);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        await ShouldHaveEvictedCacheAsync(ct);
+        scheduler.VerifyAll();
+    }
+
     [Theory(DisplayName = "HandleAsync plans the announcement again only when the reveal time moves")]
     [InlineData(3, 0, TestDisplayName = "Same time")]
     [InlineData(5, 1, TestDisplayName = "Moved time")]
