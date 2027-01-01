@@ -36,7 +36,7 @@ test('side prize funds help screenshots', async ({ page }) => {
   await page.getByRole('button', { name: 'Add sponsor' }).click();
   await page.getByRole('combobox', { name: /^Sponsor/ }).click();
   await page.locator('.neba-autocomplete-option').first().click();
-  await enter('Amount (required)', '200'); // the sponsor's box
+  await enter('Amount from Acme Bowling Supply', '200');
   await enter('NEBA amount', '100');
   await enter('1st place pays', '200');
   await page.getByRole('button', { name: 'Add place' }).click();

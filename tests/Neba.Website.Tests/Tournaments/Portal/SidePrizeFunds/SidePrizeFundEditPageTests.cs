@@ -243,6 +243,8 @@ public sealed class SidePrizeFundEditPageTests : IDisposable
         await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(SidePrizeFundIds.ValidSponsorId));
         await cut.Find(".sponsor input[type=number]").ChangeAsync(new ChangeEventArgs { Value = "250" });
         await Button(cut, "Add sponsor").ClickAsync();
+        cut.FindAll(".sponsor input[type=number]").Select(box => box.GetAttribute("aria-label"))
+            .ShouldBe(["Amount from Acme Lanes", "Amount from sponsor 2"]);
         await cut.FindAll(".sponsor button.link")[1].ClickAsync();
 
         // Act

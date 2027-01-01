@@ -12,7 +12,7 @@
         </div>
         <label>
             <span>Amount <span class="form-label-required-tag">(required)</span></span>
-            <input type="number" min="0.01" step="0.01" required value="@Text(line.Amount)"
+            <input type="number" min="0.01" step="0.01" required aria-label="@AmountName(line, index)" value="@Text(line.Amount)"
                    @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
         </label>
         <button type="button" class="link" @onclick="@(() => Change(() => Form.Sponsors.Remove(line)))">Remove</button>
@@ -71,6 +71,12 @@
 
         return choices;
     }
+
+    // Each box is named for its sponsor, so a screen reader can tell them apart.
+    private string AmountName(FundForm.SponsorLine line, int index)
+        => "Amount from " + (Sponsors.FirstOrDefault(c => c.Id == line.SponsorId)?.Name
+            ?? line.SavedName
+            ?? "sponsor " + (index + 1).ToString(CultureInfo.CurrentCulture));
 
     private Task Change(Action change)
     {
