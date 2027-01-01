@@ -19,7 +19,7 @@ public static class TournamentSidePrizeFundDtoFactory
             Gender = gender,
             Total = sources?.Sum(source => source.Amount) ?? 600m,
             Sources = sources ?? [TournamentSidePrizeFundSourceDtoFactory.Create()],
-            Places = [new TournamentSidePrizeFundPlaceDto { Place = 1, Amount = 600m }],
+            Places = [TournamentSidePrizeFundPlaceDtoFactory.Create()],
             Winners = winners ?? []
         };
 }

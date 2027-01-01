@@ -73,7 +73,7 @@
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
-    private string Base => $"/tournaments/{Id}/portal/side-prize-funds";
+    private string Base => "/tournaments/" + Id + "/portal/side-prize-funds";
 
     private static string WinnersLink(SidePrizeFundResponse fund)
         => fund.Winners.Count == 0 ? "Choose winners" : fund.Winners.Count.ToString(CultureInfo.CurrentCulture) + " saved";

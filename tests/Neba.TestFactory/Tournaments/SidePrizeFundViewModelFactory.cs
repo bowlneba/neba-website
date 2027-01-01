@@ -22,8 +22,8 @@ public static class SidePrizeFundViewModelFactory
             Total = total ?? ValidTotal,
             Sources = sources ??
             [
-                new SidePrizeFundSourceViewModel("Sample Pro Shop", "sample-pro-shop", null, 1000m),
-                new SidePrizeFundSourceViewModel("NEBA", null, null, 300m)
+                SidePrizeFundSourceViewModelFactory.Create(sponsorSlug: "sample-pro-shop"),
+                SidePrizeFundSourceViewModelFactory.Create("NEBA", amount: 300m)
             ],
             Places = places ?? [550m, 350m, 200m],
             Winners = winners ?? []

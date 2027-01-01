@@ -70,12 +70,12 @@
 
                     <fieldset>
                         <legend>Money</legend>
-                        <FundMoneyLines Form="_form" Sponsors="_sponsors" OnChanged="Changed" />
+                        <FundMoneyLines Form="@_form" Sponsors="@_sponsors" OnChanged="@Changed" />
                     </fieldset>
 
                     <fieldset>
                         <legend>Places</legend>
-                        <FundPlaces Form="_form" OnChanged="Changed" />
+                        <FundPlaces Form="@_form" OnChanged="@Changed" />
                     </fieldset>
 
                     @if (_error is not null)
@@ -94,7 +94,7 @@
                         }
                     </div>
                 </div>
-                <FundWhoCanWin Form="_form" />
+                <FundWhoCanWin Form="@_form" />
             </div>
         }
     </ChildContent>
@@ -107,7 +107,7 @@
                     BusyLabel="Removing..."
                     CancelLabel="Keep fund"
                     IsBusy="@_isBusy"
-                    OnConfirm="RemoveAsync"
+                    OnConfirm="@RemoveAsync"
                     OnCancel="@(() => _isRemoving = false)" />
 
 <DirtyFormGuard IsDirty="@_isDirty" />
@@ -132,7 +132,7 @@
     [Parameter]
     public string? FundId { get; set; }
 
-    private string Base => $"/tournaments/{Id}/portal/side-prize-funds";
+    private string Base => "/tournaments/" + Id + "/portal/side-prize-funds";
 
     private string Title
     {
@@ -150,8 +150,8 @@
     private string RemoveMessage => _winners.Length switch
     {
         0 => "The fund leaves the tournament's page.",
-        var count => $"Its {"saved winner".ToQuantity(count)} {(count == 1 ? "is" : "are")} removed too: {_winners.Humanize("and")}. "
-            + "Their fund money leaves their season winnings and earnings."
+        var count => "Its " + "saved winner".ToQuantity(count) + (count == 1 ? " is" : " are") + " removed too: "
+            + _winners.Humanize("and") + ". Their fund money leaves their season winnings and earnings."
     };
 
     protected override Task OnParametersSetAsync()

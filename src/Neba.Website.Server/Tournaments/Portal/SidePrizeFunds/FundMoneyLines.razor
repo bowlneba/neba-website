@@ -4,15 +4,15 @@
 {
     <div class="row sponsor" @key="line.Key">
         <div class="pick">
-            <label for="@("sponsor-" + index)">Sponsor</label>
+            <label for="@("sponsor-" + index)"><span>Sponsor <span class="form-label-required-tag">(required)</span></span></label>
             <NebaAutocomplete TValue="string" TItem="SponsorChoice" Id="@("sponsor-" + index)"
                               Items="@ChoicesFor(line)" DisplayText="@(c => c.Name)" ItemValue="@(c => c.Id)"
                               EmptyLabel="Choose a sponsor" Value="@line.SponsorId"
                               ValueChanged="@(id => Change(() => line.SponsorId = id))" />
         </div>
         <label>
-            Amount
-            <input type="number" min="0.01" step="0.01" value="@Text(line.Amount)"
+            <span>Amount <span class="form-label-required-tag">(required)</span></span>
+            <input type="number" min="0.01" step="0.01" required value="@Text(line.Amount)"
                    @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
         </label>
         <button type="button" class="link" @onclick="@(() => Change(() => Form.Sponsors.Remove(line)))">Remove</button>

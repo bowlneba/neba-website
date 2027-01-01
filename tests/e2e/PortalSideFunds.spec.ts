@@ -96,3 +96,24 @@ test('saves the suggested winners and shows them as saved', async ({ page }) => 
   await page.getByRole('link', { name: 'All funds' }).click();
   await expect(page.getByRole('link', { name: '1 saved' })).toBeVisible();
 });
+
+test('keeps the input and says so when a save fails', async ({ page }) => {
+  const api = `/tournaments/${tournament()}/side-prize-funds`;
+  await open(page);
+  await addFund(page, '100');
+  await page.request.post(`${MOCK_API}/__mock/fail?path=${api}&status=400`);
+
+  await saveFund(page);
+
+  await expect(page.getByRole('alert')).toContainText('Not Saved');
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Youth Prize Fund');
+  await page.request.post(`${MOCK_API}/__mock/reset?path=${api}`);
+});
+
+test('gives no page to someone without the permission', async ({ page }) => {
+  await page.request.post('/__test/login?permissions=Scores.View');
+
+  await page.goto(address());
+
+  await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+});

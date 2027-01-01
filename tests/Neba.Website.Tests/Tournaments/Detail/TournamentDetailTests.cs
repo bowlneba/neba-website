@@ -30,6 +30,7 @@ using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Detail;
 using Neba.Website.Server.Tournaments.Detail.Lanes;
+using Neba.Website.Server.Tournaments.Detail.Scores;
 using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Tests.TestSupport;
 
@@ -131,6 +132,23 @@ public sealed class TournamentDetailTests : IDisposable
 
         // Assert
         cut.FindAll(".purse").Count.ShouldBe(isShown ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "Funds with winners should go to the results, and no others")]
+    public void Render_ShouldPassWonFundsToResults()
+    {
+        // Arrange
+        var won = TournamentSidePrizeFundResponseFactory.Create(
+            name: "Won Fund", winners: [TournamentSidePrizeFundWinnerResponseFactory.Create()]);
+        var open = TournamentSidePrizeFundResponseFactory.Create(name: "Open Fund");
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            status: TournamentStatus.Completed, sidePrizeFunds: [won, open]));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindComponent<LanesAndScores>().Instance.Funds.ShouldHaveSingleItem().Name.ShouldBe("Won Fund");
     }
 
     // ── Initialization ───────────────────────────────────────────────────────

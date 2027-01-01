@@ -34,14 +34,16 @@ test('side prize funds help screenshots', async ({ page }) => {
   await page.getByRole('textbox', { name: /^Name/ }).blur();
   await enter('Oldest', '17');
   await page.getByRole('button', { name: 'Add sponsor' }).click();
-  await page.getByRole('combobox', { name: 'Sponsor' }).click();
+  await page.getByRole('combobox', { name: /^Sponsor/ }).click();
   await page.locator('.neba-autocomplete-option').first().click();
-  await enter('Amount', '200'); // the sponsor's box
+  await enter('Amount (required)', '200'); // the sponsor's box
   await enter('NEBA amount', '100');
   await enter('1st place pays', '200');
   await page.getByRole('button', { name: 'Add place' }).click();
   await enter('2nd place pays', '100');
   await expect(page.getByRole('status').filter({ hasText: 'Matches the money.' })).toBeVisible();
+  // A full-page picture draws the sticky header wherever the page is scrolled to.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(dir, 'fund.png'), fullPage: true });
 
   await page.getByRole('button', { name: 'Save fund' }).click();
@@ -54,4 +56,30 @@ test('side prize funds help screenshots', async ({ page }) => {
   await page.getByRole('link', { name: 'Choose winners' }).click();
   await expect(page.getByText('Suggested from the final standing.')).toBeVisible();
   await page.screenshot({ path: path.join(dir, 'winners.png'), fullPage: true });
+});
+
+test('phone review', async ({ page }) => {
+  const id = mockSideFundTournament(test.info().project.name);
+  await page.request.post(`${MOCK_API}/__mock/side-prizes/reset?id=${id}`);
+  await page.request.post('/__test/login?permissions=Tournaments.ManageSideFunds');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const out = '/private/tmp/claude-501/s/937919278449/scratchpad/shots';
+  await gotoInteractive(page, `/tournaments/${id}/portal/side-prize-funds/new`);
+  await page.getByRole('button', { name: 'Add sponsor' }).click();
+  await page.screenshot({ path: `${out}/phone-fund.png`, fullPage: true });
+  await page.getByRole('textbox', { name: /^Name/ }).fill('Youth');
+  await page.getByRole('textbox', { name: /^Name/ }).blur();
+  await page.getByRole('button', { name: /^Remove$/ }).click();
+  const enter = async (name: string, value: string) => {
+    const field = page.getByRole('spinbutton', { name, exact: true });
+    await field.fill(value);
+    await field.blur();
+  };
+  await enter('Oldest', '17');
+  await enter('NEBA amount', '100');
+  await enter('1st place pays', '100');
+  await page.getByRole('button', { name: 'Save fund' }).click();
+  await page.getByRole('link', { name: 'Choose winners' }).click();
+  await expect(page.getByText('Suggested from the final standing.')).toBeVisible();
+  await page.screenshot({ path: `${out}/phone-winners.png`, fullPage: true });
 });

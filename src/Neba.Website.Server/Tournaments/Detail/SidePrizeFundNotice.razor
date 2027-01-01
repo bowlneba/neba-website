@@ -13,7 +13,7 @@
             <li>@((i + 1).Ordinalize()) <strong>@SidePrizeFundText.Money(Fund.Places[i])</strong></li>
         }
     </ul>
-    <SidePrizeFundSources Sources="Fund.Sources" />
+    <SidePrizeFundSources Sources="@Fund.Sources" />
 </section>
 
 @code {

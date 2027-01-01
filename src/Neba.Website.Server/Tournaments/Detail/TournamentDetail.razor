@@ -300,7 +300,7 @@ else
                     {
                         @foreach (var fund in _model.SidePrizeFunds.Where(f => !f.HasWinners))
                         {
-                            <SidePrizeFundNotice Fund="fund" />
+                            <SidePrizeFundNotice Fund="@fund" />
                         }
                     }
 

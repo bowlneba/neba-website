@@ -121,12 +121,12 @@ input[type=checkbox] {
     }
 
     .winners .place::before {
-        content: "Place ";
+        content: "Place (required) ";
         font-size: 13px;
     }
 
     .winners .money::before {
-        content: "Amount ";
+        content: "Amount (required) ";
         font-size: 13px;
     }
 

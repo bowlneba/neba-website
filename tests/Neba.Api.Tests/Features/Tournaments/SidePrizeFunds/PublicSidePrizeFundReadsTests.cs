@@ -13,6 +13,7 @@ using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Sponsors;
+using Neba.TestFactory.Storage;
 using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Tournaments.SidePrizeFunds;
@@ -176,5 +177,30 @@ public sealed class PublicSidePrizeFundReadsTests(AppDbContextFixture fixture)
         funds.Take(2).Select(fund => (fund.TournamentId, fund.FundName))
             .ShouldBe([(newest.Id.ToString(), "Senior"), (newest.Id.ToString(), "Youth")]);
         funds[0].StartDate.ShouldBe(Day);
+    }
+
+    [Fact(DisplayName = "A sponsor with a logo should give its link on the tournament page")]
+    public async Task GetTournament_ShouldReturnSponsorLogoLink()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var link = new Uri("https://files.example/logo.png");
+        var logo = StoredFileFactory.Create();
+        var sponsor = SponsorFactory.Create(name: "Bolt Pro Shop", slug: "bolt-pro-shop", logo: logo);
+        var tournament = TournamentFactory.Create(startDate: Day, endDate: Day, seasonId: _season.Id);
+        var fund = SidePrizeFundFactory.Create(
+            tournament.Id,
+            nebaMoney: 0m,
+            contributions: [SidePrizeFundContributionDefinitionFactory.Create(sponsor.Id, 50m)],
+            places: SidePrizeFundPlaceDefinitionFactory.Paying(50m));
+        _dbContext.AddRange(sponsor, tournament, fund);
+        await _dbContext.SaveChangesAsync(ct);
+        _files.Setup(f => f.GetBlobUri(logo.Container, logo.Path)).Returns(link);
+
+        // Act
+        var result = await GetAsync(tournament.Id);
+
+        // Assert
+        result.SidePrizeFunds.ShouldHaveSingleItem().Sources.ShouldHaveSingleItem().LogoUrl.ShouldBe(link);
     }
 }

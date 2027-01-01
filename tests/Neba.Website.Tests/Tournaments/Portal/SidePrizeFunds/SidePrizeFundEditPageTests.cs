@@ -224,4 +224,120 @@ public sealed class SidePrizeFundEditPageTests : IDisposable
         // Assert
         cut.Markup.ShouldContain("That fund is no longer here.");
     }
+
+    private static AngleSharp.Dom.IElement Button(IRenderedComponent<SidePrizeFundEditPage> cut, string text)
+        => cut.FindAll("button").Single(b => b.TextContent.Trim() == text);
+
+    [Fact(DisplayName = "A sponsor line should be sent with its money, and a removed line should not")]
+    public async Task Save_ShouldSendSponsorLines()
+    {
+        // Arrange
+        CreateSidePrizeFundRequest? sent = null;
+        _api.Setup(api => api.CreateAsync(Id, It.IsAny<CreateSidePrizeFundRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, CreateSidePrizeFundRequest request, CancellationToken _) => sent = request)
+            .Returns(() => Task.FromResult(_responses.Ok(CreatedSidePrizeFundResponseFactory.Create())));
+        var cut = Render();
+        FillNewFund(cut, "350");
+        await Button(cut, "Add sponsor").ClickAsync();
+        var picker = cut.FindComponent<NebaAutocomplete<string, FundMoneyLines.SponsorChoice>>();
+        await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(SidePrizeFundIds.ValidSponsorId));
+        await cut.Find(".sponsor input[type=number]").ChangeAsync(new ChangeEventArgs { Value = "250" });
+        await Button(cut, "Add sponsor").ClickAsync();
+        await cut.FindAll(".sponsor button.link")[1].ClickAsync();
+
+        // Act
+        await cut.Find("button.save-fund").ClickAsync();
+
+        // Assert
+        var line = sent.ShouldNotBeNull().Fund.Contributions.ShouldHaveSingleItem();
+        line.SponsorId.ShouldBe(SidePrizeFundIds.ValidSponsorId);
+        line.Amount.ShouldBe(250m);
+    }
+
+    [Fact(DisplayName = "Places should be added and removed from the end, keeping at least one")]
+    public async Task Places_ShouldAddAndRemove()
+    {
+        // Arrange
+        var cut = Render();
+        Button(cut, "Remove last place").HasAttribute("disabled").ShouldBeTrue();
+
+        // Act
+        await Button(cut, "Add place").ClickAsync();
+        var added = cut.FindAll("input[aria-label='2nd place pays']").Count;
+        await Button(cut, "Remove last place").ClickAsync();
+
+        // Assert
+        added.ShouldBe(1);
+        cut.FindAll("input[aria-label='2nd place pays']").ShouldBeEmpty();
+        cut.FindAll("input[aria-label='1st place pays']").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A failed load should say why and load on Try again")]
+    public async Task Load_ShouldOfferTryAgain()
+    {
+        // Arrange
+        var failure = await _responses.ProblemAsync<SidePrizeFundsResponse>(HttpStatusCode.Conflict, "The funds cannot be read.");
+        var loaded = _answer;
+        _answer = () => failure;
+        var cut = Render(FundId);
+        cut.Markup.ShouldContain("The funds cannot be read.");
+        _answer = loaded;
+
+        // Act
+        await Button(cut, "Try again").ClickAsync();
+
+        // Assert
+        cut.FindAll("#fund-name").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A team tournament should say it has no side prize funds")]
+    public void Render_ShouldSayTeamsHaveNone()
+    {
+        // Arrange
+        _answer = () => _responses.Ok(SidePrizeFundsResponseFactory.Create(teamSize: 2, funds: []));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Team tournaments have no side prize funds.");
+        cut.FindAll("#fund-name").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A refused create should show the API's reason and stay on the page")]
+    public async Task Save_ShouldShowCreateRefusal()
+    {
+        // Arrange
+        var refusal = await _responses.ProblemAsync<CreatedSidePrizeFundResponse>(HttpStatusCode.Conflict, "Another fund has that name.");
+        _api.Setup(api => api.CreateAsync(Id, It.IsAny<CreateSidePrizeFundRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult(refusal));
+        var cut = Render();
+        FillNewFund(cut, "100");
+        var before = Address;
+
+        // Act
+        await cut.Find("button.save-fund").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Another fund has that name.");
+        Address.ShouldBe(before);
+    }
+
+    [Fact(DisplayName = "A failed removal should close the dialog and stay on the page")]
+    public async Task Remove_ShouldStay_WhenRefused()
+    {
+        // Arrange
+        var refusal = await _responses.ProblemWriteAsync(HttpStatusCode.Conflict, "Another save is running.");
+        _api.Setup(api => api.DeleteAsync(Id, FundId, It.IsAny<CancellationToken>())).Returns(Task.FromResult(refusal));
+        var cut = Render(FundId);
+        var before = Address;
+        await cut.Find("button.remove-fund").ClickAsync();
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
+        Address.ShouldBe(before);
+    }
 }

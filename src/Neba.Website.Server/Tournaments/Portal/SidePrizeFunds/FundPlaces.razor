@@ -5,8 +5,8 @@
     <div class="row" @key="line.Key">
         <span class="place">@((index + 1).Ordinalize())</span>
         <label>
-            Pays
-            <input type="number" min="0.01" step="0.01" aria-label="@((index + 1).Ordinalize() + " place pays")"
+            <span>Pays <span class="form-label-required-tag">(required)</span></span>
+            <input type="number" min="0.01" step="0.01" required aria-label="@((index + 1).Ordinalize() + " place pays")"
                    value="@line.Amount?.ToString(CultureInfo.InvariantCulture)"
                    @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
         </label>
@@ -37,13 +37,13 @@
         get
         {
             var left = Form.Money - Form.PlacesTotal;
-            var lead = $"Places total {SidePrizeFundText.Money(Form.PlacesTotal)}. ";
+            var lead = "Places total " + SidePrizeFundText.Money(Form.PlacesTotal) + ". ";
 
             return left switch
             {
                 0 when Form.Money > 0 => lead + "Matches the money.",
-                >= 0 => lead + $"{SidePrizeFundText.Money(left)} left to assign before you can save.",
-                _ => lead + $"{SidePrizeFundText.Money(-left)} more than the money. Lower a place before you can save."
+                >= 0 => lead + SidePrizeFundText.Money(left) + " left to assign before you can save.",
+                _ => lead + SidePrizeFundText.Money(-left) + " more than the money. Lower a place before you can save."
             };
         }
     }

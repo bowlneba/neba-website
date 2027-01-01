@@ -132,8 +132,8 @@ public sealed class TournamentHeroTests : IDisposable
         // Arrange
         var tournament = SeasonTournamentViewModelFactory.Create(sidePrizeFunds:
         [
-            new SeasonTournamentSidePrizeFundViewModel("Youth Prize Fund", 1300m, ["Acme Lanes", "Pro Shop Plus"]),
-            new SeasonTournamentSidePrizeFundViewModel("Senior Women", 250m, [])
+            SeasonTournamentSidePrizeFundViewModelFactory.Create("Youth Prize Fund", 1300m, ["Acme Lanes", "Pro Shop Plus"]),
+            SeasonTournamentSidePrizeFundViewModelFactory.Create("Senior Women", 250m, [])
         ]);
 
         // Act
@@ -151,7 +151,7 @@ public sealed class TournamentHeroTests : IDisposable
         // Arrange
         var tournament = SeasonTournamentViewModelFactory.Create(
             status: "Cancelled",
-            sidePrizeFunds: [new SeasonTournamentSidePrizeFundViewModel("Youth Prize Fund", 1300m, [])]);
+            sidePrizeFunds: [SeasonTournamentSidePrizeFundViewModelFactory.Create("Youth Prize Fund", 1300m, [])]);
 
         // Act
         var cut = _ctx.Render<TournamentHero>(parameters => parameters

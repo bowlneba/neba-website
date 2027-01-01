@@ -188,6 +188,24 @@ public sealed class TournamentAreaCatalogTests
         TournamentAreas.LineagePolicy.ShouldBe(Permissions.ManageLineage.PolicyName);
     }
 
+    [Theory(DisplayName = "Side Prize Funds should show to its permission holder, and not for a team tournament")]
+    [InlineData(false, true, TestDisplayName = "Singles")]
+    [InlineData(true, false, TestDisplayName = "Team")]
+    public void Create_ShouldShowSidePrizeFundsByPermissionAndType(bool isTeamEvent, bool expected)
+    {
+        // Arrange
+        var catalog = TournamentAreaCatalog.Create();
+
+        // Act
+        var visible = catalog.VisibleTo(User(Permissions.ManageSideFunds), isTeamEvent);
+        var others = catalog.VisibleTo(User(Permissions.ManageLineage), isTeamEvent);
+
+        // Assert
+        visible.Contains(TournamentAreas.SidePrizeFunds).ShouldBe(expected);
+        others.ShouldNotContain(TournamentAreas.SidePrizeFunds);
+        TournamentAreas.SidePrizeFundsPolicy.ShouldBe(Permissions.ManageSideFunds.PolicyName);
+    }
+
     [Theory(DisplayName = "Reports should come last, show to its permission holder, and not for a team tournament")]
     [InlineData(false, true, TestDisplayName = "Singles")]
     [InlineData(true, false, TestDisplayName = "Team")]

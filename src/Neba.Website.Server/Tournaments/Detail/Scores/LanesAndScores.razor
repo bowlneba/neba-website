@@ -32,7 +32,7 @@ else if (HasResults)
 @for (var i = 0; i < Funds.Count; i++)
 {
     <div hidden="@(HasSwitch && View != FundView(i))">
-        <SidePrizeFundResults Fund="Funds[i]" />
+        <SidePrizeFundResults Fund="@Funds[i]" />
     </div>
 }
 

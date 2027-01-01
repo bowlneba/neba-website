@@ -36,6 +36,7 @@ public sealed class SidePrizeFundWinnersPageTests : IDisposable
 
     private SidePrizeFundResponse _fund = SidePrizeFundResponseFactory.Create();
     private bool _canSave = true;
+    private int _teamSize = 1;
     private SaveSidePrizeFundWinnersRequest? _sent;
 
     public SidePrizeFundWinnersPageTests()
@@ -46,7 +47,7 @@ public sealed class SidePrizeFundWinnersPageTests : IDisposable
 
         _api.Setup(api => api.ListAsync(Id, It.IsAny<CancellationToken>()))
             .Returns(() => Task.FromResult(_responses.Ok(
-                SidePrizeFundsResponseFactory.Create(canSaveWinners: _canSave, funds: [_fund]))));
+                SidePrizeFundsResponseFactory.Create(canSaveWinners: _canSave, teamSize: _teamSize, funds: [_fund]))));
 
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         _ctx.AddAuthorization().SetAuthorized("staff@example.com");
@@ -232,5 +233,69 @@ public sealed class SidePrizeFundWinnersPageTests : IDisposable
 
         // Assert
         cut.Markup.ShouldContain("Another save is running.");
+    }
+
+    [Fact(DisplayName = "Saving an empty list should leave it empty and not dirty")]
+    public async Task Save_ShouldNotRefillSuggestions_WhenSavedEmpty()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(suggestions: [SidePrizeFundWinnerResponseFactory.Create()]);
+        ExpectSave();
+        var cut = Render();
+        await cut.Find("button.link").ClickAsync();
+
+        // Act
+        await cut.Find("button.save-winners").ClickAsync();
+
+        // Assert
+        _sent.ShouldNotBeNull().Winners.ShouldBeEmpty();
+        cut.FindAll("table.winners").ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("Suggested from the final standing.");
+        IsDirty(cut).ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A failed load should say why and load on Try again")]
+    public async Task Load_ShouldOfferTryAgain()
+    {
+        // Arrange
+        var failure = await _responses.ProblemAsync<SidePrizeFundsResponse>(HttpStatusCode.Conflict, "The funds cannot be read.");
+        _api.SetupSequence(api => api.ListAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failure)
+            .ReturnsAsync(_responses.Ok(SidePrizeFundsResponseFactory.Create(canSaveWinners: true, funds: [_fund])));
+        var cut = Render();
+        cut.Markup.ShouldContain("The funds cannot be read.");
+
+        // Act
+        await cut.FindAll("button").Single(b => b.TextContent.Trim() == "Try again").ClickAsync();
+
+        // Assert
+        cut.FindAll("button.save-winners").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A team tournament should say it has no side prize funds")]
+    public void Render_ShouldSayTeamsHaveNone()
+    {
+        // Arrange
+        _teamSize = 2;
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Team tournaments have no side prize funds.");
+        cut.FindAll("button.save-winners").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An address for a fund that is gone should say so")]
+    public void Render_ShouldSayFundGone()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(id: "01JZ8K3M4N5P6Q7R8S9T0V1W2Z");
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("That fund is no longer here.");
     }
 }
