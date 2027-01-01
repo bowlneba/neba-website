@@ -64,7 +64,7 @@ public sealed class SidePrizeFund : AggregateRoot
         return set.IsError ? set.Errors : fund;
     }
 
-    /// <summary>Replaces the name, rules, money and places. Winners stay.</summary>
+    /// <summary>Replaces the name, rules, money and places. A fund with no places need not balance yet. Winners stay.</summary>
     public ErrorOr<Success> Update(SidePrizeFundDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -268,6 +268,12 @@ public sealed class SidePrizeFund : AggregateRoot
         if (rowErrors.Count > 0)
         {
             return rowErrors[0];
+        }
+
+        // Money can be set before the places are: only a fund with places has to balance.
+        if (d.Places.Count == 0)
+        {
+            return (contributions.ConvertAll(c => c.Value), new List<SidePrizeFundPlace>());
         }
 
         if (!d.Places.Select(p => p.Place).Order().SequenceEqual(Enumerable.Range(1, d.Places.Count)))

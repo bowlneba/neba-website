@@ -290,4 +290,92 @@ public sealed class TournamentDetailViewModelTests
         // Assert
         show.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "ListedSponsors should add a sponsor that only funds a side prize fund")]
+    public void ListedSponsors_ShouldIncludeFundOnlySponsor()
+    {
+        // Arrange
+        var model = TournamentDetailViewModelFactory.Create(
+            sponsors: [TournamentDetailSponsorViewModelFactory.Create(name: "Buddies Pro Shop", slug: "buddies", sponsorshipAmount: 1500m)]) with
+        {
+            SidePrizeFunds =
+            [
+                SidePrizeFundViewModelFactory.Create(sources:
+                [
+                    SidePrizeFundSourceViewModelFactory.Create("Island Bowling Supply", "island", amount: 1250m)
+                ])
+            ]
+        };
+
+        // Act
+        var listed = model.ListedSponsors;
+
+        // Assert
+        listed.Select(s => s.Slug).ShouldBe(["buddies", "island"]);
+        model.HasSponsors.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "ListedSponsors should list a sponsor once when it funds the tournament and several funds")]
+    public void ListedSponsors_ShouldNotListASponsorTwice()
+    {
+        // Arrange
+        var model = TournamentDetailViewModelFactory.Create(
+            sponsors: [TournamentDetailSponsorViewModelFactory.Create(name: "Buddies Pro Shop", slug: "buddies", sponsorshipAmount: 1500m)]) with
+        {
+            SidePrizeFunds =
+            [
+                SidePrizeFundViewModelFactory.Create("Youth", sources: [SidePrizeFundSourceViewModelFactory.Create("Buddies Pro Shop", "buddies", amount: 250m)]),
+                SidePrizeFundViewModelFactory.Create("Senior", sources: [SidePrizeFundSourceViewModelFactory.Create("Buddies Pro Shop", "Buddies", amount: 250m)])
+            ]
+        };
+
+        // Act
+        var listed = model.ListedSponsors;
+
+        // Assert
+        var sponsor = listed.ShouldHaveSingleItem();
+        sponsor.SponsorshipAmount.ShouldBe(2000m);
+    }
+
+    [Fact(DisplayName = "ListedSponsors should leave NEBA out of the sponsor list")]
+    public void ListedSponsors_ShouldSkipNeba()
+    {
+        // Arrange
+        var model = TournamentDetailViewModelFactory.Create() with
+        {
+            SidePrizeFunds = [SidePrizeFundViewModelFactory.Create(sources: [SidePrizeFundSourceViewModelFactory.Create("NEBA", amount: 300m)])]
+        };
+
+        // Act
+        var listed = model.ListedSponsors;
+
+        // Assert
+        listed.ShouldBeEmpty();
+        model.HasListedSponsors.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "AddedMoneyBreakdown should list a fund-only sponsor and merge a sponsor's tournament and fund money")]
+    public void AddedMoneyBreakdown_ShouldIncludeFundSponsors()
+    {
+        // Arrange
+        var model = TournamentDetailViewModelFactory.Create(
+            sponsors: [TournamentDetailSponsorViewModelFactory.Create(name: "Buddies Pro Shop", slug: "buddies", sponsorshipAmount: 1500m)],
+            nebaAddedMoney: 0m) with
+        {
+            SidePrizeFunds =
+            [
+                SidePrizeFundViewModelFactory.Create(sources:
+                [
+                    SidePrizeFundSourceViewModelFactory.Create("Island Bowling Supply", "island", amount: 1250m),
+                    SidePrizeFundSourceViewModelFactory.Create("Buddies Pro Shop", "buddies", amount: 100m)
+                ])
+            ]
+        };
+
+        // Act
+        var lines = model.AddedMoneyBreakdown;
+
+        // Assert
+        lines.Select(l => (l.Name, l.Amount)).ShouldBe([("Buddies Pro Shop", 1600m), ("Island Bowling Supply", 1250m)]);
+    }
 }
