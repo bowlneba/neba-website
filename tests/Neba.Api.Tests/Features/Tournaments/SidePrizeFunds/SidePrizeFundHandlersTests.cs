@@ -402,4 +402,70 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         // Assert
         result.FirstError.Code.ShouldBe(code);
     }
+
+    private async Task SeedCacheAsync(string[] tags)
+    {
+        foreach (var tag in tags)
+        {
+            await _cache.GetOrSetAsync(tag, _ => Task.FromResult("stale"), tags: [tag], token: TestContext.Current.CancellationToken);
+        }
+    }
+
+    private async Task ShouldBeEvictedAsync(string[] tags)
+    {
+        foreach (var tag in tags)
+        {
+            (await _cache.GetOrSetAsync(tag, _ => Task.FromResult("fresh"), token: TestContext.Current.CancellationToken))
+                .ShouldBe("fresh", tag);
+        }
+    }
+
+    private string[] PublicTags(TournamentId id)
+        => [$"neba:tournaments:{id}", $"neba:tournaments:{_season.Id}", "neba:sponsors"];
+
+    [Theory(DisplayName = "Edit and delete should clear the tournament, season and sponsor caches")]
+    [InlineData(true, TestDisplayName = "Edit")]
+    [InlineData(false, TestDisplayName = "Delete")]
+    public async Task EditAndDelete_ShouldEvict(bool edit)
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        var tags = PublicTags(tournament.Id);
+        await SeedCacheAsync(tags);
+        _publisher.Setup(p => p.PublishAndClear(It.IsAny<SidePrizeFund>()));
+
+        // Act
+        var failed = edit
+            ? (await EditAsync(tournament.Id, fundId, Definition("Renamed Fund"))).IsError
+            : (await DeleteAsync(tournament.Id, fundId)).IsError;
+
+        // Assert
+        failed.ShouldBeFalse();
+        await ShouldBeEvictedAsync(tags);
+    }
+
+    [Fact(DisplayName = "Save winners should clear the public caches, and keep the stats cache when no cash changed")]
+    public async Task SaveWinners_ShouldKeepStatsCache_WhenCashUnchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        var winner = SidePrizeFundWinnerDefinitionFactory.Create(youth.Id, amount: 600m);
+        (await SaveWinnersAsync(tournament.Id, fundId, winner)).IsError.ShouldBeFalse();
+        var tags = PublicTags(tournament.Id);
+        await SeedCacheAsync(tags);
+        var stats = CacheDescriptors.Stats.SeasonTag(_season.Id);
+        await _cache.GetOrSetAsync(stats, _ => Task.FromResult("kept"), tags: [stats], token: ct);
+
+        // Act
+        var result = await SaveWinnersAsync(tournament.Id, fundId, winner);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        await ShouldBeEvictedAsync(tags);
+        (await _cache.GetOrSetAsync(stats, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("kept");
+    }
+
 }

@@ -478,8 +478,9 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
-                // The bowling centers tag, because it embeds the host center's city and state.
-                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag]
+                // The bowling centers tag, because it embeds the host center's city and state; the bowlers
+                // tag, because it embeds the names of winners.
+                Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag, Bowlers.Tag]
             };
 
         /// <summary>
