@@ -8,7 +8,7 @@ Add a search box to `/history/champions` that filters both views (By Titles, By 
 
 **If two parts disagree:** decisions, then "Not yet verified", then the code drafts, then issue #413. The repo wins over the plan on a name that does not match; fix the plan when you find one.
 
-**State of the drafts:** the script and its Jest tests passed (10 of 10) on 2027-01-01. The Razor, CSS, bUnit and Playwright code has never been built or run. The Razor blocks show only the changed lines; `...` stands for existing markup that stays.
+**State of the drafts:** all are built and tested. The Razor blocks show only the changed lines; `...` stands for existing markup that stays.
 
 **Setup:** if `node_modules` is missing, run `npm ci`. Never `npm install`: it rewrites the lock file wrongly on macOS. If Playwright reports a missing browser, run `npx playwright install`.
 
@@ -59,7 +59,7 @@ All section names are under "Phase 2: UI".
 - [x] 2. Say "1 bowler" in Champions tier headings
 - [x] 3. Add the Champions name search script
 - [x] 4. Mark the Champions lists for name search
-- [ ] 5. Add name search to the Champions page
+- [x] 5. Add name search to the Champions page
 
 ## Decisions locked in during scoping
 
@@ -689,6 +689,8 @@ public void Render_ShouldMarkRowsAndChampionLinks()
 }
 ```
 
+In the two skeleton tests of the same file, `goto` must use `waitUntil: 'domcontentloaded'`. The search icon makes the icon font load while the page is still loading, which delays the `load` event past the mock's 600 ms.
+
 **Playwright**, append to `tests/e2e/Champions.spec.ts`. The mock has two bowlers with two titles each, so only the `std` tier matches. No mock change.
 
 ```ts
@@ -762,11 +764,7 @@ test.describe('Champions page — Name Search on a phone', () => {
 
 ### Not yet verified
 
-The script and its Jest tests ran on 2027-01-01 from a scratch copy: 10 of 10 pass. The Razor, CSS, bUnit and Playwright code has not been built or run.
-
-- That `stopPropagation` on the page element keeps Blazor's header handlers from firing. The Playwright collapse test in commit 5 proves it. If it fails, block in the capture phase on `window` instead, or have the Razor handlers return early while a search is on, and update this plan.
-- That bUnit resolves `ILogger<Champions>` and `VerifyInvoke` matches the module call as written. Commit 5's bUnit run shows it.
-- That `normalize` imports from the Hall of Fame script in the running app, as it does for `HallOfFamePoints.razor.js`. Commit 5's Playwright run shows it.
+Nothing. bUnit (commit 5) and Playwright confirmed the three points left open: `stopPropagation` keeps the headers from toggling, the logger and `VerifyInvoke` work as written, and `normalize` imports in the running app.
 
 ### Mockups
 

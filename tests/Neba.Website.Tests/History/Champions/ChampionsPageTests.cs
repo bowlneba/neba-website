@@ -4,6 +4,7 @@ using ErrorOr;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts.Bowlers;
@@ -39,6 +40,7 @@ public sealed class ChampionsPageTests : IDisposable
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
 
         _ctx.Services.AddSingleton(_mockBowlersApi.Object);
+        _ctx.Services.AddSingleton<ILogger<ChampionsPage>>(NullLogger<ChampionsPage>.Instance);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
     }
 
@@ -172,8 +174,8 @@ public sealed class ChampionsPageTests : IDisposable
         cut.Markup.ShouldContain("hero-stat__num");
     }
 
-    [Fact(DisplayName = "Should mark the loaded views as a live region so screen readers announce view changes")]
-    public void Render_ShouldMarkLoadedContentAriaLivePolite_WhenLoaded()
+    [Fact(DisplayName = "Should announce search results through a live status line")]
+    public void Render_ShouldMarkSearchStatusAriaLivePolite_WhenLoaded()
     {
         // Arrange
         var summary = BowlerTitleSummaryViewModelFactory.Create(titleCount: 3, hallOfFame: true);
@@ -188,7 +190,7 @@ public sealed class ChampionsPageTests : IDisposable
         var cut = _ctx.Render<ChampionsPage>();
 
         // Assert
-        cut.Find("[aria-live='polite']").ShouldNotBeNull();
+        cut.Find("[data-champ-status][aria-live='polite']").ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "Should enable toolbar buttons when data loads successfully")]
@@ -364,6 +366,37 @@ public sealed class ChampionsPageTests : IDisposable
 
         // Assert
         cut.Markup.ShouldNotContain("neba-alert");
+    }
+
+    [Fact(DisplayName = "Should keep the search box disabled while loading")]
+    public void Render_ShouldDisableSearchBox_WhenLoading()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<ErrorOr<(IReadOnlyCollection<BowlerTitleSummaryViewModel>, IReadOnlyCollection<TitlesByYearViewModel>)>>();
+        RegisterService(new FakeChampionsService(pending.Task));
+
+        // Act
+        var cut = _ctx.Render<ChampionsPage>();
+
+        // Assert
+        cut.Find("input[aria-label='Search champions by name']").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Should attach the search script and enable the box once data has loaded")]
+    public void Render_ShouldEnableSearchBox_WhenLoaded()
+    {
+        // Arrange
+        var module = _ctx.JSInterop.SetupModule("./History/Champions/Champions.razor.js");
+        IReadOnlyCollection<BowlerTitleSummaryViewModel> summaries = [BowlerTitleSummaryViewModelFactory.Create()];
+        IReadOnlyCollection<TitlesByYearViewModel> years = [];
+        RegisterService(new FakeChampionsService(Task.FromResult<ErrorOr<(IReadOnlyCollection<BowlerTitleSummaryViewModel>, IReadOnlyCollection<TitlesByYearViewModel>)>>((summaries, years))));
+
+        // Act
+        var cut = _ctx.Render<ChampionsPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find("[data-champ-search]").HasAttribute("disabled").ShouldBeFalse());
+        module.VerifyInvoke("initialize");
     }
 
     private void RegisterService(FakeChampionsService service)

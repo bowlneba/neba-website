@@ -146,3 +146,61 @@
     .hero-stats        { gap: 1.5rem; }
     .hero-stat__num    { font-size: 1.5rem; }
 }
+
+/* Name search */
+.champ-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 18rem;
+    padding: 0 0.9rem;
+    background: #fff;
+    border: 1px solid var(--neba-gray-300);
+    border-radius: var(--radius-md);
+}
+
+.champ-search .msym {
+    color: var(--neba-gray-500);
+    font-size: 1.2rem;
+}
+
+.champ-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem; /* under 16px, iOS zooms the page on focus */
+    color: var(--t-ink);
+}
+
+.champ-search:focus-within {
+    outline: 3px solid var(--neba-blue-700);
+    outline-offset: 2px;
+}
+
+.champ-status {
+    margin: -0.75rem 0 1rem;
+    font-size: 0.85rem;
+    color: var(--neba-gray-600);
+}
+
+.champ-status:empty {
+    margin: 0;
+}
+
+.champ-status--empty {
+    margin: 0;
+    padding: 2.5rem 0;
+    text-align: center;
+    font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+    .champ-search {
+        order: 3;
+        width: 100%;
+    }
+}
