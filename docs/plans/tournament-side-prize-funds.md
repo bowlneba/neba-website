@@ -55,7 +55,7 @@ Run the full suite once, after commit 15.
 **Progress:** resume at the first unticked box.
 
 - [x] 1. Add the side prize fund plan
-- [ ] 2. Clear the sponsor page cache when sponsorships change
+- [x] 2. Clear the sponsor page cache when sponsorships change
 - [ ] 3. Add the Manage Side Prize Funds permission
 - [ ] 4. Add the side prize fund domain
 - [ ] 5. Add the side prize fund tables
@@ -1470,7 +1470,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **1. Add the side prize fund plan**
   Files: this plan, `docs/plans/mockups/tournament-side-prize-funds/`.
   Why: the design the later commits are built from.
-- [ ] **2. Clear the sponsor page cache when sponsorships change**
+- [x] **2. Clear the sponsor page cache when sponsorships change**
   Files: the five tournament handlers under "Sponsor page cache fix" and their tests (written first, seen to fail).
   Why: the sponsor page can show an old list for 30 days.
 - [ ] **3. Add the Manage Side Prize Funds permission**

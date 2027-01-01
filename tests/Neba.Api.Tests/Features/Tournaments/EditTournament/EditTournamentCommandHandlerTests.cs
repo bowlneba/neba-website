@@ -1208,4 +1208,25 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         result.IsError.ShouldBeFalse();
         (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("stale");
     }
+
+    [Fact(DisplayName = "HandleAsync clears the sponsor page cache when the command is valid")]
+    public async Task HandleAsync_ShouldInvalidateSponsorCacheTag_WhenCommandIsValid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = await SeedTournamentAsync(season, ct);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string key = "sponsor-page-cache-test";
+        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsors"], token: ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(
+            ValidCommand(tournament.Id, name: "Renamed Tournament", startDate: season.StartDate, endDate: season.StartDate), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
 }

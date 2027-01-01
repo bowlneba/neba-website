@@ -35,6 +35,7 @@ internal sealed class RemoveTournamentSponsorCommandHandler(AppDbContext appDbCo
 
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: cancellationToken);
+        await cache.RemoveByTagAsync("neba:sponsors", token: cancellationToken);
 
         return Result.Deleted;
     }

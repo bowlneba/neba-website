@@ -716,4 +716,23 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         file.Container.ShouldBe(artifact.File.Container);
         file.Path.ShouldBe(artifact.File.Path);
     }
+
+    [Fact(DisplayName = "HandleAsync clears the sponsor page cache when the command is valid")]
+    public async Task HandleAsync_ShouldInvalidateSponsorCacheTag_WhenCommandIsValid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string key = "sponsor-page-cache-test";
+        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsors"], token: ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
 }

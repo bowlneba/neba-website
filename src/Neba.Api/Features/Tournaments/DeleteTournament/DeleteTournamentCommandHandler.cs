@@ -80,6 +80,7 @@ internal sealed class DeleteTournamentCommandHandler(
 
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
         await cache.RemoveByTagAsync($"neba:tournaments:{seasonId}", token: cancellationToken);
+        await cache.RemoveByTagAsync("neba:sponsors", token: cancellationToken);
 
         // Deleting a finalized tournament removes its results, which other Invitationals' eligible lists counted.
         await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.EligibleBowlersTag, token: cancellationToken);
