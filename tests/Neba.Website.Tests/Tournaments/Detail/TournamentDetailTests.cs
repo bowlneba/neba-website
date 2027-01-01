@@ -19,6 +19,7 @@ using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Clock;
@@ -432,7 +433,7 @@ titleEligible: true, winners: ["Alex Example", "Jamie Sample"]));
         // Arrange
         string[] winners = ["Alex Example", "Jamie Sample"];
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today).AddDays(-30), status: TournamentStatus.Completed, titleEligible: true, winners: winners[..winnerCount]));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(-30), status: TournamentStatus.Completed, titleEligible: true, winners: winners[..winnerCount]));
 
         // Act
         var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
@@ -475,7 +476,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldRenderInfoCard_ForUpcomingTournament()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,
@@ -497,7 +498,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldNotRenderInfoCard_ForPastTournament()
     {
         // Arrange
-        var pastDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
+        var pastDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: pastDate,
             endDate: pastDate));
@@ -513,7 +514,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldNotRenderRegisterButton_WhenNoRegistrationUrl()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,
@@ -532,7 +533,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldRenderBreakdownInRail_ForUpcomingTournament()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,
@@ -563,7 +564,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldRenderBreakdownCard_ForPastTournament()
     {
         // Arrange
-        var pastDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
+        var pastDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: pastDate,
             endDate: pastDate,
@@ -591,7 +592,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldRenderNoBreakdown_WhenNoAddedMoney()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(startDate: futureDate, endDate: futureDate));
 
         // Act
@@ -606,7 +607,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldRenderTotalOnly_WhenNoLinesAttributed()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,
@@ -624,7 +625,7 @@ status: TournamentStatus.Truncated, titleEligible: false, winners: ["Alex Exampl
     public void Render_ShouldNotRenderOldSubLines_InHero()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,
@@ -1012,7 +1013,7 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
     public void Render_ShouldShowNoResultsMessage_WhenPastTournamentHasNoResults()
     {
         // Arrange
-        var pastDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
+        var pastDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: pastDate,
             endDate: pastDate,
@@ -1029,7 +1030,7 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
     public void Render_ShouldNotShowNoResultsMessage_WhenUpcomingTournamentHasNoResults()
     {
         // Arrange
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         SetupSuccessResponse(TournamentDetailResponseFactory.Create(
             startDate: futureDate,
             endDate: futureDate,

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.ListLaneAssignments;
 
@@ -64,7 +65,7 @@ internal sealed class ListLaneAssignmentsQueryHandler(AppDbContext appDbContext)
                     .Select(squad => new SquadLaneAssignmentsDto
                     {
                         SquadId = squad.Id,
-                        StartsAt = TimeZoneInfo.ConvertTime(squad.BowlingDateTimeUtc, EasternTimeZone.Instance),
+                        StartsAt = NebaTime.ToEastern(squad.BowlingDateTimeUtc),
                         Bowlers =
                         [
                             // Sorted here, not in SQL, so the order does not depend on the database collation.

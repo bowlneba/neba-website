@@ -1,3 +1,5 @@
+using Neba.ServiceDefaults.Time;
+
 namespace Neba.Api.Email;
 
 internal static class EmailLayout
@@ -17,7 +19,7 @@ internal static class EmailLayout
     /// </param>
     internal static string Wrap(string innerHtml, string websiteBaseUrl = ProductionBaseUrl)
     {
-        var year = DateTime.UtcNow.Year;
+        var year = NebaTime.Today(TimeProvider.System).Year;
         return $"""
             <!DOCTYPE html>
             <html lang="en">

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Fines.GiveFine;
 
@@ -45,7 +46,7 @@ internal sealed partial class GiveFineCommandHandler(
 
         var given = BowlerFine.Give(
             command.BowlerId, bowler.IsDeceased, template, command.Amount, command.Note, tournament, command.SquadId,
-            EasternTimeZone.DateOf(timeProvider.GetUtcNow()));
+            NebaTime.DateOf(timeProvider.GetUtcNow()));
         if (given.IsError)
         {
             return given.Errors;

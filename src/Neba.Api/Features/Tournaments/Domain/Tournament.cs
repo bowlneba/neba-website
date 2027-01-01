@@ -8,6 +8,7 @@ using Neba.Api.Features.Seasons.Domain;
 
 using Neba.Api.Features.Sponsors.Domain;
 using Neba.Api.Features.Storage.Domain;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.Domain;
 
@@ -442,7 +443,7 @@ public sealed partial class Tournament
     private ErrorOr<Success> ValidateSquadDateInRange(DateTimeOffset bowlingDateTime)
     {
         // A squad's date is the date at the center, in Eastern time: an 8 PM squad is already tomorrow in UTC.
-        var bowlingDate = EasternTimeZone.DateOf(bowlingDateTime);
+        var bowlingDate = NebaTime.DateOf(bowlingDateTime);
 
         return bowlingDate < StartDate || bowlingDate > EndDate
             ? TournamentErrors.SquadDateOutOfRange(bowlingDateTime, StartDate, EndDate)

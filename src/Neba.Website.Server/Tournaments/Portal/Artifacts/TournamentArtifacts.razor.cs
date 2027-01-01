@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
@@ -86,7 +87,7 @@ public sealed partial class TournamentArtifacts : ComponentBase, IDisposable
         => _squads.FirstOrDefault(squad => squad.Id == artifact.SquadId);
 
     private static string Detail(TournamentArtifactResponse artifact)
-        => $"{artifact.Category}. {ArtifactText.TypeAndSize(artifact)}. Added {EasternTime.From(artifact.AddedAtUtc):MMM d, yyyy}"
+        => $"{artifact.Category}. {ArtifactText.TypeAndSize(artifact)}. Added {NebaTime.ToEastern(artifact.AddedAtUtc):MMM d, yyyy}"
             + (artifact.AddedBy is null ? "." : $" by {artifact.AddedBy}.");
 
     private static string DeleteMessage(TournamentArtifactResponse artifact)

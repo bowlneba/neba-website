@@ -1,5 +1,7 @@
 using Humanizer;
 
+using Neba.ServiceDefaults.Time;
+
 namespace Neba.Website.Server.Tournaments.Schedule;
 
 /// <summary>
@@ -245,24 +247,26 @@ public sealed record SeasonTournamentViewModel
     /// <summary>
     /// True when the event end date is before today.
     /// </summary>
-    public bool IsPast => EndDate < DateOnly.FromDateTime(DateTime.Today);
+    public bool IsPast => EndDate < NebaTime.Today(TimeProvider.System);
 
     /// <summary>
     /// True when this entry belongs to the merged 2020-21 COVID season.
     /// </summary>
     public bool IsMergedSeason => Season == "2020-21";
 
+    private int DaysFromToday => StartDate.DayNumber - NebaTime.Today(TimeProvider.System).DayNumber;
+
     /// <summary>
     /// Whole days remaining until start (0 if today or past).
     /// </summary>
     public int DaysUntilStart =>
-        Math.Max(0, (StartDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days);
+        Math.Max(0, DaysFromToday);
 
     /// <summary>
     /// True when start is within 21 days and has not passed.
     /// </summary>
     public bool IsUrgent =>
-        (StartDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days is >= 0 and <= 21;
+        DaysFromToday is >= 0 and <= 21;
 
     /// <summary>
     /// Short countdown text for the urgency tag: "Today", "Tomorrow", or "In 5 days".

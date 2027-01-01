@@ -5,6 +5,7 @@ using ErrorOr;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.SquadCuts;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments;
 
@@ -58,7 +59,7 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
         IReadOnlyDictionary<Ulid, QualifyingBowler> bowlers, IReadOnlyCollection<TournamentSideCut> sideCuts)
     {
         // Ages count on the day the squad bowls.
-        var date = EasternTimeZone.DateOf(bowlingUtc);
+        var date = NebaTime.DateOf(bowlingUtc);
         var columns = squad.GamesPerSquad ?? 0;
         var marks = SquadScoreMarks.For(squad);
 
@@ -93,7 +94,7 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
         return new SquadStandingsDto
         {
             SquadId = squad.SquadId,
-            StartsAt = TimeZoneInfo.ConvertTime(bowlingUtc, EasternTimeZone.Instance),
+            StartsAt = NebaTime.ToEastern(bowlingUtc),
             GamesPerSquad = squad.GamesPerSquad,
             Entries = squad.Entries,
             Spots = squad.Spots,

@@ -4,6 +4,7 @@ using ErrorOr;
 
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.PrintSquadScores;
 
@@ -54,7 +55,7 @@ internal sealed class PrintSquadScoresQueryHandler(
             TournamentName = header.TournamentName,
             BowlingCenterName = header.BowlingCenterName,
             Logo = header.Logo,
-            PrintedAt = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance),
+            PrintedAt = NebaTime.ToEastern(timeProvider.GetUtcNow()),
             Standings = standings.Value,
             SquadStarts = reading.Value.Squads.ToDictionary(s => s.SquadId, s => s.StartsAt)
         };

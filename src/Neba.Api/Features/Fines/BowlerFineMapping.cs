@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.Fines;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Fines;
 
@@ -33,5 +34,5 @@ internal static class BowlerFineMapping
     }
 
     private static DateTimeOffset? InEasternTime(DateTimeOffset? value)
-        => value is { } instant ? TimeZoneInfo.ConvertTime(instant, EasternTimeZone.Instance) : null;
+        => value is { } instant ? NebaTime.ToEastern(instant) : null;
 }

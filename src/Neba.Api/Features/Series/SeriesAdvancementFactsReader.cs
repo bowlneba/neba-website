@@ -6,6 +6,7 @@ using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.ServiceDefaults.Time;
 
 using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
@@ -170,7 +171,7 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IP
             id => (IReadOnlyList<StageSquadFact>)[.. squadsByTournament[id].Select(squad =>
             {
                 // Squad times are stored in UTC; the Series designation compares Eastern wall-clock time.
-                var (date, time) = EasternTime.ToLocal(squad.BowlingDateTimeUtc);
+                var (date, time) = NebaTime.DateAndTimeOf(squad.BowlingDateTimeUtc);
 
                 return new StageSquadFact(
                     squad.SquadId,

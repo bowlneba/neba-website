@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.Seasons.Domain;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Seasons.CreateNextSeason;
 
@@ -14,7 +15,7 @@ internal sealed class CreateNextSeasonJobHandler(
 {
     public async Task ExecuteAsync(CreateNextSeasonJob _, CancellationToken cancellationToken)
     {
-        var nextYear = timeProvider.GetUtcNow().Year + 1;
+        var nextYear = NebaTime.Today(timeProvider).Year + 1;
         var endDate = new DateOnly(nextYear, 12, 31);
 
         var alreadyExists = await appDbContext.Seasons

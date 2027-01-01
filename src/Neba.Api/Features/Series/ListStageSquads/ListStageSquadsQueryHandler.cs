@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Series.ListStageSquads;
 
@@ -40,7 +41,7 @@ internal sealed class ListStageSquadsQueryHandler(AppDbContext appDbContext)
         return squads
             .Select(squad =>
             {
-                var (date, time) = EasternTime.ToLocal(squad.BowlingDateTimeUtc);
+                var (date, time) = NebaTime.DateAndTimeOf(squad.BowlingDateTimeUtc);
 
                 return new StageSquadSummaryDto(squad.SquadId, date, time, squad.HasScores, squad.SquadId == selectedSquadId);
             })

@@ -1,3 +1,5 @@
+using Neba.ServiceDefaults.Time;
+
 namespace Neba.Api.Features.TaxReporting.Domain;
 
 /// <summary>The filing dates for a tax year, in Eastern time.</summary>
@@ -23,10 +25,10 @@ internal static class TaxFilingCalendar
     }
 
     public static bool IsAutomaticMailDue(int taxYear, DateTimeOffset now)
-        => EasternTimeZone.DateOf(now) >= AutomaticMailOn(taxYear);
+        => NebaTime.DateOf(now) >= AutomaticMailOn(taxYear);
 
     public static bool CanPrepare(int taxYear, DateTimeOffset now, bool filesRealReturns)
-        => !filesRealReturns || EasternTimeZone.DateOf(now) >= PrepareOpensOn(taxYear);
+        => !filesRealReturns || NebaTime.DateOf(now) >= PrepareOpensOn(taxYear);
 
     private static DateOnly PastWeekend(DateOnly date)
         => date.DayOfWeek switch

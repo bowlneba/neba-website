@@ -1,3 +1,4 @@
+@using Neba.ServiceDefaults.Time
 @inherits LayoutComponentBase
 
 <!-- Skip to main content for accessibility -->
@@ -43,7 +44,7 @@
         <div class="footer-content">
             <div class="footer-row">
                 <div class="footer-copyright">
-                    <p>&copy; @DateTime.Now.Year New England Bowlers' Association. All rights reserved.</p>
+                    <p>&copy; @NebaTime.Today(TimeProvider.System).Year New England Bowlers' Association. All rights reserved.</p>
                     <p class="footer-powered-by">
                         Powered by <a href="https://dotnet.microsoft.com/en-us/" target="_blank"
                                       rel="noopener noreferrer">@DotNetFrameworkDescription</a>

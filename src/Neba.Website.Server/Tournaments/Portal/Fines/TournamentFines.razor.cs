@@ -12,6 +12,7 @@ using Neba.Api.Contracts.Fines.RecordFinePayment;
 using Neba.Api.Contracts.Fines.WaiveFine;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Fines;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
@@ -161,7 +162,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
             return;
         }
 
-        var today = DateOnly.FromDateTime(EasternTime.From(TimeProvider.GetUtcNow()).DateTime);
+        var today = NebaTime.Today(TimeProvider);
 
         _tournamentId = tournament.Value.Id;
         _rules = TournamentFineRules.For(tournament.Value.Status, tournament.Value.StartDate, today);

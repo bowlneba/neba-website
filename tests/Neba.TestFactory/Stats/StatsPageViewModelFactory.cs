@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Stats;
 
 namespace Neba.TestFactory.Stats;
@@ -41,7 +42,7 @@ public static class StatsPageViewModelFactory
             MinimumNumberOfGames = 45,
             MinimumNumberOfTournaments = 5,
             MinimumNumberOfEntries = 8,
-            AvailableSeasons = availableSeasons ?? new Dictionary<int, string> { [DateTime.Now.Year] = ValidSelectedSeason },
+            AvailableSeasons = availableSeasons ?? new Dictionary<int, string> { [NebaTime.Today(TimeProvider.System).Year] = ValidSelectedSeason },
             BowlerSearchList = bowlerSearchList ?? new Dictionary<string, string> { [Ulid.NewUlid().ToString()] = BowlerOfTheYearStandingRowViewModelFactory.ValidBowlerName },
             BowlerOfTheYear = bowlerOfTheYear ?? [BowlerOfTheYearStandingRowViewModelFactory.Create()],
             SeniorOfTheYear = seniorOfTheYear ?? [BowlerOfTheYearStandingRowViewModelFactory.Create()],

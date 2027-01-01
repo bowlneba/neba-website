@@ -1,4 +1,5 @@
 @namespace Neba.Website.Server.Tournaments.Schedule
+@using Neba.ServiceDefaults.Time
 @using Neba.Api.Contracts.Security
 @using System.Globalization
 @using Humanizer
@@ -133,7 +134,7 @@
 
     private static string GetRelativeDate(DateOnly startDate)
     {
-        var days = (startDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days;
+        var days = startDate.DayNumber - NebaTime.Today(TimeProvider.System).DayNumber;
         return days switch
         {
             0 => "today",

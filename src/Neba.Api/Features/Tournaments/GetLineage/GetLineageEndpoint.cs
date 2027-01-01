@@ -8,6 +8,7 @@ using FastEndpoints.AspVersioning;
 using Neba.Api.Contracts.Tournaments.Lineage;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 
@@ -99,7 +100,7 @@ internal sealed class GetLineageEndpoint(IQueryHandler<GetLineageQuery, ErrorOr<
                 .. games.Squads.Select(q => new LineageSquadResponse
                 {
                     SquadId = q.SquadId.ToString(),
-                    StartsAt = TimeZoneInfo.ConvertTime(q.StartsAtUtc, EasternTimeZone.Instance),
+                    StartsAt = NebaTime.ToEastern(q.StartsAtUtc),
                     Entries = q.Entries,
                     GamesPerSquad = q.GamesPerSquad,
                     GamesNotFinished = q.GamesNotFinished,

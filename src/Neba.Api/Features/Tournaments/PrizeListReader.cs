@@ -8,6 +8,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Features.Tournaments.Domain.SquadCuts;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments;
 
@@ -332,7 +333,7 @@ internal sealed class PrizeListReader(
             var bowler = field.Bowlers[performance.Id];
             // Ages count on the day the squad bowls.
             var placement = SideCutPlacement.Place(
-                sideCuts, bowler.Gender, bowler.DateOfBirth, EasternTimeZone.DateOf(starts[performance.SquadId]));
+                sideCuts, bowler.Gender, bowler.DateOfBirth, NebaTime.DateOf(starts[performance.SquadId]));
 
             if (placement.SideCutId is { } sideCutId)
             {

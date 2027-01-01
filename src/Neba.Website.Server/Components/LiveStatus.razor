@@ -1,3 +1,4 @@
+@using Neba.ServiceDefaults.Time
 @using System.Globalization
 @using Neba.Website.Server.LiveUpdates
 @using Neba.Website.Server.Time
@@ -9,7 +10,7 @@
         @if (State is LiveState.Reconnecting or LiveState.Off && LastUpdatedAt is { } time)
         {
             @* Outside the status: it changes on every check, and a screen reader would read it out each time. *@
-            @(" ")<span>Last updated @EasternTime.From(time).ToString("h:mm tt", CultureInfo.GetCultureInfo("en-US")).</span>
+            @(" ")<span>Last updated @NebaTime.ToEastern(time).ToString("h:mm tt", CultureInfo.GetCultureInfo("en-US")).</span>
         }
     </span>
 </p>

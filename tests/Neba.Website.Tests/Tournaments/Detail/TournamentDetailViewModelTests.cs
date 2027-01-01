@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 
@@ -16,7 +17,7 @@ public sealed class TournamentDetailViewModelTests
     public void IsUpcoming_ShouldReflectEndDateAndStatus(int startOffsetDays, int endOffsetDays, string status, bool expected)
     {
         // Arrange
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = NebaTime.Today(TimeProvider.System);
         var model = TournamentDetailViewModelFactory.Create(
             startDate: today.AddDays(startOffsetDays),
             endDate: today.AddDays(endOffsetDays),

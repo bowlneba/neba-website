@@ -1,3 +1,4 @@
+@using Neba.ServiceDefaults.Time
 @using System.Globalization
 @using Neba.Api.Contracts.Tournaments.PrizeList
 @using Neba.Website.Server.Time
@@ -38,5 +39,5 @@
         => [("Public list", PublicCopy), ("USBC copy (staff only)", UsbcCopy)];
 
     private static string Made(SavedPrizeListCopyResponse copy)
-        => EasternTime.From(copy.MadeAtUtc).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture);
+        => NebaTime.ToEastern(copy.MadeAtUtc).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture);
 }

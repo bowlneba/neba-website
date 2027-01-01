@@ -3,6 +3,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
@@ -41,7 +42,7 @@ public sealed class TournamentTabBarTests : IDisposable
     public void Render_ShouldHideSeasonSelector_WhenUpcomingTabActive()
     {
         // Arrange
-        var season = MakeSeason(DateTime.Today.Year);
+        var season = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
 
         // Act
         var cut = _ctx.Render<TournamentTabBar>(parameters => parameters

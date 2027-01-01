@@ -3,6 +3,7 @@ using System.Globalization;
 using Humanizer;
 
 using Neba.Api.Contracts.Tournaments.Lineage;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Tournaments.Portal.Lineage;
@@ -41,7 +42,7 @@ internal static class LineageView
     public static string SquadStart(DateTimeOffset starts) => starts.ToString("ddd h:mm tt", Culture);
 
     public static string Made(DateTimeOffset madeAtUtc)
-        => EasternTime.From(madeAtUtc).ToString("MMM d, yyyy 'at' h:mm tt", Culture);
+        => NebaTime.ToEastern(madeAtUtc).ToString("MMM d, yyyy 'at' h:mm tt", Culture);
 
     // "1 squad without all scores, finals not decided."
     public static string Why(LineageResponse lineage)

@@ -1,27 +1,33 @@
 using Microsoft.JSInterop;
 
+using NodaTime;
+using NodaTime.TimeZones;
+
 namespace Neba.Website.Server.Time;
 
 internal sealed class ClientTimeZoneService(IJSRuntime jsRuntime, ILogger<ClientTimeZoneService> logger)
     : IClientTimeZoneService, IAsyncDisposable
 {
+    // A time the clocks repeat is the second (standard time) one; a time they skip throws.
+    private static readonly ZoneLocalMappingResolver ClockResolver =
+        Resolvers.CreateMappingResolver(Resolvers.ReturnLater, Resolvers.ThrowWhenSkipped);
+
     private IJSObjectReference? _module;
-    private TimeZoneInfo? _timeZone;
+    private DateTimeZone? _timeZone;
 
     public async Task<DateTimeOffset> ToLocalAsync(DateTimeOffset utc)
     {
         var timeZone = await GetTimeZoneAsync();
-        return TimeZoneInfo.ConvertTime(utc, timeZone);
+        return Instant.FromDateTimeOffset(utc).InZone(timeZone).ToDateTimeOffset();
     }
 
     public async Task<DateTimeOffset> ToUtcAsync(DateTime local)
     {
         var timeZone = await GetTimeZoneAsync();
-        var utc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), timeZone);
-        return new DateTimeOffset(utc);
+        return LocalDateTime.FromDateTime(local).InZone(timeZone, ClockResolver).ToInstant().ToDateTimeOffset();
     }
 
-    private async Task<TimeZoneInfo> GetTimeZoneAsync()
+    private async Task<DateTimeZone> GetTimeZoneAsync()
     {
         if (_timeZone is not null)
         {
@@ -32,12 +38,13 @@ internal sealed class ClientTimeZoneService(IJSRuntime jsRuntime, ILogger<Client
         {
             _module ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/browser-time.js");
             var timeZoneId = await _module.InvokeAsync<string>("getTimeZoneId");
-            _timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            _timeZone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId)
+                ?? throw new TimeZoneNotFoundException($"Unknown browser time zone '{timeZoneId}'.");
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TimeZoneNotFoundException or InvalidTimeZoneException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TimeZoneNotFoundException)
         {
             logger.LogClientTimeZoneResolutionFailed(ex);
-            _timeZone = TimeZoneInfo.Utc;
+            _timeZone = DateTimeZone.Utc;
         }
 
         return _timeZone;

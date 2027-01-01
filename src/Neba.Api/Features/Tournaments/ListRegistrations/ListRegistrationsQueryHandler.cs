@@ -9,6 +9,7 @@ using Neba.Api.Database.Configurations;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.ListRegistrations;
 
@@ -81,7 +82,7 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
             .ToListAsync(cancellationToken);
 
         // Ages count on the day the squad bowls.
-        var squadDate = EasternTimeZone.DateOf(squad.BowlingDateTimeUtc);
+        var squadDate = NebaTime.DateOf(squad.BowlingDateTimeUtc);
 
         var laneRanges = await ListLaneRangesAsync(tournament.BowlingCenterId, cancellationToken);
 

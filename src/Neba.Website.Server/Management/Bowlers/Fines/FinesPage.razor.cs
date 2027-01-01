@@ -10,6 +10,7 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.RecordFinePayment;
 using Neba.Api.Contracts.Security;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Fines;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
@@ -58,7 +59,7 @@ public sealed partial class FinesPage : ComponentBase, IDisposable
     [SupplyParameterFromQuery(Name = "page")]
     public string? Page { get; set; }
 
-    private DateOnly Today => DateOnly.FromDateTime(EasternTime.From(TimeProvider.GetUtcNow()).DateTime);
+    private DateOnly Today => NebaTime.Today(TimeProvider);
 
     /// <inheritdoc />
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]

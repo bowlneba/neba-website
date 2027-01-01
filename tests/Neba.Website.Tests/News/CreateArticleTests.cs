@@ -17,6 +17,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Uploads;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.News;
 using Neba.TestFactory.Tournaments;
@@ -181,8 +182,8 @@ public sealed class CreateArticleTests : IDisposable
         var currentSeason = SeasonViewModelFactory.Create(
             id: "season-current",
             description: "Current Season",
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(-1),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(1));
         var tournament = SeasonTournamentViewModelFactory.Create(id: "tournament-42", name: "Granite State Open");
 
         _mockTournamentApiService

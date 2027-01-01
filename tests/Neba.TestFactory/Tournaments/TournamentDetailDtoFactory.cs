@@ -2,6 +2,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.GetTournament;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Bowlers;
 
 namespace Neba.TestFactory.Tournaments;
@@ -50,8 +51,8 @@ public static class TournamentDetailDtoFactory
                 Id = id ?? TournamentId.New(),
                 Name = name ?? "Test Tournament",
                 Season = season ?? ValidSeason,
-                StartDate = startDate ?? DateOnly.FromDateTime(DateTime.Today),
-                EndDate = endDate ?? DateOnly.FromDateTime(DateTime.Today),
+                StartDate = startDate ?? NebaTime.Today(TimeProvider.System),
+                EndDate = endDate ?? NebaTime.Today(TimeProvider.System),
                 StatsEligible = statsEligible ?? true,
                 Status = status?.Name ?? TournamentStatus.Scheduled.Name,
                 TitleEligible = titleEligible ?? false,
