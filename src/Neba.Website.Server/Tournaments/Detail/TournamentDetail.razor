@@ -296,7 +296,16 @@ else
 
                 <div class="td-body__main">
 
-                    <LanesAndScores TournamentId="@_model.Id" TournamentType="@_model.TournamentType" IsScheduled="@_model.IsScheduled" SquadId="@Squad" HasResults="@_model.HasResults">
+                    @if (!_model.IsCancelled)
+                    {
+                        @foreach (var fund in _model.SidePrizeFunds.Where(f => !f.HasWinners))
+                        {
+                            <SidePrizeFundNotice Fund="fund" />
+                        }
+                    }
+
+                    <LanesAndScores TournamentId="@_model.Id" TournamentType="@_model.TournamentType" IsScheduled="@_model.IsScheduled" SquadId="@Squad" HasResults="@_model.HasResults"
+                                    Funds="@([.. _model.SidePrizeFunds.Where(f => f.HasWinners)])">
                         <Results>
                             @{
                                 var mainCut = _model.MainCutResults.ToList();

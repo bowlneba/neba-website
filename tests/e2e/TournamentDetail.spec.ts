@@ -3,6 +3,8 @@ import {
   MOCK_TOURNAMENT_INVITATIONAL_ERRORS_ID,
   MOCK_TOURNAMENT_INVITATIONAL_PAST_ID,
   MOCK_TOURNAMENT_INVITATIONAL_UPCOMING_ID,
+  MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID,
+  MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID,
   MOCK_TOURNAMENT_TEAM_ID,
   perProjectTournamentId,
 } from './mock-api/mock-api-server';
@@ -469,5 +471,29 @@ test.describe('Tournament Detail page — eligible bowlers', () => {
     } finally {
       await page.request.post(`http://localhost:5151/__mock/reset?path=${failPath}`);
     }
+  });
+});
+
+test.describe('Tournament Detail side prize funds', () => {
+  test('shows the fund, its places and its sources before the winners are in', async ({ page }) => {
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID}`);
+
+    const purse = page.getByRole('region', { name: 'Youth Prize Fund' });
+    await expect(purse).toContainText('$1,300');
+    await expect(purse).toContainText('For bowlers under 18 on October 16.');
+    await expect(purse.getByRole('listitem')).toHaveCount(5);
+    await expect(purse.getByRole('link', { name: 'Sample Pro Shop $1,000' })).toHaveAttribute('href', '/sponsors/sample-pro-shop');
+  });
+
+  test('switches between results, the fund winners and squad scores', async ({ page }) => {
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID}`);
+    const views = page.getByRole('group', { name: 'Show' });
+    await expect(views.getByRole('button')).toHaveText(['Results', 'Youth Prize Fund', 'Squad scores']);
+
+    await views.getByRole('button', { name: 'Youth Prize Fund' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Youth Prize Fund, $1,300' })).toBeVisible();
+    await expect(page.getByRole('row', { name: /2nd/ }).filter({ hasText: 'Jordan Example' })).toContainText('$550');
+    await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeHidden();
   });
 });

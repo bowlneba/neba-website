@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.FeatureManagement;
 
@@ -9,11 +11,14 @@ namespace Neba.Website.Server.Tournaments.Detail.Scores;
 /// <summary>A tournament page's lane assignments or results, its squad scores, and the switch between them.</summary>
 public sealed partial class LanesAndScores : ComponentBase, IDisposable
 {
+    private const string FirstView = "first";
+    private const string ScoresView = "scores";
+
     private readonly CancellationTokenSource _disposed = new();
     private SquadScoresViewModel? _scores;
     private bool _failed;
     private bool _loading;
-    private bool? _showScores;
+    private string? _view;
     private bool _scoresOpened;
 
     [Inject] private ApiExecutor ApiExecutor { get; set; } = default!;
@@ -39,12 +44,19 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     /// <summary>The results section, shown first once the tournament has finished.</summary>
     [Parameter] public RenderFragment? Results { get; set; }
 
+    /// <summary>The side prize funds whose winners are in, each with its own view.</summary>
+    [Parameter] public IReadOnlyList<SidePrizeFundViewModel> Funds { get; set; } = [];
+
     private bool HasScores => _scores is { HasScores: true };
 
-    private bool HasSwitch => HasScores && (IsScheduled || HasResults);
+    private bool HasSwitch => (IsScheduled || HasResults) && (HasScores || Funds.Count > 0);
 
-    // Lane assignments or results first, unless the address names a squad.
-    private bool ShowingScores => _showScores ?? SquadId is not null;
+    // Lane assignments or results first, unless the address names a squad and there are scores to show for it.
+    private string View => _view ?? (SquadId is not null && (_loading || HasScores) ? ScoresView : FirstView);
+
+    private bool ShowingScores => View == ScoresView;
+
+    private bool ShowingFirst => View == FirstView;
 
     // The list is long and the page opens without it, so it is built only once someone looks. It then stays, to keep
     // "Show all" as they left it.
@@ -84,17 +96,23 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
         _disposed.Dispose();
     }
 
-    private void ShowFirst()
+    private static string FundView(int index) => "fund-" + index.ToString(CultureInfo.InvariantCulture);
+
+    private string Pressed(string view) => View == view ? "true" : "false";
+
+    private void Show(string view)
     {
         _scoresOpened |= ShowingScores;
-        _showScores = false;
+        _view = view;
     }
 
-    private void ShowScores() => _showScores = true;
+    private void ShowFirst() => Show(FirstView);
+
+    private void ShowScores() => Show(ScoresView);
 
     private void SelectSquad(string squadId)
     {
-        _showScores = true;
+        Show(ScoresView);
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("squad", squadId), replace: true);
     }
 }

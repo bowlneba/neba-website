@@ -2579,6 +2579,8 @@ const mockScoreSquads = [
 const squadScores = new Map<string, object[]>([
   [MOCK_TOURNAMENT_SCORES_ID, mockScoreSquads],
   [MOCK_TOURNAMENT_SCORES_FINISHED_ID, mockScoreSquads],
+  // The literal id of MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID, declared further down.
+  ['01JX0000000000000000000971', mockScoreSquads],
 ]);
 
 laneSquads.set(MOCK_TOURNAMENT_SCORES_ID, freshLanes());
@@ -2826,7 +2828,51 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
   }];
 })));
 
+// TournamentDetail.spec.ts: a youth prize fund before the event, and after it with winners, results and squad scores.
+export const MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID = '01JX0000000000000000000970';
+export const MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID = '01JX0000000000000000000971';
+
+const mockSideFund = (winners: [number, string, number][]) => ({
+  name: 'Youth Prize Fund',
+  minimumAge: null,
+  maximumAge: 17,
+  gender: null,
+  total: 1300,
+  sources: [
+    { name: 'Sample Pro Shop', sponsorSlug: 'sample-pro-shop', logoUrl: null, amount: 1000 },
+    { name: 'NEBA', sponsorSlug: null, logoUrl: null, amount: 300 },
+  ],
+  places: [550, 350, 200, 120, 80].map((amount, index) => ({ place: index + 1, amount })),
+  winners: winners.map(([place, name, amount], index) => ({ bowlerId: `01JX000000000000000000017${index}`, place, name, amount })),
+});
+
+const sideFundTournaments: [string, object][] = [
+  [MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID, {
+    ...MOCK_TOURNAMENT_DETAIL,
+    id: MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID,
+    name: 'NEBA Youth Fund Open',
+    startDate: '2027-10-16',
+    endDate: '2027-10-17',
+    status: 'Scheduled',
+    winners: [],
+    results: [],
+    sidePrizeFunds: [mockSideFund([])],
+  }],
+  [MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID, {
+    ...MOCK_TOURNAMENT_DETAIL,
+    id: MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID,
+    name: 'NEBA Youth Fund Classic',
+    // The tournament type must have squad scores turned on.
+    tournamentType: 'Singles',
+    status: 'Completed',
+    results: [['Pat Winner', 1, 2500, 100], ['Drew Second', 2, 1400, 85], ['Lee Third', 3, 900, 70]]
+      .map(([bowlerName, place, prizeMoney, points]) => ({ bowlerName, place, prizeMoney, points })),
+    sidePrizeFunds: [mockSideFund([[1, 'Alex Sample', 550], [2, 'Jordan Example', 275], [2, 'Casey Placeholder', 275], [4, 'Morgan Test', 120]])],
+  }],
+];
+
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
+  ...sideFundTournaments,
   ...laneTournaments,
   ...lanesTournaments,
   ...portalLanesTournaments,

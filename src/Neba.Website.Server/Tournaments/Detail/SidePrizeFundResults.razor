@@ -1,0 +1,37 @@
+@namespace Neba.Website.Server.Tournaments.Detail
+
+<section class="fund-results">
+    <h2>@Fund.Name, @SidePrizeFundText.Money(Fund.Total)</h2>
+    <p>@Fund.Sentence</p>
+    <SidePrizeFundSources Sources="Fund.Sources" />
+    <table class="results-table">
+        <thead>
+            <tr>
+                <th scope="col">Place</th>
+                <th scope="col">Bowler</th>
+                <th scope="col">Prize</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var place in Fund.Winners.GroupBy(w => w.Place))
+            {
+                var winners = place.ToList();
+                <tr>
+                    <td>@winners[0].FormattedPlace</td>
+                    <td>
+                        @foreach (var winner in winners)
+                        {
+                            <div>@winner.BowlerName</div>
+                        }
+                    </td>
+                    <td class="results-table__prize--gold">@SidePrizeFundText.Money(winners.Sum(w => w.PrizeMoney))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public SidePrizeFundViewModel Fund { get; set; } = default!;
+}

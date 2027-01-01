@@ -66,7 +66,7 @@ Run the full suite once, after commit 15.
 - [x] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
 - [x] 11. Add the side fund winners page
 - [x] 12. Return side prize funds on public tournament and sponsor reads
-- [ ] 13. Show side prize funds on the tournament page
+- [x] 13. Show side prize funds on the tournament page
 - [ ] 14. Show side prize funds on tournament cards and sponsor pages
 - [ ] 15. Document side prize funds
 - [ ] 16. Run dotnet format
@@ -1503,7 +1503,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **12. Return side prize funds on public tournament and sponsor reads**
   Files: `GetTournament`, `ListTournamentsInSeason`, `SeasonTournamentDtoMapping`, `GetSponsorDetail`, `docs/go-live/v1.6.0.md`, their contracts and Summaries, mock fields, tests.
   Why: the data the public pages need.
-- [ ] **13. Show side prize funds on the tournament page**
+- [x] **13. Show side prize funds on the tournament page**
   Files: view models and mapping, `SidePrizeFundSources`, `SidePrizeFundNotice`, `SidePrizeFundResults`, `LanesAndScores`, `TournamentDetail.razor`, bUnit and `TournamentDetail.spec.ts` tests.
   Why: advertises each fund and shows its winners.
 - [ ] **14. Show side prize funds on tournament cards and sponsor pages**

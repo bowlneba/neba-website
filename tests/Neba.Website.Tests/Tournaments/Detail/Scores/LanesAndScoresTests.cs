@@ -278,4 +278,71 @@ public sealed class LanesAndScoresTests : IDisposable
         _ctx.Services.GetRequiredService<NavigationManager>().Uri
             .ShouldEndWith("squad=" + SquadStandingsResponseFactory.ValidSquadId);
     }
+
+    private IRenderedComponent<LanesAndScores> RenderWithFunds(string? squadId = null, bool isScheduled = false)
+        => _ctx.Render<LanesAndScores>(parameters => parameters
+            .Add(c => c.TournamentId, TournamentId)
+            .Add(c => c.TournamentType, "Singles")
+            .Add(c => c.IsScheduled, isScheduled)
+            .Add(c => c.HasResults, !isScheduled)
+            .Add(c => c.SquadId, squadId)
+            .Add(c => c.Results, "<p id=\"results\">Standings</p>")
+            .Add(c => c.Funds, [SidePrizeFundViewModelFactory.Create(
+                winners: [TournamentResultViewModelFactory.Create(place: 1, prizeMoney: 550m)])]));
+
+    [Fact(DisplayName = "With fund winners and no scores the switch should move between results and the fund")]
+    public async Task Switch_ShouldShowFund_WhenThereAreNoScores()
+    {
+        // Arrange
+        Flag(false);
+        var cut = RenderWithFunds();
+        var buttons = cut.FindAll(".scores-switch button");
+        buttons.Select(b => b.TextContent).ShouldBe(["Results", SidePrizeFundViewModelFactory.ValidName]);
+        IsHidden(cut, "#results").ShouldBeFalse();
+        IsHidden(cut, ".fund-results").ShouldBeTrue();
+
+        // Act
+        await buttons[1].ClickAsync(new());
+
+        // Assert
+        IsHidden(cut, "#results").ShouldBeTrue();
+        IsHidden(cut, ".fund-results").ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "With fund winners and scores the switch should offer all three")]
+    public async Task Switch_ShouldOfferResultsFundAndScores()
+    {
+        // Arrange
+        Flag(true);
+        Returns(SquadScoresResponseFactory.Create());
+        var cut = RenderWithFunds();
+        var buttons = cut.FindAll(".scores-switch button");
+        buttons.Select(b => b.TextContent).ShouldBe(["Results", SidePrizeFundViewModelFactory.ValidName, "Squad scores"]);
+
+        // Act
+        await buttons[2].ClickAsync(new());
+
+        // Assert
+        IsHidden(cut, "#results").ShouldBeTrue();
+        IsHidden(cut, ".fund-results").ShouldBeTrue();
+        IsHidden(cut, ".scores").ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "An address naming a squad should still show the first view when there are no scores")]
+    [InlineData(true, TestDisplayName = "with fund winners")]
+    [InlineData(false, TestDisplayName = "without")]
+    public void Render_ShouldShowFirstView_WhenSquadNamedButNoScores(bool hasFunds)
+    {
+        // Arrange
+        Flag(true);
+        Returns(SquadScoresResponseFactory.Create([]));
+
+        // Act
+        var cut = hasFunds
+            ? RenderWithFunds(squadId: SquadStandingsResponseFactory.ValidSquadId)
+            : Render(squadId: SquadStandingsResponseFactory.ValidSquadId);
+
+        // Assert
+        IsHidden(cut, hasFunds ? "#results" : "#lane-assignments").ShouldBeFalse();
+    }
 }

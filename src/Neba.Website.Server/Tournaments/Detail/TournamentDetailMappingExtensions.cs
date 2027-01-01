@@ -37,6 +37,7 @@ internal static class TournamentDetailMappingExtensions
             Series = response.Series?.ToViewModel(),
             DefendingChampions = [.. response.DefendingChampions.Select(team => team.ToViewModel())],
             Results = [.. response.Results.Select(r => r.ToViewModel())],
+            SidePrizeFunds = [.. response.SidePrizeFunds.Select(f => f.ToViewModel(response.StartDate, response.EndDate))],
             Articles = [.. response.Articles.Select(a => a.ToViewModel())],
         };
     }
@@ -80,6 +81,24 @@ internal static class TournamentDetailMappingExtensions
             Points = response.Points,
             SideCutName = response.SideCutName,
             SideCutIndicator = response.SideCutIndicator,
+        };
+    }
+
+    extension(TournamentSidePrizeFundResponse response)
+    {
+        public SidePrizeFundViewModel ToViewModel(DateOnly startDate, DateOnly endDate) => new()
+        {
+            Name = response.Name,
+            Sentence = SidePrizeFundText.Sentence(response.MinimumAge, response.MaximumAge, response.Gender, startDate, endDate),
+            Total = response.Total,
+            Sources = [.. response.Sources.Select(s => new SidePrizeFundSourceViewModel(s.Name, s.SponsorSlug, s.LogoUrl, s.Amount))],
+            Places = [.. response.Places.OrderBy(p => p.Place).Select(p => p.Amount)],
+            Winners = [.. response.Winners.OrderBy(w => w.Place).Select(w => new TournamentResultViewModel
+            {
+                BowlerName = w.Name,
+                Place = w.Place,
+                PrizeMoney = w.Amount,
+            })],
         };
     }
 

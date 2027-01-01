@@ -115,6 +115,24 @@ public sealed class TournamentDetailTests : IDisposable
         cut.Markup.ShouldContain("neba-spinner");
     }
 
+    [Theory(DisplayName = "A side prize fund notice should show until winners are in, and never on a cancelled tournament")]
+    [InlineData("Scheduled", false, true, TestDisplayName = "no winners yet")]
+    [InlineData("Completed", true, false, TestDisplayName = "winners in")]
+    [InlineData("Cancelled", false, false, TestDisplayName = "cancelled")]
+    public void Render_ShouldShowSidePrizeFundNotice(string status, bool hasWinners, bool isShown)
+    {
+        // Arrange
+        var fund = TournamentSidePrizeFundResponseFactory.Create(
+            winners: hasWinners ? [TournamentSidePrizeFundWinnerResponseFactory.Create()] : []);
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.FromName(status), sidePrizeFunds: [fund]));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindAll(".purse").Count.ShouldBe(isShown ? 1 : 0);
+    }
+
     // ── Initialization ───────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should call GetTournamentAsync with the Id parameter")]
