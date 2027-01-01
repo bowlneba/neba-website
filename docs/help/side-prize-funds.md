@@ -19,7 +19,7 @@ Only singles tournaments can have side prize funds.
 ![The form for a new fund](images/side-prize-funds/fund.png)
 
 4. Give the fund a name. Each fund in a tournament needs its own.
-5. Set who can win: a youngest age, an oldest age, a gender, or any of these together. At least one is needed. **Who can win** shows the result as you type. An oldest age counts on the tournament's first day, and a youngest age on its last.
+5. Set who can win: a youngest age, an oldest age, a gender, or any of these together. At least one is needed. Ages run from 1 to 120. **Who can win** shows the result as you type. An oldest age counts on the tournament's first day, and a youngest age on its last.
 6. Enter the money. Click **Add sponsor** for each sponsor, and enter NEBA's own share on the **NEBA** line.
 7. Enter what each place pays. The places must add up to the money.
 8. Click **Save fund**.

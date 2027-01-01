@@ -12,6 +12,8 @@ public sealed class SidePrizeFund : AggregateRoot
     public const int MaximumNameLength = 100;
     /// <summary>The most one line, place or prize can hold.</summary>
     public const decimal MaximumAmount = 99_999.99m;
+    /// <summary>The highest age a rule can name, which keeps the birthday arithmetic within real dates.</summary>
+    public const int MaximumAllowedAge = 120;
 
     private readonly List<SidePrizeFundContribution> _contributions = [];
     private readonly List<SidePrizeFundPlace> _places = [];
@@ -250,7 +252,9 @@ public sealed class SidePrizeFund : AggregateRoot
             return SidePrizeFundErrors.RuleRequired;
         }
 
-        if (d.MinimumAge <= 0 || d.MaximumAge <= 0 || d.MinimumAge > d.MaximumAge)
+        if (d.MinimumAge is <= 0 or > MaximumAllowedAge
+            || d.MaximumAge is <= 0 or > MaximumAllowedAge
+            || d.MinimumAge > d.MaximumAge)
         {
             return SidePrizeFundErrors.AgeRangeInvalid;
         }

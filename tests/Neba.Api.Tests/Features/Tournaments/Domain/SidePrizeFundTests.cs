@@ -103,6 +103,8 @@ public sealed class SidePrizeFundTests
             { "SidePrizeFund.RuleRequired", valid with { MaximumAge = null } },
             { "SidePrizeFund.AgeRangeInvalid", valid with { MaximumAge = 0 } },
             { "SidePrizeFund.AgeRangeInvalid", valid with { MinimumAge = 30, MaximumAge = 20 } },
+            { "SidePrizeFund.AgeRangeInvalid", valid with { MaximumAge = SidePrizeFund.MaximumAllowedAge + 1 } },
+            { "SidePrizeFund.AgeRangeInvalid", valid with { MinimumAge = SidePrizeFund.MaximumAllowedAge + 1, MaximumAge = null } },
             {
                 "SidePrizeFund.DuplicateSponsor",
                 valid with

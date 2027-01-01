@@ -34,6 +34,8 @@ public sealed class FundFormTests
         { "Rule", form => form.MaximumAge = null, "Set an age or gender rule." },
         { "Range", form => form.MinimumAge = 30, "The ages are not a valid range." },
         { "Zero age", form => form.MaximumAge = 0, "The ages are not a valid range." },
+        { "Oldest too high", form => form.MaximumAge = 121, "The ages are not a valid range." },
+        { "Youngest too high", form => { form.MinimumAge = 121; form.MaximumAge = null; }, "The ages are not a valid range." },
         { "No sponsor", form => form.Sponsors[0].SponsorId = null, "Pick a sponsor on each line, or remove it." },
         { "No sponsor amount", form => form.Sponsors[0].Amount = null, "Enter an amount for each money line." },
         { "Negative NEBA", form => form.NebaMoney = -1m, "Enter an amount for each money line." },

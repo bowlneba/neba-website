@@ -51,8 +51,8 @@
                             </div>
                         </div>
                         <div class="row">
-                            <label>Youngest <input type="number" min="1" placeholder="Any" @bind="_form.MinimumAge" @bind:after="Changed" /></label>
-                            <label>Oldest <input type="number" min="1" placeholder="Any" @bind="_form.MaximumAge" @bind:after="Changed" /></label>
+                            <label>Youngest <input type="number" min="1" max="@FundForm.MaximumAllowedAge" placeholder="Any" @bind="_form.MinimumAge" @bind:after="Changed" /></label>
+                            <label>Oldest <input type="number" min="1" max="@FundForm.MaximumAllowedAge" placeholder="Any" @bind="_form.MaximumAge" @bind:after="Changed" /></label>
                             <label>
                                 Gender
                                 <select @bind="_form.Gender" @bind:after="Changed">

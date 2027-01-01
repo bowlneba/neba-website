@@ -7,6 +7,9 @@ namespace Neba.Website.Server.Tournaments.Portal.SidePrizeFunds;
 /// <summary>A side prize fund while staff edit it.</summary>
 public sealed class FundForm
 {
+    /// <summary>The highest age a rule can name; the API holds the same limit.</summary>
+    public const int MaximumAllowedAge = 120;
+
     /// <summary>The fund's name.</summary>
     public string Name { get; set; } = string.Empty;
 
@@ -47,7 +50,9 @@ public sealed class FundForm
             return "Set an age or gender rule.";
         }
 
-        if (MinimumAge <= 0 || MaximumAge <= 0 || MinimumAge > MaximumAge)
+        if (MinimumAge is <= 0 or > MaximumAllowedAge
+            || MaximumAge is <= 0 or > MaximumAllowedAge
+            || MinimumAge > MaximumAge)
         {
             return "The ages are not a valid range.";
         }

@@ -14,6 +14,9 @@ internal sealed class SidePrizeFundInputValidator : AbstractValidator<SidePrizeF
             .NotEmpty().WithMessage("Enter a name.")
             .MaximumLength(SidePrizeFund.MaximumNameLength);
 
+        RuleFor(f => f.MinimumAge).InclusiveBetween(1, SidePrizeFund.MaximumAllowedAge);
+        RuleFor(f => f.MaximumAge).InclusiveBetween(1, SidePrizeFund.MaximumAllowedAge);
+
         RuleFor(f => f.Gender)
             .Must(gender => gender is null or "M" or "F")
             .WithMessage("Gender is M, F or empty.");
