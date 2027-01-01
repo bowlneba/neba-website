@@ -5,7 +5,7 @@ description: Write a member-facing article (for a Facebook post) that shows off 
 
 Write a short, upbeat article about what is new on the website, with screenshots, ready for the owner to paste into a Facebook post. Output goes to `press-release.md` and `press-release-images/` at the repo root. Neither is committed.
 
-The audience is bowlers and members of the New England Bowlers Association, not developers and not staff. Only features they can see on the public site belong here. Management portal pages, admin tools, tax work, auditing and infrastructure are out, unless the change shows up for members (for example, a renewal they can now do themselves).
+The audience is bowlers and members of the New England Bowlers Association, not developers and not staff. "Public" means an anonymous visitor can see it on the site without logging in. Anything behind a login is out: management portal pages, admin and staff tools, tax work, auditing and infrastructure. The one exception: once non-staff users (members, bowlers) can log in and do things, features for those users belong here too, and only those. Staff-only features never do.
 
 ## Steps
 
@@ -29,7 +29,7 @@ If `docs/go-live/<version>.md` or a release-notes draft exists, read it for the 
 
 ### 3. Pick the public features and agree the list
 
-Build a candidate list of features a visitor, member or bowler can now see or do. For each one give: a short name, one line on what they see, the page or route, the PR numbers, and a screenshot idea (route, viewport, what to click or scroll to). Drop anything staff-only, and anything you cannot find a route for.
+Build a candidate list of features a visitor, member or bowler can now see or do. For each one give: a short name, one line on what they see, the page or route, the PR numbers, and a screenshot idea (route, viewport, what to click or scroll to). Drop anything behind staff login, and anything you cannot find a route for. Note for each whether it is anonymous-visible or a non-staff login feature.
 
 Show the list to the user and ask which to feature (aim for 3 to 6), what to lead with, and whether anything is not ready to announce. Do not take screenshots or draft before they answer.
 
@@ -43,7 +43,7 @@ Use the mock-backed setup the help docs use, so the screenshots show stable samp
    - Viewport 1200x800 for desktop. Add a 390x844 phone shot only when the feature is mostly for phones.
    - `deviceScaleFactor: 2`, because people will see these.
    - Wait for the content (`expect(...).toBeVisible()`) before the shot. Scroll to or clip around the feature so the image shows the feature, not the whole page. Use `locator.screenshot()` for a card, table or panel.
-   - Public pages only. Do not log in, and never show a management page.
+   - Anonymous pages by default, with no login. For a non-staff member feature behind login, use the mock login helper the help-doc specs use with only member-level permissions. Never show a management or staff page.
    - If the mock data does not contain what the feature needs (for example, squad scores on a tournament page), add the sample data to the mock API locally for the shot. If the change is more than a few lines, tell the user instead of growing the mock. Do not commit mock changes from this skill.
    - Make sure the names and numbers in the shot look like plausible sample data and are not real people's details.
 4. Run `npx playwright test --config=playwright.press.config.ts`. Look at every image with the Read tool and retake any that is blank, cut off, shows a loading state or an error.
@@ -89,4 +89,4 @@ Tell the user: the files written, the range covered, which public features were 
 - Screenshots come from the mock API, not production, so they show sample data. Say that when it matters.
 - Do not commit `press-release.md`, `press-release-images/`, `playwright.press.config.ts` or `tests/e2e/press-release/`. The main suite would pick up a committed `tests/e2e/press-release/` spec.
 - Use the range base `origin/main`, the same as `release-notes`.
-- Public features only. If a release has none, say so instead of padding the article.
+- Anonymous-visible features, plus non-staff login features once those exist. If a release has none, say so instead of padding the article.
