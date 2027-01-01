@@ -644,7 +644,8 @@ test.describe('Champions page — Name Search', () => {
     await page.getByLabel('Search champions by name').pressSequentially('rival');
     await expect(std.locator('.bowler-card:visible')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Expand All' })).toBeDisabled();
-    await std.locator('.tier-head').click({ force: true });
+    // The header is aria-disabled, so click() would wait for it; send the event itself.
+    await std.locator('.tier-head').dispatchEvent('click');
     await std.locator('.tier-head').press('Enter');
 
     await page.getByLabel('Search champions by name').fill('');
