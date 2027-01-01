@@ -13,7 +13,7 @@ internal static class SidePrizeFundCacheEviction
     {
         await cache.RemoveByTagAsync($"neba:tournaments:{tournamentId}", token: CancellationToken.None);
         await cache.RemoveByTagAsync($"neba:tournaments:{seasonId}", token: CancellationToken.None);
-        await cache.RemoveByTagAsync("neba:sponsors", token: CancellationToken.None);
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.SponsorshipsTag, token: CancellationToken.None);
 
         if (cashChanged)
         {

@@ -146,7 +146,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var (tournament, _) = await SeedAsync();
-        string[] tags = [$"neba:tournaments:{tournament.Id}", $"neba:tournaments:{_season.Id}", "neba:sponsors"];
+        string[] tags = [$"neba:tournaments:{tournament.Id}", $"neba:tournaments:{_season.Id}", "neba:sponsorships"];
         foreach (var tag in tags)
         {
             await _cache.GetOrSetAsync(tag, _ => Task.FromResult("stale"), tags: [tag], token: ct);
@@ -423,7 +423,7 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
     }
 
     private string[] PublicTags(TournamentId id)
-        => [$"neba:tournaments:{id}", $"neba:tournaments:{_season.Id}", "neba:sponsors"];
+        => [$"neba:tournaments:{id}", $"neba:tournaments:{_season.Id}", "neba:sponsorships"];
 
     [Theory(DisplayName = "Edit, delete and save winners should answer busy when the lock is not free")]
     [InlineData("edit", TestDisplayName = "Edit")]

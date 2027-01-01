@@ -298,7 +298,9 @@ public sealed class AddTournamentSponsorCommandHandlerTests(AppDbContextFixture 
 
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         const string key = "sponsor-page-cache-test";
-        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsors"], token: ct);
+        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsorships"], token: ct);
+        const string otherKey = "sponsor-tag-cache-test";
+        await cache.GetOrSetAsync(otherKey, _ => Task.FromResult("stale"), tags: ["neba:sponsors"], token: ct);
 
         // Act
         var result = await CreateHandler().HandleAsync(ValidCommand(tournament.Id, sponsor.Id), ct);
@@ -306,5 +308,6 @@ public sealed class AddTournamentSponsorCommandHandlerTests(AppDbContextFixture 
         // Assert
         result.IsError.ShouldBeFalse();
         (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+        (await cache.GetOrSetAsync(otherKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("stale");
     }
 }

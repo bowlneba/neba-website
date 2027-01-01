@@ -169,7 +169,7 @@ internal sealed class EditTournamentCommandHandler(
         await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: cancellationToken);
 
         // The sponsor page lists each sponsored tournament's name and dates.
-        await cache.RemoveByTagAsync("neba:sponsors", token: cancellationToken);
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.SponsorshipsTag, token: cancellationToken);
 
         // The next tournament shows this one's name, season and winners as its defending champions, and a
         // truncated tournament passes its own previous winners on, so any edit can change what they show.

@@ -64,17 +64,18 @@ public sealed class GetSponsorDetailQueryTests
         // Assert
         query.Cache.Tags.ShouldContain("neba");
         query.Cache.Tags.ShouldContain("neba:sponsors");
+        query.Cache.Tags.ShouldContain("neba:sponsorships");
         query.Cache.Tags.ShouldContain($"neba:sponsors:{slug}");
     }
 
-    [Fact(DisplayName = "Cache tags should contain exactly 3 tags")]
-    public void Cache_Tags_ShouldContainExactly3Tags()
+    [Fact(DisplayName = "Cache tags should contain exactly 4 tags")]
+    public void Cache_Tags_ShouldContainExactly4Tags()
     {
         // Act
         var query = new GetSponsorDetailQuery { Slug = "acme", CallerHasSponsorManagementPermission = false };
 
         // Assert
-        query.Cache.Tags.Count.ShouldBe(3);
+        query.Cache.Tags.Count.ShouldBe(4);
     }
 
     [Fact(DisplayName = "Cache descriptor key should be specific to slug")]

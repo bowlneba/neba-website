@@ -765,7 +765,7 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
 
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         const string key = "sponsor-page-cache-test";
-        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsors"], token: ct);
+        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsorships"], token: ct);
 
         // Act
         var result = await CreateHandler().HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);

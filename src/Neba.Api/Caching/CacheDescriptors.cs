@@ -191,6 +191,12 @@ public static class CacheDescriptors
     public static class Sponsors
     {
         /// <summary>
+        /// Tag for sponsor pages that list tournaments and side prize funds. Cleared by tournament changes, which
+        /// must not clear <c>neba:sponsors</c>: every tournament page carries that one.
+        /// </summary>
+        public const string SponsorshipsTag = "neba:sponsorships";
+
+        /// <summary>
         /// Returns a cache descriptor for the list of active sponsors, with a key and tags that allow for efficient caching and invalidation of sponsor data.
         /// </summary>
         public static CacheDescriptor ListActiveSponsors(bool callerHasSponsorManagementPermission)
@@ -217,7 +223,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:sponsors:{slug}:detail:scope:{(callerHasSponsorManagementPermission ? ManagementScope : PublicScope)}",
-                Tags = ["neba", "neba:sponsors", $"neba:sponsors:{slug}"]
+                Tags = ["neba", "neba:sponsors", SponsorshipsTag, $"neba:sponsors:{slug}"]
             };
     }
 
