@@ -6,6 +6,7 @@ using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Entities;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Storage.Domain;
@@ -226,6 +227,44 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         }
 
         (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBe(paid);
+    }
+
+    [Theory(DisplayName = "HandleAsync refuses to delete a tournament only when a side prize fund has winners")]
+    [InlineData(true, TestDisplayName = "Fund with a winner")]
+    [InlineData(false, TestDisplayName = "Fund without winners")]
+    public async Task HandleAsync_ShouldRefuseDelete_OnlyWhenASideFundHasWinners(bool hasWinner)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id);
+        var bowler = BowlerFactory.Create();
+        var fund = SidePrizeFundFactory.Create(tournament.Id);
+        if (hasWinner)
+        {
+            fund.ReplaceWinners(
+                [SidePrizeFundWinnerDefinitionFactory.Create(bowler.Id)],
+                SidePrizeFundFactsFactory.Create(bowlers: new Dictionary<BowlerId, SidePrizeFundBowler>
+                {
+                    [bowler.Id] = SidePrizeFundBowlerFactory.Create()
+                })).IsError.ShouldBeFalse();
+        }
+
+        _dbContext.AddRange(season, tournament, bowler, fund);
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBe(hasWinner);
+        if (hasWinner)
+        {
+            result.FirstError.Code.ShouldBe("Tournament.HasSideFundWinners");
+        }
+
+        (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBe(hasWinner);
     }
 
     private async Task<Tournament> SeedSecondTournamentAsync(SeasonId seasonId, CancellationToken ct)

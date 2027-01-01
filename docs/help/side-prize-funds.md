@@ -30,6 +30,8 @@ The fund shows on the tournament's page as soon as you save it, with its total, 
 
 Click a fund's name to change it or to remove it. Removing a fund also removes its winners, and their fund money leaves their season winnings and earnings.
 
+A tournament with saved winners cannot be deleted. Remove the winners or the fund first.
+
 ## Choose the winners
 
 Once the tournament is completed and its results have arrived from the management software:

@@ -56,6 +56,13 @@ internal sealed class DeleteTournamentCommandHandler(
             return TournamentErrors.HasFines(command.TournamentId);
         }
 
+        // Side prize funds cascade away, and season winnings and earnings count what their winners were paid.
+        if (await appDbContext.SidePrizeFunds.AnyAsync(
+                fund => fund.TournamentId == command.TournamentId && fund.Winners.Any(), cancellationToken))
+        {
+            return TournamentErrors.HasSideFundWinners(command.TournamentId);
+        }
+
         // Registrations cascade away with the squads, and the 1099 entry count reads the paid ones.
         if (await HasPaidRegistrationsAsync(command.TournamentId, cancellationToken))
         {
