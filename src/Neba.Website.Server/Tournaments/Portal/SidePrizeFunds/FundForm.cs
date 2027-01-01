@@ -37,6 +37,9 @@ public sealed class FundForm
     /// <summary>What the places add up to.</summary>
     public decimal PlacesTotal => Places.Sum(p => p.Amount ?? 0m);
 
+    /// <summary>Whether any place has an amount; a fund can be saved without places until they are set.</summary>
+    public bool HasPlaces => Places.Any(p => p.Amount is not null);
+
     /// <summary>The first thing stopping a save, or null. The API checks all of it again.</summary>
     public string? Problem()
     {
@@ -67,6 +70,11 @@ public sealed class FundForm
             return "Enter an amount for each money line.";
         }
 
+        if (!HasPlaces)
+        {
+            return null;
+        }
+
         var isPlaceBlank = Places.Any(p => p.Amount is not > 0);
 
         return isPlaceBlank ? "Enter what each place pays." : TotalProblem();
@@ -88,7 +96,7 @@ public sealed class FundForm
         [
             .. Sponsors.Select(s => new SidePrizeFundContributionInput { SponsorId = s.SponsorId!, Amount = s.Amount!.Value })
         ],
-        Places = [.. Places.Select((p, index) => new SidePrizeFundPlaceInput { Place = index + 1, Amount = p.Amount!.Value })]
+        Places = HasPlaces ? [.. Places.Select((p, index) => new SidePrizeFundPlaceInput { Place = index + 1, Amount = p.Amount!.Value })] : []
     };
 
     /// <summary>The form for a saved fund.</summary>

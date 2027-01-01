@@ -5,8 +5,8 @@
     <div class="row" @key="line.Key">
         <span class="place">@((index + 1).ToOrdinal())</span>
         <label>
-            <span>Pays <span class="form-label-required-tag">(required)</span></span>
-            <input type="number" min="0.01" step="0.01" required aria-label="@((index + 1).ToOrdinal() + " place pays")"
+            <span>Pays</span>
+            <input type="number" min="0.01" step="0.01" aria-label="@((index + 1).ToOrdinal() + " place pays")"
                    value="@line.Amount?.ToString(CultureInfo.InvariantCulture)"
                    @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
         </label>
@@ -30,12 +30,17 @@
     [Parameter, EditorRequired]
     public EventCallback OnChanged { get; set; }
 
-    private bool Balanced => Form.Money > 0 && Form.Money == Form.PlacesTotal;
+    private bool Balanced => !Form.HasPlaces || (Form.Money > 0 && Form.Money == Form.PlacesTotal);
 
     private string Balance
     {
         get
         {
+            if (!Form.HasPlaces)
+            {
+                return "No places set yet. You can save the money now and set the places later.";
+            }
+
             var left = Form.Money - Form.PlacesTotal;
             var lead = "Places total " + SidePrizeFundText.Money(Form.PlacesTotal) + ". ";
 
