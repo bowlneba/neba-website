@@ -84,8 +84,8 @@ public sealed class PrizeListModelBuilderTests
 
     // Pinned before side prize funds existed, so a copy saved then does not read as out of date.
     [Theory(DisplayName = "Fingerprint should be unchanged for a tournament without side fund winners")]
-    [InlineData("Public", "730d24f2bbf20a939cc878f4231afb7ee16603cec880058ce7102d700feda5e2")]
-    [InlineData("Usbc", "bf14c5f023ffb08036276e80449879b97d1450013485a19208c0bfb4e6f84282")]
+    [InlineData("Public", "730d24f2bbf20a939cc878f4231afb7ee16603cec880058ce7102d700feda5e2", TestDisplayName = "Public copy text")]
+    [InlineData("Usbc", "bf14c5f023ffb08036276e80449879b97d1450013485a19208c0bfb4e6f84282", TestDisplayName = "Usbc copy text")]
     public void Fingerprint_ShouldMatchEarlierHash_WhenNoFunds(string copy, string expected)
     {
         // Arrange
@@ -201,8 +201,8 @@ public sealed class PrizeListModelBuilderTests
     }
 
     [Theory(DisplayName = "Fingerprint should change with fund winners, and with a member ID on the USBC copy only")]
-    [InlineData("Public", false)]
-    [InlineData("Usbc", true)]
+    [InlineData("Public", false, TestDisplayName = "Public copy")]
+    [InlineData("Usbc", true, TestDisplayName = "Usbc copy")]
     public void Fingerprint_ShouldCoverFundWinners(string copyName, bool usbcIdCounts)
     {
         // Arrange

@@ -217,8 +217,8 @@ public sealed class PrizeListContentTests
     }
 
     [Theory(DisplayName = "From should give each fund its own lines, with the member ID on the USBC copy only")]
-    [InlineData("Public", "Dana Ruiz", null)]
-    [InlineData("Usbc", "Daniela Marie Ruiz", "2210-55107")]
+    [InlineData("Public", "Dana Ruiz", null, TestDisplayName = "Public copy")]
+    [InlineData("Usbc", "Daniela Marie Ruiz", "2210-55107", TestDisplayName = "USBC copy")]
     public void From_ShouldListFunds(string copy, string name, string? usbcId)
     {
         // Arrange
