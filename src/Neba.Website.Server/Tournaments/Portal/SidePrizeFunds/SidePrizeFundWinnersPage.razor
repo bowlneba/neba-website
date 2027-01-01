@@ -78,7 +78,7 @@
                                             <span class="warn">No longer qualifies. Remove before saving.</span>
                                         }
                                     </td>
-                                    <td class="finish">@row.ResultPlace?.Ordinalize()</td>
+                                    <td class="finish">@row.ResultPlace?.ToOrdinal()</td>
                                     <td class="money">
                                         <input class="amount" type="number" min="0.01" step="0.01" required
                                                aria-label="@(row.Name + " amount")" @bind="row.Amount" @bind:after="Changed" />
@@ -193,7 +193,7 @@
     }
 
     private static string ChoiceText(SidePrizeFundBowlerResponse bowler)
-        => bowler.Name + " (" + bowler.ResultPlace.Ordinalize() + ")";
+        => bowler.Name + " (" + bowler.ResultPlace.ToOrdinal() + ")";
 
     protected override Task OnParametersSetAsync()
     {

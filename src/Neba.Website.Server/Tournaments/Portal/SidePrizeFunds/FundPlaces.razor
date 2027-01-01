@@ -3,10 +3,10 @@
 @foreach (var (line, index) in Form.Places.Select((line, index) => (line, index)))
 {
     <div class="row" @key="line.Key">
-        <span class="place">@((index + 1).Ordinalize())</span>
+        <span class="place">@((index + 1).ToOrdinal())</span>
         <label>
             <span>Pays <span class="form-label-required-tag">(required)</span></span>
-            <input type="number" min="0.01" step="0.01" required aria-label="@((index + 1).Ordinalize() + " place pays")"
+            <input type="number" min="0.01" step="0.01" required aria-label="@((index + 1).ToOrdinal() + " place pays")"
                    value="@line.Amount?.ToString(CultureInfo.InvariantCulture)"
                    @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
         </label>

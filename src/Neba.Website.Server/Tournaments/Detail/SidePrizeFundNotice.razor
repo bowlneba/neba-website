@@ -10,7 +10,7 @@
     <ul class="purse__places">
         @for (var i = 0; i < Fund.Places.Count; i++)
         {
-            <li>@((i + 1).Ordinalize()) <strong>@SidePrizeFundText.Money(Fund.Places[i])</strong></li>
+            <li>@((i + 1).ToOrdinal()) <strong>@SidePrizeFundText.Money(Fund.Places[i])</strong></li>
         }
     </ul>
     <SidePrizeFundSources Sources="@Fund.Sources" />
