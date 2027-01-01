@@ -555,9 +555,9 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     }
 
     [Theory(DisplayName = "Side prize cash should follow the tournament's year and status")]
-    [InlineData(2026, "Completed", 1)]
-    [InlineData(2027, "Completed", 0)]
-    [InlineData(2026, "Cancelled", 0)]
+    [InlineData(2026, "Completed", 1, TestDisplayName = "2026, Completed")]
+    [InlineData(2027, "Completed", 0, TestDisplayName = "2027, Completed")]
+    [InlineData(2026, "Cancelled", 0, TestDisplayName = "2026, Cancelled")]
     public async Task ListAsync_ShouldFollowYearAndStatus(int year, string status, int earners)
     {
         // Arrange
@@ -608,5 +608,89 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         prize.Amount.ShouldBe(50m);
         prize.IsScholarship.ShouldBeTrue();
         prize.Kind.ShouldBe(SidePrizeKind.HighSideCut);
+    }
+
+    private async Task SaveSideFundAsync(
+        Tournament tournament, Bowler bowler, decimal amount, bool isScholarship = false, string name = "Youth Prize Fund")
+    {
+        var fund = SidePrizeFundFactory.Create(tournament.Id, name, nebaMoney: amount);
+        var facts = SidePrizeFundFactsFactory.Create(bowlers: new Dictionary<BowlerId, SidePrizeFundBowler>
+        {
+            [bowler.Id] = SidePrizeFundBowlerFactory.Create()
+        });
+        fund.ReplaceWinners(
+            [SidePrizeFundWinnerDefinitionFactory.Create(bowler.Id, amount: amount, isScholarship: isScholarship)], facts)
+            .IsError.ShouldBeFalse();
+
+        await using var db = fixture.CreateDbContext();
+        db.SidePrizeFunds.Add(fund);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "One bowler's result prize, side prize, fund prize and Series payout should all add up")]
+    public async Task ListAsync_ShouldAddFundMoneyToTheOtherSources()
+    {
+        // Arrange
+        var bowler = UsBowler();
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync(
+            "Fund Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed, (bowler, 300m));
+        await SaveSidePrizesAsync(tournament, SidePrizeDefinitionFactory.HighSideCut(bowler.Id));
+        // Above what a result or side prize column can hold.
+        await SaveSideFundAsync(tournament, bowler, 12_000.50m);
+        await TaxReportingSeed.SeedSeriesAsync(
+            fixture, _season, "Fund Series", new DateOnly(2026, 9, 5), null, 4, cancelPlacement: false,
+            [(1, bowler.Id, 400m)], TestContext.Current.CancellationToken);
+
+        // Act
+        var page = await ListAllAsync(Year, threshold: null);
+
+        // Assert
+        var row = page.Items.ShouldHaveSingleItem();
+        row.Earnings.TournamentPrizeMoney.ShouldBe(12_350.50m);
+        row.Earnings.SeriesPayouts.ShouldBe(400m);
+    }
+
+    [Theory(DisplayName = "Side fund cash should follow the tournament's year and status")]
+    [InlineData(2026, "Completed", 1, TestDisplayName = "2026, Completed")]
+    [InlineData(2027, "Completed", 0, TestDisplayName = "2027, Completed")]
+    [InlineData(2026, "Cancelled", 0, TestDisplayName = "2026, Cancelled")]
+    public async Task ListAsync_ShouldFollowYearAndStatus_ForSideFunds(int year, string status, int earners)
+    {
+        // Arrange
+        var bowler = UsBowler();
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync(
+            "Fund Open", new DateOnly(2026, 5, 3), TournamentStatus.FromName(status));
+        await SaveSideFundAsync(tournament, bowler, 100m);
+
+        // Act
+        var page = await ListAllAsync(year, threshold: null);
+
+        // Assert
+        page.Items.Count.ShouldBe(earners);
+    }
+
+    [Fact(DisplayName = "A scholarship fund win should count as zero, keep its bowler listed and show in their sources")]
+    public async Task ReadBowlerAsync_ShouldListScholarshipFundWin()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(2012, 1, 1));
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync("Youth Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed);
+        await SaveSideFundAsync(tournament, bowler, 80m, isScholarship: true);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var page = await ListAllAsync(Year, threshold: null);
+        var earnings = await new YearlyEarningsReader(db, new SsnOnFile(db))
+            .ReadBowlerAsync(Year, bowler.Id, TestContext.Current.CancellationToken);
+
+        // Assert
+        page.Items.ShouldHaveSingleItem().Earnings.TournamentPrizeMoney.ShouldBe(0m);
+        var win = earnings!.SideFunds.ShouldHaveSingleItem();
+        win.FundName.ShouldBe("Youth Prize Fund");
+        win.Amount.ShouldBe(80m);
+        win.IsScholarship.ShouldBeTrue();
     }
 }

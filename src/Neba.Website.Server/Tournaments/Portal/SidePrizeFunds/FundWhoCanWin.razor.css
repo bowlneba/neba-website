@@ -1,0 +1,44 @@
+.who {
+    padding: 14px 16px;
+    position: sticky;
+    top: 108px;
+    border-left: 4px solid var(--neba-gold);
+    background: var(--neba-surface);
+}
+
+.who h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.who ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.who li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-top: 1px solid var(--neba-border);
+}
+
+.who li strong,
+.no {
+    white-space: nowrap;
+}
+
+.no {
+    color: var(--neba-text-muted);
+    font-weight: 500;
+}
+
+/* One column: the preview follows the form and scrolls with it. */
+@media (max-width: 1100px) {
+    .who {
+        position: static;
+    }
+}

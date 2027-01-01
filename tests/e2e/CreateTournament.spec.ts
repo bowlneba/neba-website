@@ -7,6 +7,10 @@ useMockLock('create-tournament');
 
 test.describe.configure({ mode: 'serial' });
 
+// The previous-tournament picker only reads seasons that ended before the start date, and the mock
+// season runs to the end of this year.
+const AFTER_MOCK_SEASON = new Date().getFullYear() + 1;
+
 test.describe('Tournaments page — create tournament (unauthenticated)', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
@@ -121,8 +125,8 @@ test.describe('Tournaments page — create tournament (authenticated)', () => {
     await page.waitForSelector('#name');
 
     await page.locator('#name').fill(name);
-    await fillDateInput(page, 'start-date', '2027-03-06');
-    await fillDateInput(page, 'end-date', '2027-03-07');
+    await fillDateInput(page, 'start-date', `${AFTER_MOCK_SEASON}-03-06`);
+    await fillDateInput(page, 'end-date', `${AFTER_MOCK_SEASON}-03-07`);
 
     // Same format (Singles) and ended before the start date, from the seasons before it.
     const picker = page.locator('#previous-tournament');
@@ -145,8 +149,8 @@ test.describe('Tournaments page — create tournament (authenticated)', () => {
     await page.waitForSelector('#name');
 
     await page.locator('#name').fill(name);
-    await fillDateInput(page, 'start-date', '2027-04-03');
-    await fillDateInput(page, 'end-date', '2027-04-04');
+    await fillDateInput(page, 'start-date', `${AFTER_MOCK_SEASON}-04-03`);
+    await fillDateInput(page, 'end-date', `${AFTER_MOCK_SEASON}-04-04`);
 
     await page.locator('button[type="submit"].neba-btn-primary').click();
     await expect(page.locator('.neba-toast')).toContainText('Tournament Created');
@@ -161,8 +165,8 @@ test.describe('Tournaments page — create tournament (authenticated)', () => {
     await page.goto('/tournaments/new');
     await page.waitForSelector('#name');
 
-    await fillDateInput(page, 'start-date', '2027-03-06');
-    await fillDateInput(page, 'end-date', '2027-03-07');
+    await fillDateInput(page, 'start-date', `${AFTER_MOCK_SEASON}-03-06`);
+    await fillDateInput(page, 'end-date', `${AFTER_MOCK_SEASON}-03-07`);
     const picker = page.locator('#previous-tournament');
     await picker.selectOption({ label: 'NEBA Spring Classic (03/2026)' });
 

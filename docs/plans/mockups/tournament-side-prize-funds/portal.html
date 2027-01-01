@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side Prize Funds portal - mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--ink:#1f2937;--muted:#5b6472;--panel:#fff;--line:#e5e7ee;--bg:#fafafa;--link:#3E4FD9;--gold-ink:#7a5a12;--warn:#9a4407}
+html.dark{--ink:#f3f4f6;--muted:#b4bac6;--panel:#1f2128;--line:#383c47;--bg:#141519;--link:#A5AEEB;--gold-ink:#F7DC93;--warn:#fbbf24}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--neba-font-base)}
+h1,h2,h3{margin:0;font-family:var(--neba-font-display);line-height:1.2;text-wrap:balance}
+p{margin:0} a{color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+[hidden]{display:none!important}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.num{text-align:right;padding-right:28px} .num:last-child{padding-right:0}
+.muted{color:var(--muted)} .warn{color:var(--warn);font-weight:600}
+.btn{min-height:40px;padding:8px 16px;border:1px solid #3E4FD9;border-radius:6px;background:#3E4FD9;color:#fff;font:600 14px var(--neba-font-base);cursor:pointer}
+.btn.sec{background:transparent;color:var(--link)}
+.btn.danger{background:transparent;border-color:#CC080A;color:#CC080A} html.dark .btn.danger{color:#ff8a8c;border-color:#ff8a8c}
+.link{text-align:left;padding:0;border:0;background:none;color:var(--link);font:600 14px var(--neba-font-base);cursor:pointer}
+.tools{position:fixed;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 20px);padding:8px;border:1px dashed #B98C2D;border-radius:6px;background:#fdf6e3;color:#1f2937;font-size:13px;z-index:50}
+.tools button{font:13px var(--neba-font-base);padding:4px 8px;cursor:pointer}
+@media (max-width:767px){.tools{position:static;margin:14px}}
+
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px}
+.side h2{font:600 13px var(--neba-font-base);color:var(--muted);padding:14px 10px 6px}
+.side a{display:block;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none}
+.side a[aria-current]{background:#3E4FD9;color:#fff;font-weight:600}
+main{padding:24px 28px 80px;max-width:980px;min-width:0}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:24px;font-weight:800}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+fieldset{border:0;border-top:2px solid var(--neba-blue-brand);margin:0 0 24px;padding:0;min-width:0}
+html.dark fieldset{border-color:#A5AEEB}
+legend{float:left;width:100%;padding:8px 0;font:700 17px var(--neba-font-display)} fieldset>*{clear:both}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:8px 0}
+label{display:grid;gap:3px;font-size:13.5px;font-weight:600}
+input,select{padding:8px 10px;border:1px solid #b9c0cd;border-radius:6px;background:var(--panel);color:var(--ink);font:15px var(--neba-font-base);max-width:100%}
+input[type=number]{width:120px} .wide{min-width:260px}
+input[type=checkbox]{width:18px;height:18px}
+.tick{display:flex;gap:6px;align-items:center;min-height:38px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px;align-items:start}
+.who{border-left:4px solid var(--neba-gold);background:var(--panel);padding:14px 16px;position:sticky;top:16px}
+.who h2{font-size:16px;margin-bottom:8px} .who ul{margin:0;padding:0;list-style:none}
+.who li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.no{color:var(--muted);font-weight:500}.who li strong,.no{white-space:nowrap}
+.total{font:800 20px var(--neba-font-display)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-top:2px solid var(--line);padding-top:14px}
+.flag{background:color-mix(in srgb,#D97706 12%,transparent)}
+@media (max-width:900px){.cols{display:block}.who{position:static;margin:0 0 24px}}
+@media (max-width:767px){.shell{display:block}.side{display:none}main{padding:18px 14px}.wide,label.grow{min-width:0;width:100%}.opt{display:none}
+.wt thead{display:none}.wt tr{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.wt td{border:0;padding:0}.wt td:nth-child(2){flex:1;min-width:140px;font-weight:600}.wt td:nth-child(5)::before{content:"SMART ";font-size:13px}}
+
+</style></head><body>
+<div class="shell"><nav class="side" aria-label="Tournament Portal"><strong>Sample Lanes Open Singles</strong>
+<h2>Setup</h2><a href="#">Lane Pattern</a><a href="#">Side Cuts</a><h2>Money</h2><a href="#">Fines</a><a href="#" aria-current="page">Side Prize Funds</a><h2>Wrap-up</h2><a href="#">Prize List</a></nav>
+<main>
+<section data-view="list"><div class="head"><h1>Side Prize Funds</h1><button class="btn" onclick="show('view','edit')">Add fund</button></div>
+<div class="sheet"><table><thead><tr><th>Fund</th><th>Who can win</th><th class="num">Total</th><th>Winners</th></tr></thead><tbody>
+<tr><td><button class="link" onclick="show('view','edit')">Youth Prize Fund</button></td><td>Under 18</td><td class="num">$1,300</td><td><button class="link" onclick="show('view','winners')">Choose winners</button></td></tr>
+<tr><td><button class="link" onclick="show('view','edit')">Senior Women</button></td><td>Women, 50 and over</td><td class="num">$250</td><td><button class="link" onclick="show('view','saved')">2 saved</button></td></tr></tbody></table></div></section>
+<section data-view="empty" hidden><div class="head"><h1>Side Prize Funds</h1></div><div class="sheet" style="padding:28px 20px"><p><strong>No side prize funds yet.</strong></p><p class="muted">Add one for money that only some bowlers can win, such as youth bowlers. It shows on the tournament's page as soon as you save it.</p><p style="margin-top:14px"><button class="btn" onclick="show('view','edit')">Add fund</button></p></div></section>
+<section data-view="edit" hidden><div class="head"><h1>Youth Prize Fund</h1><button class="link" onclick="show('view','list')">All funds</button></div>
+<div class="cols"><div>
+<fieldset><legend>Fund and rules</legend><div class="row"><label class="grow">Name<input class="wide" value="Youth Prize Fund"></label></div>
+<div class="row"><label>Youngest<input type="number" id="min" placeholder="Any" oninput="who()"></label><label>Oldest<input type="number" id="max" value="17" oninput="who()"></label><label>Gender<select id="g" onchange="who()"><option value="">Any</option><option value="Women">Women</option><option value="Men">Men</option></select></label></div>
+<p class="muted">Oldest age counts on October 17, the first day. Youngest age counts on October 18, the last day.</p></fieldset>
+<fieldset><legend>Money</legend><div class="row"><label class="grow">Sponsor<select class="wide"><option>Sample Pro Shop</option><option>Example Lanes</option><option>Placeholder Bowling Supply</option></select></label><label>Amount<input type="number" value="1000" oninput="totals()" class="amt"></label><button type="button" class="link">Remove</button></div><div class="row"><button class="btn sec" type="button">Add sponsor</button></div><div class="row" style="border-top:1px solid var(--line);padding-top:12px"><strong class="wide" style="padding-bottom:9px">NEBA</strong><label>Amount<input type="number" value="300" min="0" placeholder="0" oninput="totals()" class="amt" aria-label="NEBA amount"></label></div><div class="row" style="justify-content:flex-end"><span>Total <span class="total" id="total">$1,300</span></span></div></fieldset>
+<fieldset><legend>Places</legend><div class="row"><span style="width:54px;padding-bottom:9px">1st</span><label>Pays<input type="number" class="pay" value="550" oninput="totals()"></label></div><div class="row"><span style="width:54px;padding-bottom:9px">2nd</span><label>Pays<input type="number" class="pay" value="350" oninput="totals()"></label></div><div class="row"><span style="width:54px;padding-bottom:9px">3rd</span><label>Pays<input type="number" class="pay" value="200" oninput="totals()"></label></div><div class="row"><span style="width:54px;padding-bottom:9px">4th</span><label>Pays<input type="number" class="pay" value="120" oninput="totals()"></label></div><div class="row"><span style="width:54px;padding-bottom:9px">5th</span><label>Pays<input type="number" class="pay" value="80" oninput="totals()"></label></div><p id="over" aria-live="polite" style="padding:6px 0"></p><div class="row"><button class="btn sec" type="button">Add place</button><button class="link" type="button">Remove last place</button></div></fieldset>
+<div class="foot"><button class="btn" onclick="document.getElementById('over').scrollIntoView()">Save fund</button><button class="btn danger" onclick="document.getElementById('rm').showModal()">Remove fund</button></div></div>
+<aside class="who"><h2>Who can win</h2><ul id="who" aria-live="polite"></ul></aside></div></section>
+<section data-view="winners" hidden><div class="head"><h1>Youth Prize Fund winners</h1><button class="link" onclick="show('view','list')">All funds</button></div>
+<p class="muted" style="margin-bottom:10px">Under 18. $1,300 fund. Tournament finish shows where each bowler placed overall.</p><p style="margin-bottom:10px"><strong>Suggested from the final standing. Check them and save.</strong></p>
+<div class="sheet"><table class="wt"><thead><tr><th>Place</th><th>Bowler</th><th class="opt">Tournament finish</th><th>Amount</th><th>SMART</th><th></th></tr></thead><tbody>
+<tr class=""><td><input type="number" value="1" style="width:70px" aria-label="Place"></td><td>Alex Sample</td><td class="opt">4th</td><td><input type="number" value="550" aria-label="Amount" style="width:100px"></td><td><input type="checkbox" checked aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr><tr class=""><td><input type="number" value="2" style="width:70px" aria-label="Place"></td><td>Jordan Example</td><td class="opt">11th</td><td><input type="number" value="275" aria-label="Amount" style="width:100px"></td><td><input type="checkbox" checked aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr><tr class=""><td><input type="number" value="2" style="width:70px" aria-label="Place"></td><td>Casey Placeholder</td><td class="opt">11th</td><td><input type="number" value="275" aria-label="Amount" style="width:100px"></td><td><input type="checkbox" checked aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr><tr class=""><td><input type="number" value="4" style="width:70px" aria-label="Place"></td><td>Morgan Test</td><td class="opt">23rd</td><td><input type="number" value="120" aria-label="Amount" style="width:100px"></td><td><input type="checkbox" checked aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr></tbody></table>
+<div class="row"><label class="grow">Add a winner<select class="wide"><option>Choose an eligible bowler</option><option>Taylor Mock (31st)</option></select></label></div></div>
+<p style="margin:14px 0"><strong>Cannot tell:</strong> Sam Nodate has no birth date on record. Add it to the bowler's record to include them.</p>
+<p class="muted" style="margin-bottom:14px">Paying $1,220 of $1,300. $80 stays unpaid.</p><button class="btn">Save winners</button></section>
+<section data-view="saved" hidden><div class="head"><h1>Youth Prize Fund winners</h1><button class="link" onclick="show('view','list')">All funds</button></div>
+<p class="muted" style="margin-bottom:10px">Under 18. $1,300 fund. Tournament finish shows where each bowler placed overall.</p>
+<div class="sheet"><table class="wt"><thead><tr><th>Place</th><th>Bowler</th><th class="opt">Tournament finish</th><th>Amount</th><th>SMART</th><th></th></tr></thead><tbody>
+<tr class=""><td><input type="number" value="1" style="width:70px" aria-label="Place"></td><td>Alex Sample</td><td class="opt">4th</td><td><input type="number" value="550" aria-label="Amount" style="width:100px"></td><td><input type="checkbox" checked aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr><tr class="flag"><td><input type="number" value="2" style="width:70px" aria-label="Place"></td><td>Riley Demo<br><span class=warn>No longer qualifies. Remove before saving.</span></td><td class="opt">19th</td><td><input type="number" value="120" aria-label="Amount" style="width:100px"></td><td><input type="checkbox"  aria-label="SMART"></td><td><button type="button" class="link" onclick="this.closest('tr').remove()">Remove</button></td></tr></tbody></table></div>
+<p class="muted" style="margin:14px 0">Paying $670 of $1,300. $630 stays unpaid.</p><button class="btn">Save winners</button></section>
+<section data-view="early" hidden><div class="head"><h1>Youth Prize Fund winners</h1></div><p>Winners can be chosen once the tournament is completed and its results have arrived.</p></section>
+<dialog id="rm" style="max-width:420px;border-radius:10px;background:var(--panel);color:var(--ink)"><h2 style="font-size:18px">Remove Youth Prize Fund?</h2><p style="margin:10px 0">Its 2 saved winners are removed too: Alex Sample and Riley Demo. Their fund money leaves their season winnings and earnings.</p><form method="dialog" class="row"><button class="btn danger">Remove fund</button><button class="btn sec">Keep fund</button></form></dialog>
+</main></div>
+<div class="tools"><button type="button" data-for="view" data-to="list" aria-pressed="true" onclick="show('view','list')">List</button><button type="button" data-for="view" data-to="empty" aria-pressed="false" onclick="show('view','empty')">Empty</button><button type="button" data-for="view" data-to="edit" aria-pressed="false" onclick="show('view','edit')">Fund</button><button type="button" data-for="view" data-to="winners" aria-pressed="false" onclick="show('view','winners')">Suggested winners</button><button type="button" data-for="view" data-to="saved" aria-pressed="false" onclick="show('view','saved')">Saved winners</button><button type="button" data-for="view" data-to="early" aria-pressed="false" onclick="show('view','early')">Before results</button><button onclick="dark()">Dark</button></div><script>
+function show(group,id){document.querySelectorAll('[data-'+group+']').forEach(e=>e.hidden=e.dataset[group]!==id);
+document.querySelectorAll('[data-for="'+group+'"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.to===id));}
+function dark(){document.documentElement.classList.toggle('dark')}
+
+function totals(){let s=[...document.querySelectorAll('.amt')].reduce((a,e)=>a+ +e.value,0),p=[...document.querySelectorAll('.pay')].reduce((a,e)=>a+ +e.value,0);
+document.getElementById('total').textContent='$'+s.toLocaleString();let o=document.getElementById('over');o.className=p===s?'muted':'warn';o.textContent='Places total $'+p.toLocaleString()+'. '+(p===s?'Matches the money.':p<s?'$'+(s-p).toLocaleString()+' left to assign before you can save.':'$'+(p-s).toLocaleString()+' more than the money. Lower a place before you can save.')}
+function who(){let n=+document.getElementById('min').value||0,x=+document.getElementById('max').value||0,g=document.getElementById('g').value;
+let l=[...new Set([n,x?x+1:0].filter(Boolean))].sort((a,b)=>a-b),bands=[];let f=null;for(const v of l){bands.push([f,v-1]);f=v}bands.push([f,null]);
+let h='';for(const w of (g?['Women','Men']:['Anyone']))for(const [a,b] of bands){let ages=a==null&&b==null?'any age':a==null?'under '+(b+1):b==null?a+' and over':a+' to '+b;
+let ok=(!g||g===w)&&(!n||(a??0)>=n)&&(!x||(b??999)<=x);h+='<li><span>'+w+', '+ages+'</span>'+(ok?'<strong>Can win</strong>':'<span class=no>Cannot win</span>')+'</li>'}
+document.getElementById('who').innerHTML=h}
+who();totals();
+</script></body></html>

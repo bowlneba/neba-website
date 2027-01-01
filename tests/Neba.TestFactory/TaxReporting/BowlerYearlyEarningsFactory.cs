@@ -12,7 +12,8 @@ internal static class BowlerYearlyEarningsFactory
         IReadOnlyCollection<TournamentEarningRow>? tournaments = null,
         IReadOnlyCollection<SeriesPayoutEarningRow>? seriesPayouts = null,
         bool? canTakeScholarship = null,
-        IReadOnlyCollection<SidePrizeEarningRow>? sidePrizes = null)
+        IReadOnlyCollection<SidePrizeEarningRow>? sidePrizes = null,
+        IReadOnlyCollection<SideFundEarningRow>? sideFunds = null)
         => new()
         {
             BowlerId = bowlerId ?? BowlerId.New(),
@@ -20,7 +21,8 @@ internal static class BowlerYearlyEarningsFactory
             CanTakeScholarship = canTakeScholarship ?? false,
             Tournaments = tournaments ?? [TournamentEarningRowFactory.Create()],
             SeriesPayouts = seriesPayouts ?? [SeriesPayoutEarningRowFactory.Create()],
-            SidePrizes = sidePrizes ?? []
+            SidePrizes = sidePrizes ?? [],
+            SideFunds = sideFunds ?? []
         };
 
     // Pattern B: each bowler draws its own rows from the shared faker.

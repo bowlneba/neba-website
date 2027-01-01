@@ -45,6 +45,12 @@ internal static class SeasonTournamentDtoMapping
                     Slug = s.Slug,
                     LogoUrl = s.LogoUrl,
                 })],
+                SidePrizeFunds = [.. tournament.SidePrizeFunds.Select(fund => new SeasonTournamentSidePrizeFundResponse
+                {
+                    Name = fund.Name,
+                    Total = fund.Total,
+                    SponsorNames = fund.SponsorNames,
+                })],
                 OilPatterns = [.. tournament.OilPatterns.Select(op => new TournamentOilPatternResponse
                 {
                     Name = op.Name,

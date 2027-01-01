@@ -22,11 +22,14 @@ internal sealed class EditTournamentCommandHandler(
         AppDbContext appDbContext,
         IFusionCache cache,
         IBackgroundJobScheduler backgroundJobScheduler,
+        IKeyedLockProvider locks,
         TimeProvider timeProvider,
         IPermissionDenialReader permissionDenialReader,
         ILogger<EditTournamentCommandHandler> logger)
     : ICommandHandler<EditTournamentCommand, EditTournamentResult>
 {
+    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(30);
+
     public async Task<ErrorOr<EditTournamentResult>> HandleAsync(EditTournamentCommand command, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
@@ -105,6 +108,22 @@ internal sealed class EditTournamentCommandHandler(
             return updateResult.Errors;
         }
 
+        // Side prize funds are for singles only. The lock is held through the save, so none can be added meanwhile.
+        var isTeamEvent = tournament.TournamentType.TeamSize > 1;
+        using var fundLock = isTeamEvent
+            ? await locks.TryAcquireAsync(SidePrizeFundLock.Key(tournament.Id), LockWait, cancellationToken)
+            : null;
+
+        if (isTeamEvent)
+        {
+            var noFunds = await EnsureNoSidePrizeFundsAsync(fundLock, tournament.Id, cancellationToken);
+
+            if (noFunds.IsError)
+            {
+                return noFunds.Errors;
+            }
+        }
+
         var sideCutChange = SideCutTypeChange.Unchanged;
         if (tournament.TournamentType != previousType)
         {
@@ -141,6 +160,18 @@ internal sealed class EditTournamentCommandHandler(
         return new EditTournamentResult { SideCutsDeleted = sideCutChange == SideCutTypeChange.Deleted };
     }
 
+    private async Task<ErrorOr<Success>> EnsureNoSidePrizeFundsAsync(
+        IDisposable? fundLock, TournamentId tournamentId, CancellationToken cancellationToken)
+    {
+        return fundLock switch
+        {
+            null => SidePrizeFundErrors.Busy,
+            _ when await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournamentId, cancellationToken)
+                => SidePrizeFundErrors.SinglesOnly,
+            _ => Result.Success
+        };
+    }
+
     private sealed record TournamentEdit(
         TournamentId TournamentId,
         SeasonId PreviousSeasonId,
@@ -160,6 +191,9 @@ internal sealed class EditTournamentCommandHandler(
 
         // A Series shows its Stage tournaments' names, dates and types, and the next Stage for its list.
         await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: cancellationToken);
+
+        // The sponsor page lists each sponsored tournament's name and dates.
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.SponsorshipsTag, token: cancellationToken);
 
         // The next tournament shows this one's name, season and winners as its defending champions, and a
         // truncated tournament passes its own previous winners on, so any edit can change what they show.

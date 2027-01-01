@@ -6,6 +6,7 @@ using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Entities;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Storage.Domain;
@@ -50,11 +51,29 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         await _serviceProvider.DisposeAsync();
     }
 
-    private DeleteTournamentCommandHandler CreateHandler(IBackgroundJobScheduler? backgroundJobScheduler = null)
+    // The lock's key is the tournament's, so any other key fails the test.
+    private static IKeyedLockProvider Locks(bool granted = true)
+    {
+        var held = new Mock<IDisposable>(MockBehavior.Strict);
+        held.Setup(l => l.Dispose());
+        var mock = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        mock
+            .Setup(l => l.TryAcquireAsync(
+                It.Is<string>(key => key.StartsWith("side-prize-funds:", StringComparison.Ordinal)),
+                TimeSpan.FromSeconds(30),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(granted ? held.Object : null);
+
+        return mock.Object;
+    }
+
+    private DeleteTournamentCommandHandler CreateHandler(
+        IBackgroundJobScheduler? backgroundJobScheduler = null,
+        IKeyedLockProvider? locks = null)
     {
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         var scheduler = backgroundJobScheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object;
-        return new DeleteTournamentCommandHandler(_dbContext, scheduler, cache);
+        return new DeleteTournamentCommandHandler(_dbContext, scheduler, locks ?? Locks(), cache);
     }
 
     private async Task<Tournament> SeedTournamentAsync(CancellationToken ct, StoredFile? logo = null)
@@ -226,6 +245,60 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         }
 
         (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBe(paid);
+    }
+
+    [Theory(DisplayName = "HandleAsync refuses to delete a tournament only when a side prize fund has winners")]
+    [InlineData(true, TestDisplayName = "Fund with a winner")]
+    [InlineData(false, TestDisplayName = "Fund without winners")]
+    public async Task HandleAsync_ShouldRefuseDelete_OnlyWhenASideFundHasWinners(bool hasWinner)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id);
+        var bowler = BowlerFactory.Create();
+        var fund = SidePrizeFundFactory.Create(tournament.Id);
+        if (hasWinner)
+        {
+            fund.ReplaceWinners(
+                [SidePrizeFundWinnerDefinitionFactory.Create(bowler.Id)],
+                SidePrizeFundFactsFactory.Create(bowlers: new Dictionary<BowlerId, SidePrizeFundBowler>
+                {
+                    [bowler.Id] = SidePrizeFundBowlerFactory.Create()
+                })).IsError.ShouldBeFalse();
+        }
+
+        _dbContext.AddRange(season, tournament, bowler, fund);
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBe(hasWinner);
+        if (hasWinner)
+        {
+            result.FirstError.Code.ShouldBe("Tournament.HasSideFundWinners");
+        }
+
+        (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBe(hasWinner);
+    }
+
+    [Fact(DisplayName = "HandleAsync should keep the tournament when someone else holds its side prize funds")]
+    public async Task HandleAsync_ShouldReturnBusy_WhenSidePrizeFundsAreLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+        var handler = CreateHandler(locks: Locks(granted: false));
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SidePrizeFundErrors.Busy);
+        (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBeTrue();
     }
 
     private async Task<Tournament> SeedSecondTournamentAsync(SeasonId seasonId, CancellationToken ct)
@@ -715,5 +788,24 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         var file = queued.Files.ShouldHaveSingleItem();
         file.Container.ShouldBe(artifact.File.Container);
         file.Path.ShouldBe(artifact.File.Path);
+    }
+
+    [Fact(DisplayName = "HandleAsync clears the sponsor page cache when the command is valid")]
+    public async Task HandleAsync_ShouldInvalidateSponsorCacheTag_WhenCommandIsValid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string key = "sponsor-page-cache-test";
+        await cache.GetOrSetAsync(key, _ => Task.FromResult("stale"), tags: ["neba:sponsorships"], token: ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
 }

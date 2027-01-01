@@ -18,6 +18,7 @@
             }
             else if (Sources.Earnings.TournamentEarnings.Count == 0
                 && Sources.Earnings.SidePrizeEarnings.Count == 0
+                && Sources.Earnings.SideFundEarnings.Count == 0
                 && Sources.Earnings.SeriesPayoutEarnings.Count == 0)
             {
                 <p class="mgmt-muted">No earnings this year.</p>
@@ -74,6 +75,20 @@
                             <li @key="(prize.TournamentId, prize.Kind)">
                                 <span>@prize.TournamentName<span class="mgmt-muted mgmt-small">@SidePrizeNote(prize)</span></span>
                                 <b class="src-amount">@TaxEarningsDisplay.Money(prize.Amount)</b>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                if (Sources.Earnings.SideFundEarnings.Count > 0)
+                {
+                    <h2 class="src-head">Side prize funds</h2>
+                    <ul class="src-list">
+                        @foreach (var win in Sources.Earnings.SideFundEarnings)
+                        {
+                            <li @key="(win.TournamentId, win.FundName)">
+                                <span>@win.TournamentName<span class="mgmt-muted mgmt-small">@(" ended " + TaxEarningsDisplay.Date(win.EndDate) + ", " + win.FundName + (win.IsScholarship ? ", scholarship, not counted" : string.Empty))</span></span>
+                                <b class="src-amount">@TaxEarningsDisplay.Money(win.Amount)</b>
                             </li>
                         }
                     </ul>

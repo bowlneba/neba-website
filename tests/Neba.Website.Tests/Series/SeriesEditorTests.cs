@@ -112,6 +112,7 @@ public sealed class SeriesEditorTests : IDisposable
     private static SeasonTournamentResponse Tournament(string id, DateOnly start)
         => new()
         {
+            SidePrizeFunds = [],
             Id = id,
             Name = "Tournament " + id,
             StartDate = start,

@@ -20,7 +20,9 @@ public sealed class ListTournamentsInSeasonEndpointTests
     {
         // Arrange
         var seasonId = new SeasonId("01000000000000000000000001");
-        var dtos = SeasonTournamentDtoFactory.Bogus(3, 42);
+        var dtos = SeasonTournamentDtoFactory.Bogus(3, 42)
+            .Select(dto => dto with { SidePrizeFunds = [SeasonTournamentSidePrizeFundDtoFactory.Create()] })
+            .ToList();
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var queryHandlerMock = new Mock<IQueryHandler<ListTournamentsInSeasonQuery, IReadOnlyCollection<SeasonTournamentDto>>>(MockBehavior.Strict);

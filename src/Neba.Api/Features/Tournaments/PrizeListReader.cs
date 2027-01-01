@@ -13,6 +13,10 @@ namespace Neba.Api.Features.Tournaments;
 
 internal sealed record PrizeListBowler(Name Name, Gender? Gender, DateOnly? DateOfBirth, string? UsbcId);
 
+internal sealed record PrizeListSavedFundWinner(BowlerId BowlerId, int Place, decimal Amount, bool IsScholarship);
+
+internal sealed record PrizeListSavedFund(string Name, IReadOnlyList<PrizeListSavedFundWinner> Winners);
+
 internal sealed record PrizeListResult(BowlerId BowlerId, int Place, decimal PrizeMoney, int Points, bool IsScholarship);
 
 /// <summary>Everything the prize list page and its printed copies are made from.</summary>
@@ -31,7 +35,8 @@ internal sealed record PrizeListData(
     decimal? HighSideCutTotal,
     decimal? TitleCashAmount,
     decimal? UnusedEntryAmount,
-    IReadOnlyDictionary<BowlerId, HeldEntry> HeldEntries)
+    IReadOnlyDictionary<BowlerId, HeldEntry> HeldEntries,
+    IReadOnlyList<PrizeListSavedFund> Funds)
 {
     public bool IsOpen => TournamentPrizeList.IsOpen(Status, ResultsRecordedAt);
 
@@ -98,9 +103,12 @@ internal sealed class PrizeListReader(
             : [.. saved.SidePrizes.Select(p => new SidePrizeDefinition(
                 p.Kind, p.BallReason, p.BowlerId, p.Amount, p.IsScholarship))];
 
+        var funds = await ReadFundsAsync(id, cancellationToken);
+
         var bowlerIds = tournamentBowlerIds
             .Union(unused)
             .Union(savedPrizes?.Select(p => p.BowlerId) ?? [])
+            .Union(funds.SelectMany(f => f.Winners).Select(w => w.BowlerId))
             .ToList();
         var bowlers = await appDbContext.Bowlers
             .AsNoTracking()
@@ -144,7 +152,25 @@ internal sealed class PrizeListReader(
             saved?.HighSideCutTotal,
             titleCashAmount,
             isChampions ? header.EntryFee : null,
-            heldEntries);
+            heldEntries,
+            funds);
+    }
+
+    private async Task<List<PrizeListSavedFund>> ReadFundsAsync(TournamentId id, CancellationToken cancellationToken)
+    {
+        var funds = await appDbContext.SidePrizeFunds
+            .AsNoTracking()
+            .Where(f => f.TournamentId == id)
+            .Select(f => new
+            {
+                f.Name,
+                Winners = f.Winners
+                    .Select(w => new PrizeListSavedFundWinner(w.BowlerId, w.Place, w.Amount, w.IsScholarship))
+                    .ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        return [.. funds.Select(f => new PrizeListSavedFund(f.Name, f.Winners))];
     }
 
     /// <summary>

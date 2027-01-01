@@ -331,4 +331,17 @@ public sealed class PermissionsTests
         found.ShouldBe(Permissions.ManagePrizeList);
         Permissions.List.ShouldContain(Permissions.ManagePrizeList);
     }
+
+    [Fact(DisplayName = "ManageSideFunds should have its value and be listed")]
+    public void ManageSideFunds_ShouldBeListed()
+    {
+        // Arrange
+
+        // Act
+        var found = Permissions.FromValue("Tournaments.ManageSideFunds");
+
+        // Assert
+        found.ShouldBe(Permissions.ManageSideFunds);
+        Permissions.List.ShouldContain(Permissions.ManageSideFunds);
+    }
 }

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
@@ -17,10 +18,18 @@ internal sealed record PrizeListSideRow(
     string Kind, string? BallReason, BowlerId BowlerId, string Name, string LegalName, string? UsbcId, int? QualifyingTotal,
     string? SideCutName, decimal? Amount, bool IsScholarship);
 
+internal sealed record PrizeListFundRow(
+    int Place, BowlerId BowlerId, string Name, string LegalName, string? UsbcId, int? QualifyingTotal,
+    decimal Amount, bool IsScholarship);
+
+internal sealed record PrizeListFund(string Name, IReadOnlyList<PrizeListFundRow> Winners);
+
 internal sealed record PrizeListModel(
     string TournamentName, string? CenterName, DateOnly StartDate, DateOnly EndDate, int? Entries, int Finalists,
     IReadOnlyList<string> LanePatterns,
-    IReadOnlyList<PrizeListPlaceRow> Places, IReadOnlyList<PrizeListSideRow> SidePrizes);
+    IReadOnlyList<PrizeListPlaceRow> Places, IReadOnlyList<PrizeListSideRow> SidePrizes,
+    // Hashed apart, so a tournament without fund winners hashes as it always has.
+    [property: JsonIgnore] IReadOnlyList<PrizeListFund> Funds);
 
 /// <summary>Turns a tournament's data and side prizes into the lines a prize list prints.</summary>
 internal static class PrizeListModelBuilder
@@ -33,8 +42,29 @@ internal static class PrizeListModelBuilder
         return new(data.TournamentName, data.CenterName, data.StartDate, data.EndDate, data.Entries,
             data.Finalists, data.LanePatterns,
             PlaceRows(data, prizes, totals, oneBowler),
-            SideRows(data, prizes, totals, oneBowler));
+            SideRows(data, prizes, totals, oneBowler),
+            Funds(data, totals));
     }
+
+    // Sorted here, so the order rows come back from the database changes neither the print nor the hash.
+    private static List<PrizeListFund> Funds(PrizeListData data, Dictionary<BowlerId, int> totals)
+        => [.. data.Funds
+            .Where(fund => fund.Winners.Count > 0)
+            .OrderBy(fund => fund.Name, StringComparer.Ordinal)
+            .Select(fund => new PrizeListFund(
+                fund.Name,
+                [.. fund.Winners
+                    .Select(w => new PrizeListFundRow(
+                        w.Place, w.BowlerId,
+                        data.Bowlers[w.BowlerId].Name.ToDisplayName(),
+                        data.Bowlers[w.BowlerId].Name.ToLegalName(),
+                        data.Bowlers[w.BowlerId].UsbcId,
+                        totals.TryGetValue(w.BowlerId, out var total) ? total : null,
+                        w.Amount,
+                        w.IsScholarship))
+                    .OrderBy(w => w.Place)
+                    .ThenBy(w => w.Name, StringComparer.Ordinal)
+                    .ThenBy(w => w.BowlerId.ToString(), StringComparer.Ordinal)]))];
 
     private static List<PrizeListPlaceRow> PlaceRows(
         PrizeListData data, IReadOnlyCollection<SidePrizeDefinition> prizes,
@@ -110,6 +140,16 @@ internal static class PrizeListModelBuilder
             SidePrizes = [.. model.SidePrizes.Select(p => p with { UsbcId = null })]
         };
 
-        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(printed)));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(printed);
+
+        if (model.Funds.Count > 0)
+        {
+            var funds = copy == PrizeListCopy.Usbc
+                ? model.Funds
+                : [.. model.Funds.Select(f => f with { Winners = [.. f.Winners.Select(w => w with { UsbcId = null })] })];
+            bytes = [.. bytes, .. JsonSerializer.SerializeToUtf8Bytes(funds)];
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 }

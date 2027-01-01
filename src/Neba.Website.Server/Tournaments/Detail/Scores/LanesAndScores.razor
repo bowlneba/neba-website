@@ -2,22 +2,37 @@
 
 @if (HasSwitch)
 {
-    <div class="scores-switch" role="group" aria-label="Show">
-        <button type="button" aria-pressed="@(ShowingScores ? "false" : "true")" @onclick="ShowFirst">@(IsScheduled ? "Lane assignments" : "Results")</button>
-        <button type="button" aria-pressed="@(ShowingScores ? "true" : "false")" @onclick="ShowScores">Squad scores</button>
+    <div class="scores-switch @(Funds.Count > 0 ? "scores-switch--funds" : string.Empty)" role="group" aria-label="Show">
+        <button type="button" aria-pressed="@Pressed(FirstView)" @onclick="ShowFirst">@(IsScheduled ? "Lane assignments" : "Results")</button>
+        @for (var i = 0; i < Funds.Count; i++)
+        {
+            var view = FundView(i);
+            <button type="button" aria-pressed="@Pressed(view)" @onclick="@(() => Show(view))">@Funds[i].Name</button>
+        }
+        @if (HasScores)
+        {
+            <button type="button" aria-pressed="@Pressed(ScoresView)" @onclick="ShowScores">Squad scores</button>
+        }
     </div>
 }
 
 @if (IsScheduled)
 {
-    <div hidden="@((HasScores || _loading) && ShowingScores)">
-        <LaneAssignments TournamentId="@TournamentId" HideHeading="@HasScores" />
+    <div hidden="@((HasSwitch || _loading) && !ShowingFirst)">
+        <LaneAssignments TournamentId="@TournamentId" HideHeading="@HasSwitch" />
     </div>
 }
 else if (HasResults)
 {
-    <div hidden="@((HasScores || _loading) && ShowingScores)">
+    <div hidden="@((HasSwitch || _loading) && !ShowingFirst)">
         @Results
+    </div>
+}
+
+@for (var i = 0; i < Funds.Count; i++)
+{
+    <div hidden="@(HasSwitch && View != FundView(i))">
+        <SidePrizeFundResults Fund="@Funds[i]" />
     </div>
 }
 

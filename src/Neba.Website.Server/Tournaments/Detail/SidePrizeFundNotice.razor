@@ -1,0 +1,24 @@
+@using Humanizer
+@namespace Neba.Website.Server.Tournaments.Detail
+
+<section class="purse" aria-labelledby="@_headingId">
+    <div class="purse__top">
+        <h2 id="@_headingId">@Fund.Name</h2>
+        <span class="purse__amount">@SidePrizeFundText.Money(Fund.Total)</span>
+    </div>
+    <p>@Fund.Sentence</p>
+    <ul class="purse__places">
+        @for (var i = 0; i < Fund.Places.Count; i++)
+        {
+            <li>@((i + 1).ToOrdinal()) <strong>@SidePrizeFundText.Money(Fund.Places[i])</strong></li>
+        }
+    </ul>
+    <SidePrizeFundSources Sources="@Fund.Sources" />
+</section>
+
+@code {
+    private readonly string _headingId = "fund-" + Guid.NewGuid().ToString("N");
+
+    [Parameter, EditorRequired]
+    public SidePrizeFundViewModel Fund { get; set; } = default!;
+}

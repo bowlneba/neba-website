@@ -39,5 +39,14 @@ Quas voluptatibus at rerum est impedit in ut esse.,
       EndDate: Date_4,
       TitleSponsor: false
     }
+  ],
+  SidePrizeFundsSponsored: [
+    {
+      TournamentId: 01JZ8K3M4N5P6Q7R8S9T0V1W2X,
+      TournamentName: Spring Open,
+      StartDate: Date_5,
+      EndDate: Date_6,
+      FundName: Youth Prize Fund
+    }
   ]
 }

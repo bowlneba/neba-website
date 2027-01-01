@@ -26,6 +26,7 @@ import { handleArtifactsRequest, mockArtifactTournament } from './mock-artifacts
 import { handleFinesRequest, mockFineTournament } from './mock-fines';
 import { handleReportsRequest, mockReportTournament } from './mock-reports';
 import { handlePrizeListRequest, mockPrizeListTournament } from './mock-prize-list';
+import { handleSidePrizeRequest, mockSidePrizeTournament } from './mock-side-prizes';
 import { handleLineageRequest, mockLineageTournament } from './mock-lineage';
 import { handleTaxPayRequest } from './mock-tax-pay';
 export * from './mock-tax-pay';
@@ -256,6 +257,10 @@ const MOCK_SPONSOR_PRO_SHOP_PLUS = {
   sponsorContactEmailAddress: null,
   sponsorContactPhoneNumber: null,
   sponsorContactPhoneNumberType: null,
+  // Sponsors.spec.ts: a fund in the title-sponsored tournament, so the tournament must still show once.
+  sidePrizeFundsSponsored: [
+    { tournamentId: '01JX0000000000000000000010', tournamentName: 'NEBA Spring Classic', startDate: '2024-09-21', endDate: '2024-09-21', fundName: 'Youth Prize Fund' },
+  ],
   tournamentsSponsored: [
     {
       tournamentId: '01JX0000000000000000000010', // MOCK_TOURNAMENT_ID
@@ -290,7 +295,7 @@ export const MOCK_SERIES_NO_FINALE_ID = '01JX0000000000000000000501'; // past Se
 export const MOCK_SERIES_LOGO_ID = '01JX0000000000000000000502'; // logo edit; one copy per project
 export const MOCK_SERIES_NAME = 'Vincent Hall Memorial Series';
 export const MOCK_SERIES_LOGO_URL = 'http://localhost:5151/mock-storage/series/logo/vincent-hall.png';
-export const MOCK_SERIES_FINALE_DATE = '2030-09-28'; // a Saturday
+export const MOCK_SERIES_FINALE_DATE = '2100-09-25'; // a Saturday
 export const MOCK_SERIES_QUALIFYING_STAGE_TOURNAMENT_ID = '01JX0000000000000000000300';
 export const MOCK_SERIES_PLACEMENT_STAGE_TOURNAMENT_ID = '01JX0000000000000000000304';
 export const MOCK_PLAIN_TOURNAMENT_NAME = 'NEBA Spring Classic';
@@ -1993,7 +1998,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   sponsors: [],
   oilPatterns: [],
   hasOilPattern: false,
-  oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
+  oilPatternRevealDateTime: '2100-01-01T00:00:00+00:00',
   winners: [],
   results: [],
 };
@@ -2050,7 +2055,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000042', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
   hasOilPattern: true,
-  oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
+  oilPatternRevealDateTime: '2100-01-01T00:00:00+00:00',
   winners: [],
   results: [],
 };
@@ -2578,6 +2583,8 @@ const mockScoreSquads = [
 const squadScores = new Map<string, object[]>([
   [MOCK_TOURNAMENT_SCORES_ID, mockScoreSquads],
   [MOCK_TOURNAMENT_SCORES_FINISHED_ID, mockScoreSquads],
+  // The literal id of MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID, declared further down.
+  ['01JX0000000000000000000971', mockScoreSquads],
 ]);
 
 laneSquads.set(MOCK_TOURNAMENT_SCORES_ID, freshLanes());
@@ -2825,7 +2832,51 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
   }];
 })));
 
+// TournamentDetail.spec.ts: a youth prize fund before the event, and after it with winners, results and squad scores.
+export const MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID = '01JX0000000000000000000970';
+export const MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID = '01JX0000000000000000000971';
+
+const mockSideFund = (winners: [number, string, number][]) => ({
+  name: 'Youth Prize Fund',
+  minimumAge: null,
+  maximumAge: 17,
+  gender: null,
+  total: 1300,
+  sources: [
+    { name: 'Sample Pro Shop', sponsorSlug: 'sample-pro-shop', logoUrl: null, amount: 1000 },
+    { name: 'NEBA', sponsorSlug: null, logoUrl: null, amount: 300 },
+  ],
+  places: [550, 350, 200, 120, 80].map((amount, index) => ({ place: index + 1, amount })),
+  winners: winners.map(([place, name, amount], index) => ({ bowlerId: `01JX000000000000000000017${index}`, place, name, amount })),
+});
+
+const sideFundTournaments: [string, object][] = [
+  [MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID, {
+    ...MOCK_TOURNAMENT_DETAIL,
+    id: MOCK_TOURNAMENT_SIDE_FUND_OPEN_ID,
+    name: 'NEBA Youth Fund Open',
+    startDate: '2100-10-16',
+    endDate: '2100-10-17',
+    status: 'Scheduled',
+    winners: [],
+    results: [],
+    sidePrizeFunds: [mockSideFund([])],
+  }],
+  [MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID, {
+    ...MOCK_TOURNAMENT_DETAIL,
+    id: MOCK_TOURNAMENT_SIDE_FUND_WINNERS_ID,
+    name: 'NEBA Youth Fund Classic',
+    // The tournament type must have squad scores turned on.
+    tournamentType: 'Singles',
+    status: 'Completed',
+    results: [['Pat Winner', 1, 2500, 100], ['Drew Second', 2, 1400, 85], ['Lee Third', 3, 900, 70]]
+      .map(([bowlerName, place, prizeMoney, points]) => ({ bowlerName, place, prizeMoney, points })),
+    sidePrizeFunds: [mockSideFund([[1, 'Alex Sample', 550], [2, 'Jordan Example', 275], [2, 'Casey Placeholder', 275], [4, 'Morgan Test', 120]])],
+  }],
+];
+
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
+  ...sideFundTournaments,
   ...laneTournaments,
   ...lanesTournaments,
   ...portalLanesTournaments,
@@ -3174,7 +3225,8 @@ export const MOCK_SEASONS = {
       id: MOCK_SEASON_ID,
       description: '2025-2026 Season',
       startDate: '2025-09-01',
-      endDate: '2026-05-31',
+      // The schedule shows the season that holds the current year, so this one must never expire.
+      endDate: `${new Date().getFullYear()}-12-31`,
     },
   ],
 };
@@ -3517,7 +3569,7 @@ function resolveTournamentDetailRoute(pathname: string): object | null {
   if (tournamentId === MOCK_TOURNAMENT_ID) return MOCK_TOURNAMENT_DETAIL;
   const fineTournament =
     mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId) ?? mockReportTournament(tournamentId)
-    ?? mockPrizeListTournament(tournamentId) ?? mockLineageTournament(tournamentId);
+    ?? mockPrizeListTournament(tournamentId) ?? mockLineageTournament(tournamentId) ?? mockSidePrizeTournament(tournamentId);
   if (fineTournament) return { ...MOCK_TOURNAMENT_DETAIL, ...fineTournament, sponsors: [], winners: [] };
   if (EXTRA_TOURNAMENT_DETAILS.has(tournamentId)) return EXTRA_TOURNAMENT_DETAILS.get(tournamentId) ?? null;
   const created = createdTournaments.get(tournamentId);
@@ -3599,7 +3651,23 @@ function sendPortalScoreSheet(res: ServerResponse, pathname: string): boolean {
   return true;
 }
 
+// The side prize fields are required on these responses, and most mocks predate them. Filled in place: tests change
+// the returned objects.
+function withSidePrizeFields(pathname: string, data: object | null): object | null {
+  if (data === null) return null;
+  if (/^\/tournaments\/01[^/]+$/.test(pathname)) (data as { sidePrizeFunds?: object[] }).sidePrizeFunds ??= [];
+  if (/^\/seasons\/[^/]+\/tournaments$/.test(pathname)) {
+    for (const tournament of (data as { items: { sidePrizeFunds?: object[] }[] }).items) tournament.sidePrizeFunds ??= [];
+  }
+  if (/^\/sponsors\/[^/]+$/.test(pathname)) (data as { sidePrizeFundsSponsored?: object[] }).sidePrizeFundsSponsored ??= [];
+  return data;
+}
+
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
+  return withSidePrizeFields(pathname, resolveAnyGetRoute(pathname, searchParams));
+}
+
+function resolveAnyGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
     resolveTaxReportingGetRoute(pathname, searchParams) ??
@@ -3780,6 +3848,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledPrizeList) return;
+
+  const handledSidePrizes = await handleSidePrizeRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+    sponsorName: (id) => MOCK_SPONSORS_ACTIVE.items.find((sponsor) => sponsor.sponsorId === id)?.name ?? 'Sponsor',
+  });
+  if (handledSidePrizes) return;
 
   const handledLineage = await handleLineageRequest(req, res, requestUrl, {
     readBody: readRequestBody,

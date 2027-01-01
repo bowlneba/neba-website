@@ -18,9 +18,12 @@ namespace Neba.Api.Features.Tournaments.DeleteTournament;
 internal sealed class DeleteTournamentCommandHandler(
         AppDbContext appDbContext,
         IBackgroundJobScheduler backgroundJobScheduler,
+        IKeyedLockProvider locks,
         IFusionCache cache)
     : ICommandHandler<DeleteTournamentCommand, Deleted>
 {
+    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(30);
+
     public async Task<ErrorOr<Deleted>> HandleAsync(DeleteTournamentCommand command, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
@@ -56,6 +59,21 @@ internal sealed class DeleteTournamentCommandHandler(
             return TournamentErrors.HasFines(command.TournamentId);
         }
 
+        // Held through the save, so winners cannot be saved between the check below and the delete.
+        using var fundLock = await locks.TryAcquireAsync(
+            SidePrizeFundLock.Key(command.TournamentId), LockWait, cancellationToken);
+        if (fundLock is null)
+        {
+            return SidePrizeFundErrors.Busy;
+        }
+
+        // Side prize funds cascade away, and season winnings and earnings count what their winners were paid.
+        if (await appDbContext.SidePrizeFunds.AnyAsync(
+                fund => fund.TournamentId == command.TournamentId && fund.Winners.Any(), cancellationToken))
+        {
+            return TournamentErrors.HasSideFundWinners(command.TournamentId);
+        }
+
         // Registrations cascade away with the squads, and the 1099 entry count reads the paid ones.
         if (await HasPaidRegistrationsAsync(command.TournamentId, cancellationToken))
         {
@@ -80,6 +98,7 @@ internal sealed class DeleteTournamentCommandHandler(
 
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
         await cache.RemoveByTagAsync($"neba:tournaments:{seasonId}", token: cancellationToken);
+        await cache.RemoveByTagAsync(CacheDescriptors.Sponsors.SponsorshipsTag, token: cancellationToken);
 
         // Deleting a finalized tournament removes its results, which other Invitationals' eligible lists counted.
         await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.EligibleBowlersTag, token: cancellationToken);

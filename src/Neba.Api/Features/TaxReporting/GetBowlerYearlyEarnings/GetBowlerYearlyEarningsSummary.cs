@@ -12,7 +12,7 @@ internal sealed class GetBowlerYearlyEarningsSummary
     public GetBowlerYearlyEarningsSummary()
     {
         Summary = "Gets a bowler's earnings for a year.";
-        Description = "Returns each tournament prize, side prize and Series payout that counts toward the bowler's earnings in the year. A known bowler with no earnings gets empty lists. Requires the Tax.ViewReadiness permission.";
+        Description = "Returns each tournament prize, side prize, side prize fund win and Series payout that counts toward the bowler's earnings in the year. A known bowler with no earnings gets empty lists. Requires the Tax.ViewReadiness permission.";
 
         ExampleRequest = new GetBowlerYearlyEarningsRequest { Year = 2026, BowlerId = "01000000000000000000000001" };
 
@@ -47,7 +47,8 @@ internal sealed class GetBowlerYearlyEarningsSummary
                         Amount = 750m
                     }
                 ],
-                SidePrizeEarnings = []
+                SidePrizeEarnings = [],
+                SideFundEarnings = []
             });
         Response(400, "The year is out of range or the bowler ID is not a ULID.");
         Response(401, "No valid bearer token provided.");

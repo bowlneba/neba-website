@@ -130,6 +130,9 @@ internal sealed class ListTournamentsInSeasonQueryHandler(
 
         var seriesByTournament = await tournamentSeriesReader.LoadAsync([.. rows.Select(row => row.Id)], cancellationToken);
 
+        var funds = await PublicSidePrizeFunds.LoadAsync(
+            appDbContext, _fileStorageService, [.. rows.Select(row => row.Id)], cancellationToken);
+
         var now = timeProvider.GetUtcNow();
 
         return [.. rows.Select(row =>
@@ -201,6 +204,12 @@ internal sealed class ListTournamentsInSeasonQueryHandler(
                 DefendingChampions = [.. defendingByTournament.GetValueOrDefault(row.Id, []).Select(team => team.ToDto())],
                 NextTournamentId = nextByTournament.TryGetValue(row.Id, out var nextId) ? nextId : null,
                 Series = seriesByTournament.GetValueOrDefault(row.Id),
+                SidePrizeFunds = [.. funds[row.Id].Select(fund => new SeasonTournamentSidePrizeFundDto
+                {
+                    Name = fund.Name,
+                    Total = fund.Total,
+                    SponsorNames = [.. fund.Sources.Where(source => source.SponsorSlug is not null).Select(source => source.Name)]
+                })],
             };
         })];
     }

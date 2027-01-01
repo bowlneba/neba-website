@@ -1,0 +1,26 @@
+@namespace Neba.Website.Server.Tournaments.Detail
+
+<div class="fund-sources">
+    @foreach (var source in Sources)
+    {
+        @if (source.SponsorSlug is null)
+        {
+            <span><strong>@source.Name</strong> @SidePrizeFundText.Money(source.Amount)</span>
+        }
+        else
+        {
+            <a href="@("/sponsors/" + source.SponsorSlug)">
+                @if (source.LogoUrl is not null)
+                {
+                    <img src="@source.LogoUrl.AbsoluteUri" alt="" />
+                }
+                <span>@source.Name @SidePrizeFundText.Money(source.Amount)</span>
+            </a>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SidePrizeFundSourceViewModel> Sources { get; set; } = [];
+}

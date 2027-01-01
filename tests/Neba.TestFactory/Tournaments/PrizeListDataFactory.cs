@@ -22,7 +22,8 @@ public static class PrizeListDataFactory
         IReadOnlyList<QualifyingPerformance>? order = null,
         IReadOnlyDictionary<BowlerId, string>? sideCutNames = null,
         TournamentStatus? status = null,
-        TournamentId? tournamentId = null)
+        TournamentId? tournamentId = null,
+        IReadOnlyList<PrizeListSavedFund>? funds = null)
     {
         var listed = results ?? [];
 
@@ -50,6 +51,7 @@ public static class PrizeListDataFactory
             null,
             null,
             null,
-            new Dictionary<BowlerId, HeldEntry>());
+            new Dictionary<BowlerId, HeldEntry>(),
+            funds ?? []);
     }
 }

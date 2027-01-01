@@ -56,6 +56,7 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
     private static SeasonTournamentResponse Tournament(string id, DateOnly start, string status = "Scheduled", int teamSize = 1)
         => new()
         {
+            SidePrizeFunds = [],
             Id = id,
             Name = "Tournament " + id,
             StartDate = start,

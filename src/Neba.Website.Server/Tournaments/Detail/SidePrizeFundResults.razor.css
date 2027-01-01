@@ -1,0 +1,29 @@
+.fund-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    color: var(--neba-text);
+    --gold-ink: #7a5a12;
+}
+
+.fund-results h2 {
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 2px solid var(--neba-gray-200);
+    font-family: var(--neba-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.fund-results p {
+    margin: 0;
+    color: var(--neba-text-muted);
+}
+
+.dark .fund-results {
+    --gold-ink: #F7DC93;
+}
+
+.fund-results td:last-child {
+    color: var(--gold-ink);
+}

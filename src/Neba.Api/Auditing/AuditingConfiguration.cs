@@ -72,6 +72,7 @@ internal static class AuditingConfiguration
         typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear), typeof(FineTemplate),
         typeof(BowlerFine), typeof(TournamentFinalist), typeof(Match), typeof(MatchCompetitor), typeof(MatchGameScore),
         typeof(TournamentArtifact), typeof(TournamentPrizeList), typeof(TournamentSidePrize), typeof(TournamentLineage),
+        typeof(SidePrizeFund), typeof(SidePrizeFundContribution), typeof(SidePrizeFundPlace), typeof(SidePrizeFundWinner),
         typeof(LineageFigures)
     ];
 

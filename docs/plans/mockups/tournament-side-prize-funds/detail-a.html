@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tournament page, option A: purse panel - mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--ink:#1f2937;--muted:#5b6472;--panel:#fff;--line:#e5e7ee;--bg:#fafafa;--link:#3E4FD9;--gold-ink:#7a5a12;--warn:#9a4407}
+html.dark{--ink:#f3f4f6;--muted:#b4bac6;--panel:#1f2128;--line:#383c47;--bg:#141519;--link:#A5AEEB;--gold-ink:#F7DC93;--warn:#fbbf24}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--neba-font-base)}
+h1,h2,h3{margin:0;font-family:var(--neba-font-display);line-height:1.2;text-wrap:balance}
+p{margin:0} a{color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+[hidden]{display:none!important}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.num{text-align:right;padding-right:28px} .num:last-child{padding-right:0}
+.muted{color:var(--muted)} .warn{color:var(--warn);font-weight:600}
+.btn{min-height:40px;padding:8px 16px;border:1px solid #3E4FD9;border-radius:6px;background:#3E4FD9;color:#fff;font:600 14px var(--neba-font-base);cursor:pointer}
+.btn.sec{background:transparent;color:var(--link)}
+.btn.danger{background:transparent;border-color:#CC080A;color:#CC080A} html.dark .btn.danger{color:#ff8a8c;border-color:#ff8a8c}
+.link{text-align:left;padding:0;border:0;background:none;color:var(--link);font:600 14px var(--neba-font-base);cursor:pointer}
+.tools{position:fixed;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 20px);padding:8px;border:1px dashed #B98C2D;border-radius:6px;background:#fdf6e3;color:#1f2937;font-size:13px;z-index:50}
+.tools button{font:13px var(--neba-font-base);padding:4px 8px;cursor:pointer}
+@media (max-width:767px){.tools{position:static;margin:14px}}
+
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 90px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px}
+.hero{background:var(--neba-blue-brand);color:#fff;padding:28px 20px;margin-bottom:22px}.hero div{max-width:1000px;margin:0 auto}.hero h1{font-size:30px;font-weight:800}
+.switch{display:inline-flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--panel);margin-bottom:18px;max-width:100%}
+.switch button{min-height:44px;padding:7px 16px;border:0;border-radius:6px;background:none;color:var(--muted);font:600 15px var(--neba-font-base);cursor:pointer}
+.switch button[aria-pressed=true]{background:#3E4FD9;color:#fff}
+.st{font-size:18px;font-weight:600;margin-bottom:8px}
+.res thead{border-top:2px solid var(--neba-gold)} .res td:last-child{font:600 15px var(--neba-font-display);color:var(--gold-ink)}
+.res th,.res td{padding:11px 14px}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;align-self:start}
+.logo{display:inline-grid;place-items:center;width:92px;height:46px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#052767;font:800 13px var(--neba-font-display)}
+.spon{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+.spon a{display:flex;gap:10px;align-items:center;font-weight:600}
+@media (max-width:767px){.wrap{display:block;padding:0 14px 30px}.rail{margin-top:22px}.switch{display:flex}.switch button{flex:1 1 30%;padding:6px 8px}.hero h1{font-size:22px}}
+
+.purse{border:1px solid var(--line);border-top:4px solid var(--neba-gold);border-radius:10px;background:var(--panel);padding:18px 20px;margin-bottom:26px}
+.purse .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.purse h2{font-size:20px}.amount{font:800 30px var(--neba-font-display);color:var(--gold-ink);font-variant-numeric:tabular-nums}
+.pays{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0;padding:10px 0;border-block:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sum{margin-bottom:14px}
+</style></head><body>
+<header class="hero"><div><h1>Sample Lanes Open Singles</h1><p>October 17 to 18, 2026, at Sample Lanes</p></div></header><div class="wrap"><main style="min-width:0">
+<div data-when="before"><section class="purse"><div class="top"><h2>Youth Prize Fund</h2><span class="amount">$1,300</span></div><p>For bowlers under 18 on October 17.</p>
+<div class="pays"><span>1st <strong>$550</strong></span><span>2nd <strong>$350</strong></span><span>3rd <strong>$200</strong></span><span>4th <strong>$120</strong></span><span>5th <strong>$80</strong></span></div><div class="spon"><a href="#"><span class="logo">SAMPLE</span>Sample Pro Shop $1,000</a><span><strong>NEBA</strong> $300</span></div></section><h2 class="st">Lane assignments</h2><p class="muted">The usual lane assignments show here.</p></div>
+<div data-when="after" hidden><div class="switch" role="group" aria-label="Show"><button type="button" data-for="tab" data-to="results" aria-pressed="true" onclick="show('tab','results')">Results</button><button type="button" data-for="tab" data-to="fund" aria-pressed="false" onclick="show('tab','fund')">Youth Prize Fund</button><button type="button" data-for="tab" data-to="scores" aria-pressed="false" onclick="show('tab','scores')">Squad scores</button></div>
+<div data-tab="results"><h2 class="st">Results</h2><table class="res"><thead><tr><th>Place</th><th>Bowler</th><th>Points</th><th class="num">Prize money</th></tr></thead><tbody><tr><td>1st</td><td>Pat Winner</td><td>100</td><td class="num">$2,500</td></tr><tr><td>2nd</td><td>Drew Second</td><td>85</td><td class="num">$1,400</td></tr><tr><td>3rd</td><td>Lee Third</td><td>70</td><td class="num">$900</td></tr></tbody></table></div>
+<div data-tab="fund" hidden><h2 class="st">Youth Prize Fund, $1,300</h2><p class="muted sum">For bowlers under 18 on October 17.</p><div style="margin-bottom:16px"><div class="spon"><a href="#"><span class="logo">SAMPLE</span>Sample Pro Shop $1,000</a><span><strong>NEBA</strong> $300</span></div></div><table class="res"><thead><tr><th>Place</th><th>Bowler</th><th class="num">Prize</th></tr></thead><tbody>
+<tr><td>1st</td><td>Alex Sample</td><td class="num">$550</td></tr><tr><td>2nd</td><td>Jordan Example<br>Casey Placeholder</td><td class="num">$550</td></tr><tr><td>4th</td><td>Morgan Test</td><td class="num">$120</td></tr></tbody></table></div>
+<div data-tab="scores" hidden><p class="muted">The squad score sheets show here, as today.</p></div></div>
+</main><aside class="rail"><strong>Entry fee $100</strong><p class="muted">Added money $2,000</p></aside></div><div class="tools"><button type="button" data-for="when" data-to="before" aria-pressed="true" onclick="show('when','before')">Before the event</button><button type="button" data-for="when" data-to="after" aria-pressed="false" onclick="show('when','after')">After results</button><button onclick="dark()">Dark</button></div><script>
+function show(group,id){document.querySelectorAll('[data-'+group+']').forEach(e=>e.hidden=e.dataset[group]!==id);
+document.querySelectorAll('[data-for="'+group+'"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.to===id));}
+function dark(){document.documentElement.classList.toggle('dark')}
+
+</script></body></html>

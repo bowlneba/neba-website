@@ -302,4 +302,30 @@ public sealed class PrizeListReaderTests(AppDbContextFixture fixture)
         // Assert
         data.UnusedEntryHolderIds.ShouldBe([unpaid.Id]);
     }
+
+    [Fact(DisplayName = "ReadAsync should read each side prize fund's winners")]
+    public async Task ReadAsync_ShouldReadSideFundWinners()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = await AddBowlerAsync("Young", born: new DateOnly(2011, 3, 1));
+        var tournament = await AddTournamentAsync([(bowler, 200, 100m)]);
+        var fund = SidePrizeFundFactory.Create(tournament.Id);
+        fund.ReplaceWinners(
+            [SidePrizeFundWinnerDefinitionFactory.Create(bowler.Id, isScholarship: true)],
+            SidePrizeFundFactsFactory.Create(
+                bowlers: new Dictionary<BowlerId, SidePrizeFundBowler> { [bowler.Id] = SidePrizeFundBowlerFactory.Create() }))
+            .IsError.ShouldBeFalse();
+        _dbContext.SidePrizeFunds.Add(fund);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var data = await ReadAsync(tournament.Id);
+
+        // Assert
+        var saved = data.Funds.ShouldHaveSingleItem();
+        saved.Name.ShouldBe("Youth Prize Fund");
+        saved.Winners.ShouldHaveSingleItem().ShouldBe(new PrizeListSavedFundWinner(bowler.Id, 1, 100m, true));
+        data.Bowlers.ShouldContainKey(bowler.Id);
+    }
 }

@@ -34,16 +34,24 @@
     outline-color: var(--neba-blue-300);
 }
 
-/* On a phone the two share the width, so neither drops to its own line. */
+/* On a phone the buttons share the width. Two stay on one line; with side prize funds they may wrap. */
 @media (max-width: 30rem) {
     .scores-switch {
         flex-wrap: nowrap;
         align-self: stretch;
     }
 
+    .scores-switch--funds {
+        flex-wrap: wrap;
+    }
+
     .scores-switch button {
         flex: 1;
         padding-inline: 0.25rem;
+    }
+
+    .scores-switch--funds button {
+        flex: 1 1 30%;
     }
 }
 

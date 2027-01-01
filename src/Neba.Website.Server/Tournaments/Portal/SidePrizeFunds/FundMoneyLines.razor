@@ -1,0 +1,91 @@
+@using System.Globalization
+
+@foreach (var (line, index) in Form.Sponsors.Select((line, index) => (line, index)))
+{
+    <div class="row sponsor" @key="line.Key">
+        <div class="pick">
+            <label for="@("sponsor-" + index)"><span>Sponsor <span class="form-label-required-tag">(required)</span></span></label>
+            <NebaAutocomplete TValue="string" TItem="SponsorChoice" Id="@("sponsor-" + index)"
+                              Items="@ChoicesFor(line)" DisplayText="@(c => c.Name)" ItemValue="@(c => c.Id)"
+                              EmptyLabel="Choose a sponsor" Value="@line.SponsorId"
+                              ValueChanged="@(id => Change(() => line.SponsorId = id))" />
+        </div>
+        <label>
+            <span>Amount <span class="form-label-required-tag">(required)</span></span>
+            <input type="number" min="0.01" step="0.01" required aria-label="@AmountName(line, index)" value="@Text(line.Amount)"
+                   @onchange="@(e => Change(() => line.Amount = ParseMoney(e.Value)))" />
+        </label>
+        <button type="button" class="link" @onclick="@(() => Change(() => Form.Sponsors.Remove(line)))">Remove</button>
+    </div>
+}
+
+<div class="row">
+    <button type="button" class="neba-btn neba-btn-secondary" @onclick="@(() => Change(() => Form.Sponsors.Add(new())))">
+        Add sponsor
+    </button>
+</div>
+
+<div class="row neba">
+    <strong>NEBA</strong>
+    <label>
+        Amount
+        <input type="number" min="0" step="0.01" aria-label="NEBA amount" value="@Text(Form.NebaMoney)"
+               @onchange="@(e => Change(() => Form.NebaMoney = ParseMoney(e.Value)))" />
+    </label>
+    @* Keeps this box and the total under the sponsors' boxes, which end in "Remove". *@
+    @if (Form.Sponsors.Count > 0)
+    {
+        <span class="link gap" aria-hidden="true">Remove</span>
+    }
+</div>
+<p class="total">
+    Total <strong>@SidePrizeFundText.Money(Form.Money)</strong>
+    @if (Form.Sponsors.Count > 0)
+    {
+        <span class="link gap" aria-hidden="true">Remove</span>
+    }
+</p>
+
+@code {
+    public sealed record SponsorChoice(string Id, string Name);
+
+    [Parameter, EditorRequired]
+    public FundForm Form { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<SponsorChoice> Sponsors { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    // Sponsors already on another line are left out. A saved sponsor no longer active stays on its own line.
+    private List<SponsorChoice> ChoicesFor(FundForm.SponsorLine line)
+    {
+        var taken = Form.Sponsors.Where(other => other != line).Select(other => other.SponsorId).ToHashSet();
+        var choices = Sponsors.Where(c => !taken.Contains(c.Id)).ToList();
+
+        if (line.SponsorId is { } id && choices.TrueForAll(c => c.Id != id))
+        {
+            choices.Insert(0, new SponsorChoice(id, line.SavedName ?? "Sponsor"));
+        }
+
+        return choices;
+    }
+
+    // Each box is named for its sponsor, so a screen reader can tell them apart.
+    private string AmountName(FundForm.SponsorLine line, int index)
+        => "Amount from " + (Sponsors.FirstOrDefault(c => c.Id == line.SponsorId)?.Name
+            ?? line.SavedName
+            ?? "sponsor " + (index + 1).ToString(CultureInfo.CurrentCulture));
+
+    private Task Change(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+
+    private static string? Text(decimal? amount) => amount?.ToString(CultureInfo.InvariantCulture);
+
+    private static decimal? ParseMoney(object? value)
+        => decimal.TryParse(value?.ToString(), CultureInfo.InvariantCulture, out var typed) ? typed : null;
+}

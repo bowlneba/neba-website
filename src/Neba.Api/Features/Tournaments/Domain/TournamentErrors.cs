@@ -224,6 +224,15 @@ internal static class TournamentErrors
                 { TournamentIdKey, id.ToString() }
             });
 
+    public static Error HasSideFundWinners(TournamentId id)
+        => Error.Conflict(
+            code: "Tournament.HasSideFundWinners",
+            description: "This tournament has side prize fund winners and cannot be deleted. Remove the winners or the fund first.",
+            metadata: new Dictionary<string, object>
+            {
+                { TournamentIdKey, id.ToString() }
+            });
+
     public static Error HasPaidRegistrations(TournamentId id)
         => Error.Conflict(
             code: "Tournament.HasPaidRegistrations",

@@ -43,6 +43,8 @@ Side prizes entered on the [Prize List](prize-list.md), such as a high side cut,
 
 The box shows only for a bowler who was under 18 on January 1 of the tax year, and only to staff with `Tax.File`. If it is missing for a youth bowler, check that their birth date is on file. Series payouts cannot be marked.
 
+Money from a [side prize fund](side-prize-funds.md) shows under **Side prize funds** and counts in the total. Its SMART mark is set on the fund's winners page.
+
 A bowler whose money is all scholarship stays on the list with a $0.00 total, so you can undo the mark. If you already prepared or sent a return for them, check it on [File 1099 returns](1099-filing.md).
 
 ## Readiness
@@ -74,6 +76,7 @@ Some results cannot be recorded on the website, for example a row with no matchi
 
 - [File 1099 returns](1099-filing.md)
 - [Prize list](prize-list.md)
+- [Side prize funds](side-prize-funds.md)
 - [Name and SSN checks (TIN matching)](tin-matching.md)
 - [Management Portal](management-portal.md)
 - [`docs/policies/README.md`](../policies/README.md): the permissions that open each part.

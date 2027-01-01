@@ -1,0 +1,118 @@
+@page "/tournaments/{Id}/portal/side-prize-funds"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Tournaments.SidePrizeFunds
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = TournamentAreas.SidePrizeFundsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ISidePrizeFundsApi SidePrizeFundsApi
+
+<PageTitle>Side Prize Funds - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Side Prize Funds" HelpDocName="side-prize-funds">
+    <Actions>
+        @if (_funds is { TeamSize: 1 })
+        {
+            <a class="neba-btn neba-btn-primary" href="@(Base + "/new")">Add fund</a>
+        }
+    </Actions>
+</ManagementPageHeader>
+
+<DelayedSkeleton IsLoading="@(_funds is null && _loadError is null)" Label="Loading the side prize funds">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="5" /></div></Skeleton>
+    <ChildContent>
+        @if (_loadError is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadError" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        }
+        else if (_funds is not null)
+        {
+            @if (_funds.TeamSize > 1)
+            {
+                <p>Team tournaments have no side prize funds.</p>
+            }
+            else if (_funds.Funds.Count == 0)
+            {
+                <div class="mgmt-sheet mgmt-pad empty">
+                    <p><strong>No side prize funds yet.</strong></p>
+                    <p>Add one for money that only some bowlers can win, such as youth bowlers. It shows on the tournament's page as soon as you save it.</p>
+                </div>
+            }
+            else
+            {
+                <div class="mgmt-sheet mgmt-pad">
+                    <table class="funds">
+                        <thead><tr><th>Fund</th><th>Who can win</th><th class="num">Total</th><th>Winners</th></tr></thead>
+                        <tbody>
+                            @foreach (var fund in _funds.Funds)
+                            {
+                                <tr @key="fund.Id">
+                                    <td><a href="@(Base + "/" + fund.Id)">@fund.Name</a></td>
+                                    <td>@SidePrizeFundText.WhoCanWin(fund.MinimumAge, fund.MaximumAge, fund.Gender)</td>
+                                    <td class="num">@SidePrizeFundText.Money(fund.Total)</td>
+                                    <td><a href="@(Base + "/" + fund.Id + "/winners")">@WinnersLink(fund)</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+@code {
+    private SidePrizeFundsResponse? _funds;
+    private string? _loadError;
+    private string? _openId;
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    private string Base => "/tournaments/" + Id + "/portal/side-prize-funds";
+
+    private static string WinnersLink(SidePrizeFundResponse fund)
+        => fund.Winners.Count == 0 ? "Choose winners" : fund.Winners.Count.ToString(CultureInfo.CurrentCulture) + " saved";
+
+    // Blazor can reuse the page for another tournament, so it loads whenever the ID changes.
+    protected override Task OnParametersSetAsync()
+    {
+        if (Id == _openId)
+        {
+            return Task.CompletedTask;
+        }
+
+        _openId = Id;
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = Id;
+        _funds = null;
+        _loadError = null;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "SidePrizeFunds", "ListSidePrizeFunds", ct => SidePrizeFundsApi.ListAsync(id, ct));
+
+        // The answer for a tournament the page has left must not show on the next one.
+        if (id != Id)
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            _loadError = result.FirstError.Description;
+        }
+        else
+        {
+            _funds = result.Value;
+        }
+    }
+}

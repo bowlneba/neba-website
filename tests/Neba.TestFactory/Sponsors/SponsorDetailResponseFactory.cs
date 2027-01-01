@@ -49,7 +49,8 @@ public static class SponsorDetailResponseFactory
         string? businessEmailAddress = null,
         IReadOnlyCollection<PhoneNumberResponse>? phoneNumbers = null,
         SponsorContactResponse? contact = null,
-        IReadOnlyCollection<SponsorDetailTournamentResponse>? tournamentsSponsored = null)
+        IReadOnlyCollection<SponsorDetailTournamentResponse>? tournamentsSponsored = null,
+        IReadOnlyCollection<SponsorDetailSidePrizeFundResponse>? sidePrizeFundsSponsored = null)
             => new()
             {
                 Id = id?.Value ?? Ulid.Parse(ValidId, CultureInfo.InvariantCulture),
@@ -80,6 +81,7 @@ public static class SponsorDetailResponseFactory
                 PhoneNumbers = phoneNumbers ?? [PhoneNumberResponseFactory.Create()],
                 Contact = contact,
                 TournamentsSponsored = tournamentsSponsored ?? [],
+                SidePrizeFundsSponsored = sidePrizeFundsSponsored ?? [],
             };
 #pragma warning restore S107
 
@@ -116,6 +118,7 @@ public static class SponsorDetailResponseFactory
             PhoneNumbers = PhoneNumberResponseFactory.Bogus(2, faker),
             Contact = SponsorContactResponseFactory.Bogus(1, faker).Single(),
             TournamentsSponsored = SponsorDetailTournamentResponseFactory.Bogus(faker.Random.Int(0, 3), faker),
+            SidePrizeFundsSponsored = [],
         })];
     }
 

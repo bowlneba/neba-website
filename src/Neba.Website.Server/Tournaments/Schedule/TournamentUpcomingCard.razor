@@ -1,6 +1,7 @@
 @namespace Neba.Website.Server.Tournaments.Schedule
 @using Neba.Api.Contracts.Security
 @using System.Globalization
+@using Humanizer
 
 <div class="neba-card tournament-upcoming-card">
     <div class="tournament-upcoming-card__grid">
@@ -73,6 +74,21 @@
                     <span class="tournament-upcoming-card__chip">@Tournament.PatternDisplay</span>
                 }
             </div>
+
+            @if (!Tournament.IsCancelled && Tournament.SidePrizeFunds.Count > 0)
+            {
+                <div class="tournament-upcoming-card__funds">
+                    @foreach (var fund in Tournament.SidePrizeFunds)
+                    {
+                        <p class="tournament-upcoming-card__fund">
+                            <strong>@fund.Name @SidePrizeFundText.Money(fund.Total)</strong>@if (fund.SponsorNames.Count > 0)
+                            {
+                                <span>, sponsored by @fund.SponsorNames.Humanize("and")</span>
+                            }
+                        </p>
+                    }
+                </div>
+            }
         </div>
 
         <div class="tournament-upcoming-card__actions">

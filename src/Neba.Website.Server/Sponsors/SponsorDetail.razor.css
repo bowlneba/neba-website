@@ -241,6 +241,17 @@
     margin-right: 0;
 }
 
+.sponsor-detail__badge--fund {
+    --gold-ink: #7a5a12;
+    border: 1px solid var(--neba-gold-deep);
+    color: var(--gold-ink);
+    margin-right: 0;
+}
+
+.dark .sponsor-detail__badge--fund {
+    --gold-ink: #F7DC93;
+}
+
 /* Promotional info section */
 
 .sponsor-detail__promo {

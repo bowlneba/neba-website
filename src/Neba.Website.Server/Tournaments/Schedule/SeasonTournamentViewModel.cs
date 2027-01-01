@@ -155,6 +155,11 @@ public sealed record SeasonTournamentViewModel
     /// </summary>
     public IReadOnlyList<DefendingTeamViewModel> DefendingChampions { get; init; } = [];
 
+    /// <summary>
+    /// The tournament's side prize funds.
+    /// </summary>
+    public IReadOnlyList<SeasonTournamentSidePrizeFundViewModel> SidePrizeFunds { get; init; } = [];
+
     // ── Computed convenience ──────────────────────────────────────────────────
 
     /// <summary>

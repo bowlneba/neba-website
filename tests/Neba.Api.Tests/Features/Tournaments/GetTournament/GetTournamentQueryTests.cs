@@ -94,8 +94,8 @@ public sealed class GetTournamentDetailQueryTests
         query.Cache.Tags.ShouldContain($"neba:tournaments:{id}");
     }
 
-    [Fact(DisplayName = "Cache tags should contain exactly 4 tags")]
-    public void Cache_Tags_ShouldContainExactly4Tags()
+    [Fact(DisplayName = "Cache tags should contain exactly 6 tags")]
+    public void Cache_Tags_ShouldContainExactly6Tags()
     {
         // Arrange
 
@@ -103,6 +103,8 @@ public sealed class GetTournamentDetailQueryTests
         var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
-        query.Cache.Tags.Count.ShouldBe(4);
+        query.Cache.Tags.Count.ShouldBe(6);
+        query.Cache.Tags.ShouldContain("neba:bowlers");
+        query.Cache.Tags.ShouldContain("neba:sponsors");
     }
 }

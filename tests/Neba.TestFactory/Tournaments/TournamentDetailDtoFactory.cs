@@ -10,6 +10,9 @@ public static class TournamentDetailDtoFactory
 {
     public const string ValidSeason = "2024-2025 Season";
 
+    // A fixed anchor, so a seeded season name does not move with the calendar.
+    private static readonly DateTime SeasonRefDate = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     public static TournamentDetailDto Create(
         TournamentId? id = null,
         string? name = null,
@@ -90,7 +93,7 @@ public static class TournamentDetailDtoFactory
             {
                 Id = new TournamentId(Ulid.BogusString(f)),
                 Name = f.Random.Words(3),
-                Season = $"{f.Date.Past(10).Year} Season",
+                Season = $"{f.Date.Past(10, SeasonRefDate).Year} Season",
                 StartDate = DateOnly.FromDateTime(f.Date.Future()),
                 EndDate = DateOnly.FromDateTime(f.Date.Future()),
                 StatsEligible = f.Random.Bool(),

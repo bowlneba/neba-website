@@ -12,8 +12,8 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>
-/// Per-bowler earnings for a tax year, summed in SQL: tournament prize money, side prizes that count as earnings and
-/// Series payouts, each counted only when above zero. Scholarship money counts as zero, so its bowler stays listed and
+/// Per-bowler earnings for a tax year, summed in SQL: tournament prize money, side prizes that count as earnings, side
+/// prize fund money and Series payouts, each counted only when above zero. Scholarship money counts as zero, so its bowler stays listed and
 /// the mark can be undone. Read fresh on every request; never cached.
 /// </summary>
 internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile ssnOnFile)
@@ -182,6 +182,13 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             .ThenBy(source => source.Kind)
             .ToListAsync(cancellationToken);
 
+        var sideFunds = await SideFundSources(window)
+            .Where(source => source.BowlerId == bowlerId)
+            .OrderBy(source => source.EndDate)
+            .ThenBy(source => source.TournamentName)
+            .ThenBy(source => source.FundName)
+            .ToListAsync(cancellationToken);
+
         return new BowlerYearlyEarnings
         {
             BowlerId = bowlerId,
@@ -191,6 +198,8 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 source.TournamentId, source.TournamentName, source.EndDate, source.Place, source.Amount, source.IsScholarship))],
             SidePrizes = [.. sidePrizes.Select(source => new SidePrizeEarningRow(
                 source.TournamentId, source.TournamentName, source.EndDate, source.Kind, source.Amount, source.IsScholarship))],
+            SideFunds = [.. sideFunds.Select(source => new SideFundEarningRow(
+                source.TournamentId, source.TournamentName, source.EndDate, source.FundName, source.Amount, source.IsScholarship))],
             // PayoutSources keeps only dates inside the window, so none is null here.
             SeriesPayouts = [.. payouts.Select(source => new SeriesPayoutEarningRow(
                 source.SeriesId, source.SeriesName, source.PayoutDate!.Value, source.Position, source.Amount))],
@@ -236,7 +245,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             : labelled.Where(state => profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Status == status));
     }
 
-    // The one shared totals query: tournament, side prize and payout rows with UNION ALL, grouped by bowler, joined to bowlers.
+    // The one shared totals query: tournament, side prize, side fund and payout rows with UNION ALL, grouped by bowler, joined to bowlers.
     private IQueryable<EarningsState> Classify(int year, TaxReportingThreshold? threshold)
     {
         var window = TaxYear.Window(year);
@@ -247,21 +256,24 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         // Born after this day means 18 or under on December 31 of the year.
         var adultBornBy = new DateOnly(year - 19, 12, 31);
 
-        // Each side sets the other's column to a constant, so no column mixes numeric(6,2) and numeric(7,2).
+        // Each part sets the other columns to a constant, so no column mixes numeric(6,2) and numeric(7,2).
+        // That is why side fund money, which is numeric(7,2), has its own column until the sum.
         var parts = TournamentSources(window)
-            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m })
+            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SideFundMoney = 0m, SeriesPayouts = 0m })
             // Side prize money is tournament prize money to everything downstream.
             .Concat(SidePrizeSources(window)
-                .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m }))
+                .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SideFundMoney = 0m, SeriesPayouts = 0m }))
+            .Concat(SideFundSources(window)
+                .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = 0m, SideFundMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m }))
             .Concat(PayoutSources(window)
-                .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = 0m, SeriesPayouts = source.Amount }));
+                .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = 0m, SideFundMoney = 0m, SeriesPayouts = source.Amount }));
 
         return parts
             .GroupBy(part => part.BowlerId)
             .Select(bowlerParts => new
             {
                 BowlerId = bowlerParts.Key,
-                TournamentPrizeMoney = bowlerParts.Sum(part => part.TournamentPrizeMoney),
+                TournamentPrizeMoney = bowlerParts.Sum(part => part.TournamentPrizeMoney) + bowlerParts.Sum(part => part.SideFundMoney),
                 SeriesPayouts = bowlerParts.Sum(part => part.SeriesPayouts),
             })
             .Join(
@@ -357,6 +369,35 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             });
     }
 
+    private IQueryable<SideFundSource> SideFundSources(TaxYearWindow window)
+    {
+        var start = window.Start;
+        var end = window.End;
+
+        var wins = appDbContext.SidePrizeFunds.AsNoTracking()
+            .SelectMany(fund => fund.Winners
+                .Select(winner => new { fund.TournamentId, fund.Name, winner.BowlerId, winner.Amount, winner.IsScholarship }));
+
+        // Copies TournamentEarningsRules.Counts and TaxYearWindow.Contains.
+        var tournaments = appDbContext.Tournaments.AsNoTracking()
+            .Where(tournament =>
+                (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)
+                && tournament.EndDate >= start
+                && tournament.EndDate < end);
+
+        return wins.Join(tournaments, win => win.TournamentId, tournament => tournament.Id,
+            (win, tournament) => new SideFundSource
+            {
+                BowlerId = win.BowlerId,
+                TournamentId = tournament.Id,
+                TournamentName = tournament.Name,
+                EndDate = tournament.EndDate,
+                FundName = win.Name,
+                Amount = win.Amount,
+                IsScholarship = win.IsScholarship,
+            });
+    }
+
     private IQueryable<PayoutSource> PayoutSources(TaxYearWindow window)
     {
         var start = window.Start;
@@ -397,6 +438,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     {
         public required BowlerId BowlerId { get; init; }
         public required decimal TournamentPrizeMoney { get; init; }
+        public required decimal SideFundMoney { get; init; }
         public required decimal SeriesPayouts { get; init; }
     }
 
@@ -433,6 +475,17 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         public required string TournamentName { get; init; }
         public required DateOnly EndDate { get; init; }
         public required SidePrizeKind Kind { get; init; }
+        public required decimal Amount { get; init; }
+        public required bool IsScholarship { get; init; }
+    }
+
+    private sealed record SideFundSource
+    {
+        public required BowlerId BowlerId { get; init; }
+        public required TournamentId TournamentId { get; init; }
+        public required string TournamentName { get; init; }
+        public required DateOnly EndDate { get; init; }
+        public required string FundName { get; init; }
         public required decimal Amount { get; init; }
         public required bool IsScholarship { get; init; }
     }

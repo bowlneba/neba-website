@@ -524,4 +524,86 @@ statsEligible: true, seasonId: season.Id);
         // Assert
         result.Value.ScholarshipPrizeMoney.ShouldBe(50m);
     }
+
+    [Fact(DisplayName = "Scholarship prize money should include SMART side fund wins")]
+    public async Task HandleAsync_ShouldIncludeSmartSideFundWins()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = BowlerFactory.Bogus(2, 3117).ToList();
+        var season = SeasonFactory.Create(
+            startDate: new DateOnly(2025, 1, 1),
+            endDate: new DateOnly(2025, 12, 31));
+        var tournament = TournamentFactory.Create(
+            startDate: new DateOnly(2025, 6, 6),
+            endDate: new DateOnly(2025, 6, 7),
+            seasonId: season.Id,
+            status: TournamentStatus.Completed);
+        var fund = SidePrizeFundFactory.Create(
+            tournament.Id, places: SidePrizeFundPlaceDefinitionFactory.Paying(60m, 40m));
+        var youth = SidePrizeFundBowlerFactory.Create();
+        fund.ReplaceWinners(
+            [
+                SidePrizeFundWinnerDefinitionFactory.Create(bowlers[0].Id, 1, 60m, isScholarship: true),
+                SidePrizeFundWinnerDefinitionFactory.Create(bowlers[1].Id, 2, 40m)
+            ],
+            SidePrizeFundFactsFactory.Create(
+                bowlers: new Dictionary<BowlerId, SidePrizeFundBowler> { [bowlers[0].Id] = youth, [bowlers[1].Id] = youth }))
+            .IsError.ShouldBeFalse();
+
+        await _dbContext.Bowlers.AddRangeAsync(bowlers, ct);
+        await _dbContext.Seasons.AddAsync(season, ct);
+        await _dbContext.BowlerSeasonStats.AddAsync(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: bowlers[0].Id), ct);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        _dbContext.Add(fund);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new GetSeasonStatsQuery { SeasonYear = 2025 }, ct);
+
+        // Assert
+        result.Value.ScholarshipPrizeMoney.ShouldBe(60m);
+    }
+
+    [Fact(DisplayName = "Scholarship prize money should leave out a cancelled tournament's side fund wins")]
+    public async Task HandleAsync_ShouldLeaveOutCancelledSideFundWins()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = BowlerFactory.Bogus(2, 3117).ToList();
+        var season = SeasonFactory.Create(
+            startDate: new DateOnly(2025, 1, 1),
+            endDate: new DateOnly(2025, 12, 31));
+        var tournament = TournamentFactory.Create(
+            startDate: new DateOnly(2025, 6, 6),
+            endDate: new DateOnly(2025, 6, 7),
+            seasonId: season.Id,
+            status: TournamentStatus.Cancelled);
+        var fund = SidePrizeFundFactory.Create(
+            tournament.Id, places: SidePrizeFundPlaceDefinitionFactory.Paying(60m, 40m));
+        var youth = SidePrizeFundBowlerFactory.Create();
+        fund.ReplaceWinners(
+            [
+                SidePrizeFundWinnerDefinitionFactory.Create(bowlers[0].Id, 1, 60m, isScholarship: true),
+                SidePrizeFundWinnerDefinitionFactory.Create(bowlers[1].Id, 2, 40m)
+            ],
+            SidePrizeFundFactsFactory.Create(
+                bowlers: new Dictionary<BowlerId, SidePrizeFundBowler> { [bowlers[0].Id] = youth, [bowlers[1].Id] = youth }))
+            .IsError.ShouldBeFalse();
+
+        await _dbContext.Bowlers.AddRangeAsync(bowlers, ct);
+        await _dbContext.Seasons.AddAsync(season, ct);
+        await _dbContext.BowlerSeasonStats.AddAsync(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: bowlers[0].Id), ct);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        _dbContext.Add(fund);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new GetSeasonStatsQuery { SeasonYear = 2025 }, ct);
+
+        // Assert
+        result.Value.ScholarshipPrizeMoney.ShouldBe(0m);
+    }
 }

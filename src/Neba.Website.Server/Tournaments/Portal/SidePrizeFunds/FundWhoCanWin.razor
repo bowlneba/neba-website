@@ -1,0 +1,24 @@
+<aside class="who">
+    <h2>Who can win</h2>
+    <ul aria-live="polite">
+        @foreach (var row in FundEligibilityPreview.For(Form.MinimumAge, Form.MaximumAge, Form.Gender))
+        {
+            <li>
+                <span>@row.Who</span>
+                @if (row.CanWin)
+                {
+                    <strong>Can win</strong>
+                }
+                else
+                {
+                    <span class="no">Cannot win</span>
+                }
+            </li>
+        }
+    </ul>
+</aside>
+
+@code {
+    [Parameter, EditorRequired]
+    public FundForm Form { get; set; } = default!;
+}

@@ -1,0 +1,85 @@
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-end;
+    padding: 8px 0;
+}
+
+label {
+    display: grid;
+    gap: 3px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+input {
+    width: 130px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid #7d8696;
+    border-radius: 6px;
+    background: var(--neba-surface);
+    color: var(--neba-text);
+    font: inherit;
+}
+
+.dark input {
+    border-color: #59636e;
+}
+
+.link {
+    min-height: 38px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--neba-blue-700);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dark .link {
+    color: var(--neba-blue-300);
+}
+
+.link:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.pick {
+    display: grid;
+    gap: 3px;
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.neba {
+    border-top: 1px solid var(--neba-border);
+}
+
+.neba strong {
+    flex: 1 1 260px;
+    padding-bottom: 8px;
+}
+
+.total {
+    margin: 0;
+    text-align: right;
+}
+
+.total strong {
+    font: 800 20px var(--neba-font-display);
+}
+
+.gap {
+    visibility: hidden;
+    cursor: default;
+}
+
+.total .gap {
+    display: inline-block;
+    min-height: 0;
+    margin-left: 14px;
+}

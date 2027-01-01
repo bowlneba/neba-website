@@ -139,7 +139,7 @@
     <PackageVersion Include="Verify.XunitV3" Version="[32.0.1,33.0.0)" />
     <PackageVersion Include="Ulid" Version="2.0.1" />
     <PackageVersion Include="UnitsNet" Version="5.75.1" />
-    <PackageVersion Include="WireMock.Net.Minimal" Version="2.38.0" />
+    <PackageVersion Include="WireMock.Net.Minimal" Version="2.39.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

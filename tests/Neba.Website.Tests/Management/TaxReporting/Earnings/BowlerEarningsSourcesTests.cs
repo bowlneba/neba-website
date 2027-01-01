@@ -98,6 +98,31 @@ public sealed class BowlerEarningsSourcesTests : IDisposable
         cut.Find(".src-amount").TextContent.ShouldBe("$50.00");
     }
 
+    [Fact(DisplayName = "Side prize fund wins should list under their own heading and not read as no earnings")]
+    public void Sources_ShouldListSideFundWins()
+    {
+        // Arrange
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(
+            tournamentEarnings: [], seriesPayoutEarnings: [],
+            sideFundEarnings:
+            [
+                SideFundEarningResponseFactory.Create(),
+                SideFundEarningResponseFactory.Create(isScholarship: true)
+            ]);
+
+        // Act
+        var cut = RenderSources(Loaded(earnings));
+
+        // Assert
+        cut.Markup.ShouldNotContain("No earnings this year.");
+        cut.Find("h2").TextContent.ShouldBe("Side prize funds");
+        cut.FindAll(".src-list li > span").Select(item => item.TextContent).ShouldBe(
+        [
+            "Sample Open ended Jun 7, 2026, Youth Prize Fund",
+            "Sample Open ended Jun 7, 2026, Youth Prize Fund, scholarship, not counted"
+        ]);
+    }
+
     [Theory(DisplayName = "The scholarship box should show only to staff who can file, for a bowler who may take it")]
     [InlineData(true, true, 1, TestDisplayName = "Editor, youth bowler")]
     [InlineData(true, false, 0, TestDisplayName = "Editor, adult bowler")]

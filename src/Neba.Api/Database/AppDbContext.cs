@@ -105,6 +105,9 @@ internal sealed class AppDbContext(
     internal DbSet<TournamentPrizeList> TournamentPrizeLists
         => Set<TournamentPrizeList>();
 
+    internal DbSet<SidePrizeFund> SidePrizeFunds
+        => Set<SidePrizeFund>();
+
     /// <summary>Each tournament's lineage amounts and official figures.</summary>
     internal DbSet<TournamentLineage> TournamentLineages
         => Set<TournamentLineage>();
@@ -172,6 +175,10 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new TournamentPrizeListConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentLineageConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentSidePrizeConfiguration());
+        modelBuilder.ApplyConfiguration(new SidePrizeFundConfiguration());
+        modelBuilder.ApplyConfiguration(new SidePrizeFundContributionConfiguration());
+        modelBuilder.ApplyConfiguration(new SidePrizeFundPlaceConfiguration());
+        modelBuilder.ApplyConfiguration(new SidePrizeFundWinnerConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerTaxProfileConfiguration());
@@ -304,5 +311,13 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<TournamentSidePrizeId>()
             .HaveConversion<UlidTypedIdConverter<TournamentSidePrizeId>>();
+        configurationBuilder.Properties<SidePrizeFundId>()
+            .HaveConversion<UlidTypedIdConverter<SidePrizeFundId>>();
+        configurationBuilder.Properties<SidePrizeFundContributionId>()
+            .HaveConversion<UlidTypedIdConverter<SidePrizeFundContributionId>>();
+        configurationBuilder.Properties<SidePrizeFundPlaceId>()
+            .HaveConversion<UlidTypedIdConverter<SidePrizeFundPlaceId>>();
+        configurationBuilder.Properties<SidePrizeFundWinnerId>()
+            .HaveConversion<UlidTypedIdConverter<SidePrizeFundWinnerId>>();
     }
 }

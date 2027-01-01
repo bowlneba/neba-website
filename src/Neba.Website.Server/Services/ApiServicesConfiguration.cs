@@ -28,6 +28,7 @@ using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.Lineage;
 using Neba.Api.Contracts.Tournaments.PrizeList;
+using Neba.Api.Contracts.Tournaments.SidePrizeFunds;
 using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Contracts.Tournaments.TournamentReports;
 using Neba.Website.Server.Account.Session;
@@ -211,6 +212,9 @@ internal static class ApiServicesConfiguration
                 // A save or a make that timed out may still be running.
                 DisableUnsafeRetries(options);
             });
+            services.RegisterApiEndpoint<ISidePrizeFundsApi>(resilience: options =>
+                // A create that timed out may still be running.
+                DisableUnsafeRetries(options));
             services.RegisterApiEndpoint<ILineageApi>(resilience: options =>
             {
                 // Making it official builds and uploads a PDF, and may wait on another save.

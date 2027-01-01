@@ -78,9 +78,42 @@ internal sealed class GetSponsorDetailQueryHandler(AppDbContext appDbContext, IF
 
         // An inactive sponsor gets the same "not found" response as a nonexistent slug —
         // visible only to callers who can manage sponsors.
-        return row is null || (!row.IsCurrentSponsor && !query.CallerHasSponsorManagementPermission)
-            ? SponsorErrors.SponsorNotFound(query.Slug)
-            : MapToDto(row, query, _fileStorageService);
+        if (row is null || (!row.IsCurrentSponsor && !query.CallerHasSponsorManagementPermission))
+        {
+            return SponsorErrors.SponsorNotFound(query.Slug);
+        }
+
+        var funds = await appDbContext.SidePrizeFunds
+            .AsNoTracking()
+            .Where(fund => fund.Contributions.Any(line => line.SponsorId == row.Id))
+            .Join(
+                appDbContext.Tournaments,
+                fund => fund.TournamentId,
+                tournament => tournament.Id,
+                (fund, tournament) => new
+                {
+                    tournament.Id,
+                    TournamentName = tournament.Name,
+                    tournament.StartDate,
+                    tournament.EndDate,
+                    FundName = fund.Name
+                })
+            .ToListAsync(cancellationToken);
+
+        return MapToDto(row, query, _fileStorageService) with
+        {
+            SidePrizeFundsSponsored = [.. funds
+                .OrderByDescending(fund => fund.StartDate)
+                .ThenBy(fund => fund.FundName, StringComparer.OrdinalIgnoreCase)
+                .Select(fund => new SponsorDetailSidePrizeFundDto
+                {
+                    TournamentId = fund.Id.Value.ToString(),
+                    TournamentName = fund.TournamentName,
+                    StartDate = fund.StartDate,
+                    EndDate = fund.EndDate,
+                    FundName = fund.FundName
+                })]
+        };
     }
 
     private static SponsorDetailDto MapToDto(SponsorRow row, GetSponsorDetailQuery query, IFileStorageService fileStorageService)

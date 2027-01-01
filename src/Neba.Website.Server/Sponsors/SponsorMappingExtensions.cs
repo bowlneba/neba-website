@@ -53,14 +53,34 @@ internal static class SponsorMappingExtensions
                 ContactEmail = response.BusinessEmailAddress,
                 PhoneNumbers = response.PhoneNumbers,
                 Contact = response.Contact,
-                TournamentsSponsored = [.. response.TournamentsSponsored.Select(t => new SponsorDetailTournamentViewModel
+                TournamentsSponsored = MergeTournaments(response),
+            };
+    }
+
+    // A tournament the sponsor both sponsored and put fund money into shows once.
+    private static List<SponsorDetailTournamentViewModel> MergeTournaments(SponsorDetailResponse response)
+    {
+        var sponsored = response.TournamentsSponsored.ToDictionary(t => t.TournamentId);
+        var funds = response.SidePrizeFundsSponsored.ToLookup(f => f.TournamentId);
+
+        return
+        [
+            .. sponsored.Values
+                .Select(t => (t.TournamentId, t.Name, t.StartDate, t.EndDate, t.TitleSponsor))
+                .Concat(funds
+                    .Where(g => !sponsored.ContainsKey(g.Key))
+                    .Select(g => g.First())
+                    .Select(f => (f.TournamentId, Name: f.TournamentName, f.StartDate, f.EndDate, TitleSponsor: false)))
+                .OrderByDescending(t => t.StartDate)
+                .Select(t => new SponsorDetailTournamentViewModel
                 {
                     TournamentId = t.TournamentId,
                     Name = t.Name,
                     StartDate = t.StartDate,
                     EndDate = t.EndDate,
-                    TitleSponsor = t.TitleSponsor
-                })],
-            };
+                    TitleSponsor = t.TitleSponsor,
+                    FundNames = [.. funds[t.TournamentId].Select(f => f.FundName)]
+                })
+        ];
     }
 }

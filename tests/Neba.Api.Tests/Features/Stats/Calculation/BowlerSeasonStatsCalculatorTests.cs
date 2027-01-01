@@ -508,7 +508,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
             ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100),
             ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80)
         };
-        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, new DateOnly(2012, 1, 1)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, Today.AddYears(-14)) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);

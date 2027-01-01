@@ -107,6 +107,14 @@ internal sealed class GetSponsorDetailEndpoint(IQueryHandler<GetSponsorDetailQue
                 EndDate = t.EndDate,
                 TitleSponsor = t.TitleSponsor
             })],
+            SidePrizeFundsSponsored = [.. dto.SidePrizeFundsSponsored.Select(fund => new SponsorDetailSidePrizeFundResponse
+            {
+                TournamentId = fund.TournamentId,
+                TournamentName = fund.TournamentName,
+                StartDate = fund.StartDate,
+                EndDate = fund.EndDate,
+                FundName = fund.FundName
+            })],
         };
 
         // Stryker disable once Statement

@@ -156,6 +156,28 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         For(build, bowler).TournamentWinnings.ShouldBe(150m);
     }
 
+    [Fact(DisplayName = "BuildAsync should count side fund money in winnings, scholarship included")]
+    public async Task BuildAsync_ShouldCountSideFundMoney()
+    {
+        // Arrange
+        var bowler = await AddBowlerAsync(dateOfBirth: new DateOnly(2012, 1, 1));
+        var tournament = await AddTournamentAsync([bowler]);
+        var fund = SidePrizeFundFactory.Create(tournament.Id);
+        fund.ReplaceWinners(
+            [SidePrizeFundWinnerDefinitionFactory.Create(bowler.Id, isScholarship: true)],
+            SidePrizeFundFactsFactory.Create(
+                bowlers: new Dictionary<BowlerId, SidePrizeFundBowler> { [bowler.Id] = SidePrizeFundBowlerFactory.Create() }))
+            .IsError.ShouldBeFalse();
+        await _dbContext.AddAsync(fund, TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var build = await BuildAsync(Software());
+
+        // Assert
+        For(build, bowler).TournamentWinnings.ShouldBe(200m);
+    }
+
     [Fact(DisplayName = "BuildAsync should read tournaments from the website, linked to the Software or not")]
     public async Task BuildAsync_ShouldReadWebsiteTournaments_LinkedOrNot()
     {

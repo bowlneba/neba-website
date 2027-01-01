@@ -1,6 +1,7 @@
 @namespace Neba.Website.Server.Tournaments.Schedule
 @using Neba.Api.Contracts.Security
 @using System.Globalization
+@using Humanizer
 
 <section class="tournament-hero" aria-label="Next upcoming tournament">
     <div class="tournament-hero__grid">
@@ -59,6 +60,21 @@
                     <span class="tournament-hero__chip">@Tournament.PatternDisplay</span>
                 }
             </div>
+
+            @if (!Tournament.IsCancelled && Tournament.SidePrizeFunds.Count > 0)
+            {
+                <div class="tournament-hero__funds">
+                    @foreach (var fund in Tournament.SidePrizeFunds)
+                    {
+                        <p class="tournament-hero__fund">
+                            <strong>@fund.Name @SidePrizeFundText.Money(fund.Total)</strong>@if (fund.SponsorNames.Count > 0)
+                            {
+                                <span>, sponsored by @fund.SponsorNames.Humanize("and")</span>
+                            }
+                        </p>
+                    }
+                </div>
+            }
 
             <div class="tournament-hero__cta">
                 @if (Tournament.CanRegister)

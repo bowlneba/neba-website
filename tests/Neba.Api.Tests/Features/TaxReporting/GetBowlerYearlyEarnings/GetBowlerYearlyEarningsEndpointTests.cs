@@ -52,6 +52,30 @@ public sealed class GetBowlerYearlyEarningsEndpointTests
         await Verify(endpoint.Response);
     }
 
+    [Fact(DisplayName = "HandleAsync should map each side prize fund win")]
+    public async Task HandleAsync_ShouldMapSideFundEarnings()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var win = SideFundEarningDtoFactory.Create(isScholarship: true);
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetBowlerYearlyEarningsQuery>(), ct))
+            .ReturnsAsync(BowlerYearlyEarningsDtoFactory.Create(sideFundEarnings: [win]));
+        var endpoint = Factory.Create<GetBowlerYearlyEarningsEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(GetBowlerYearlyEarningsRequestFactory.Create(), ct);
+
+        // Assert
+        var row = endpoint.Response.SideFundEarnings.ShouldHaveSingleItem();
+        row.TournamentId.ShouldBe(win.TournamentId.ToString());
+        row.TournamentName.ShouldBe(win.TournamentName);
+        row.EndDate.ShouldBe(win.EndDate);
+        row.FundName.ShouldBe(win.FundName);
+        row.Amount.ShouldBe(win.Amount);
+        row.IsScholarship.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "HandleAsync should answer 404 when the bowler is not found")]
     public async Task HandleAsync_ShouldAnswer404_WhenBowlerNotFound()
     {

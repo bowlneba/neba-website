@@ -11,11 +11,20 @@ internal static class LikePattern
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        return "%"
-            + text.Trim()
-                .Replace("\\", "\\\\", StringComparison.Ordinal)
-                .Replace("%", "\\%", StringComparison.Ordinal)
-                .Replace("_", "\\_", StringComparison.Ordinal)
-            + "%";
+        return "%" + Escape(text.Trim()) + "%";
     }
+
+    /// <summary>A pattern matching the text itself in any letter case.</summary>
+    public static string Exactly(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return Escape(text);
+    }
+
+    private static string Escape(string text)
+        => text
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
 }

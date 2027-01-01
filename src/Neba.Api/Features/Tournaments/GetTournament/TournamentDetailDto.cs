@@ -192,4 +192,7 @@ public sealed record TournamentDetailDto
     /// Published articles associated with this tournament; empty when none exist.
     /// </summary>
     public IReadOnlyCollection<TournamentDetailArticleDto> Articles { get; init; } = [];
+
+    /// <summary>Side prize funds, ordered by name.</summary>
+    public IReadOnlyCollection<TournamentSidePrizeFundDto> SidePrizeFunds { get; init; } = [];
 }

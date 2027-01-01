@@ -21,7 +21,10 @@ public sealed class GetTournamentEndpointTests
     public async Task HandleAsync_ShouldReturnOkWithMappedTournamentDetail_WhenQuerySucceeds()
     {
         // Arrange
-        var dto = TournamentDetailDtoFactory.Bogus(count: 1, seed: 42).Single();
+        var dto = TournamentDetailDtoFactory.Bogus(count: 1, seed: 42).Single() with
+        {
+            SidePrizeFunds = [TournamentSidePrizeFundDtoFactory.Create(winners: [TournamentSidePrizeFundWinnerDtoFactory.Create()])]
+        };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var queryHandlerMock = new Mock<IQueryHandler<GetTournamentQuery, ErrorOr<TournamentDetailDto>>>(MockBehavior.Strict);

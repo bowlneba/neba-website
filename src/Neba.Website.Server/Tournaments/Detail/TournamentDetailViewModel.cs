@@ -209,6 +209,11 @@ public sealed record TournamentDetailViewModel
     public bool HasResults => Results.Count > 0;
 
     /// <summary>
+    /// The tournament's side prize funds.
+    /// </summary>
+    public IReadOnlyList<SidePrizeFundViewModel> SidePrizeFunds { get; init; } = [];
+
+    /// <summary>
     /// True when a registration URL is available.
     /// </summary>
     public bool HasRegistrationUrl => RegistrationUrl is not null;

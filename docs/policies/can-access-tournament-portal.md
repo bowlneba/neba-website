@@ -23,6 +23,7 @@ Whoever holds one of these. No role is granted the policy itself.
 | Lane Assignments | `Registrations.View` |
 | Fines | `Fines.View` |
 | Lineage | `Tournaments.ManageLineage` |
+| Side Prize Funds | `Tournaments.ManageSideFunds` |
 | Prize List | `Tournaments.ManagePrizeList` |
 | Reports | `Tournaments.PrintFinalsReports` |
 

@@ -11,6 +11,9 @@ public static class TournamentDetailResponseFactory
     public const string ValidName = "Spring Open";
     public const string ValidSeason = "2024-2025 Season";
 
+    // A fixed anchor, so a seeded season name does not move with the calendar.
+    private static readonly DateTime SeasonRefDate = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     public static TournamentDetailResponse Create(
         string? id = null,
         string? name = null,
@@ -47,7 +50,8 @@ public static class TournamentDetailResponseFactory
         IReadOnlyCollection<DefendingTeamResponse>? defendingChampions = null,
         TournamentSeriesResponse? series = null,
         bool? hasOilPattern = null,
-        bool missingFinalsRatio = false)
+        bool missingFinalsRatio = false,
+        IReadOnlyCollection<TournamentSidePrizeFundResponse>? sidePrizeFunds = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -82,6 +86,7 @@ public static class TournamentDetailResponseFactory
             Winners = winners ?? [],
             Results = results ?? [],
             Articles = articles ?? [],
+            SidePrizeFunds = sidePrizeFunds ?? [],
             TeamSize = teamSize ?? 1,
             PreviousTournamentId = previousTournamentId,
             DefendingChampions = defendingChampions ?? [],
@@ -101,7 +106,7 @@ public static class TournamentDetailResponseFactory
             {
                 Id = Ulid.BogusString(f),
                 Name = f.Random.Words(3),
-                Season = $"{f.Date.Past(10).Year}-{f.Date.Past(10).Year + 1} Season",
+                Season = $"{f.Date.Past(10, SeasonRefDate).Year}-{f.Date.Past(10, SeasonRefDate).Year + 1} Season",
                 StartDate = DateOnly.FromDateTime(f.Date.Future()),
                 EndDate = DateOnly.FromDateTime(f.Date.Future()),
                 StatsEligible = f.Random.Bool(),
@@ -126,6 +131,7 @@ public static class TournamentDetailResponseFactory
                 Winners = [.. f.PickRandom(winners, f.Random.Int(0, 3)).Select(w => w.ToDisplayName())],
                 Results = TournamentResultResponseFactory.Bogus(f.Random.Int(0, 10), f),
                 Articles = [.. f.PickRandom(articles, f.Random.Int(0, 2))],
+                SidePrizeFunds = [],
             });
 
         if (seed.HasValue)

@@ -51,6 +51,15 @@
             Step Ladder
           ]
         }
+      ],
+      SidePrizeFunds: [
+        {
+          Name: Youth Prize Fund,
+          Total: 600.0,
+          SponsorNames: [
+            Acme Lanes
+          ]
+        }
       ]
     },
     {
@@ -109,6 +118,15 @@
             Match Play
           ]
         }
+      ],
+      SidePrizeFunds: [
+        {
+          Name: Youth Prize Fund,
+          Total: 600.0,
+          SponsorNames: [
+            Acme Lanes
+          ]
+        }
       ]
     },
     {
@@ -146,6 +164,15 @@
           Name: Feest, Gerhold and Lakin,
           Slug: emmet,
           LogoUrl: http://josefina.com
+        }
+      ],
+      SidePrizeFunds: [
+        {
+          Name: Youth Prize Fund,
+          Total: 600.0,
+          SponsorNames: [
+            Acme Lanes
+          ]
         }
       ]
     }

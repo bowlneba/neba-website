@@ -60,7 +60,7 @@ test.describe('Series (public)', () => {
     await page.goto(`/series/${MOCK_SERIES_ID}`);
 
     const finale = page.locator('.series-finale');
-    await expect(finale).toContainText('Sat 9/28 at 2:00 PM');
+    await expect(finale).toContainText('Sat 9/25 at 2:00 PM');
     await expect(finale).toContainText("Lucky Strike Lanes, Boston, MA");
     await expect(page.locator('.series-stage-list li').last()).toContainText('Top 4 to the Finale');
   });
@@ -122,7 +122,7 @@ test.describe('Series on the tournament pages (public)', () => {
 
     const callout = page.locator('.tournament-series-callout');
     await expect(callout).toContainText('Placement Round');
-    await expect(callout).toContainText('Finale: Sat 9/28 at 2:00 PM.');
+    await expect(callout).toContainText('Finale: Sat 9/25 at 2:00 PM.');
   });
 
   test('a tournament that is not a Stage has no callout', async ({ page }) => {
