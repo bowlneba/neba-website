@@ -1,0 +1,322 @@
+using ErrorOr;
+
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.BackgroundJobs;
+using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Seasons.Domain;
+using Neba.Api.Features.Sponsors.Domain;
+using Neba.Api.Features.Tournaments;
+using Neba.Api.Features.Tournaments.CreateSidePrizeFund;
+using Neba.Api.Features.Tournaments.DeleteSidePrizeFund;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.EditSidePrizeFund;
+using Neba.Api.Features.Tournaments.ListSidePrizeFunds;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Seasons;
+using Neba.TestFactory.Sponsors;
+using Neba.TestFactory.Tournaments;
+
+using ZiggyCreatures.Caching.Fusion;
+
+namespace Neba.Api.Tests.Features.Tournaments.SidePrizeFunds;
+
+[IntegrationTest]
+[Component("Tournaments")]
+public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
+    : IClassFixture<AppDbContextFixture>, IAsyncLifetime
+{
+    private static readonly DateOnly Day = new(2026, 10, 4);
+
+    private readonly AppDbContext _dbContext = fixture.CreateDbContext();
+    private readonly Season _season = SeasonFactory.Create(startDate: new(2026, 1, 1), endDate: new(2026, 12, 31));
+    private readonly Sponsor _sponsor = SponsorFactory.Create();
+    private readonly FusionCache _cache = new(new FusionCacheOptions());
+    private readonly Mock<IKeyedLockProvider> _locks = new(MockBehavior.Strict);
+    private readonly Mock<IDisposable> _lock = new(MockBehavior.Strict);
+    private readonly Mock<IDomainEventPublisher> _publisher = new(MockBehavior.Strict);
+
+    public async ValueTask InitializeAsync()
+    {
+        await fixture.ResetAsync();
+        _dbContext.AddRange(_season, _sponsor);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cache.Dispose();
+        await fixture.ResetAsync();
+        await _dbContext.DisposeAsync();
+    }
+
+    private IKeyedLockProvider Locks(TournamentId id)
+    {
+        _lock.Setup(l => l.Dispose());
+        _locks
+            .Setup(l => l.TryAcquireAsync(SidePrizeFundLock.Key(id), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_lock.Object);
+
+        return _locks.Object;
+    }
+
+    // One finished singles tournament with one youth who placed first.
+    private async Task<(Tournament Tournament, Bowler Youth)> SeedAsync(TournamentType? type = null)
+    {
+        var youth = BowlerFactory.Create(dateOfBirth: new DateOnly(2011, 3, 1), gender: Gender.Male);
+        var tournament = TournamentFactory.Create(
+            startDate: Day,
+            endDate: Day,
+            seasonId: _season.Id,
+            tournamentType: type,
+            status: TournamentStatus.Completed,
+            results: [TournamentResultFactory.Create(bowlerId: youth.Id, place: 1, prizeMoney: 100m)]);
+        tournament.MarkResultsRecorded(SidePrizeFactsFactory.ValidResultsRecordedAt).IsError.ShouldBeFalse();
+        _dbContext.AddRange(youth, tournament);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return (tournament, youth);
+    }
+
+    private SidePrizeFundDefinition Definition(string? name = null, SponsorId? sponsorId = null)
+        => SidePrizeFundDefinitionFactory.Create(
+            name,
+            nebaMoney: 100m,
+            contributions: [SidePrizeFundContributionDefinitionFactory.Create(sponsorId ?? _sponsor.Id, 500m)]);
+
+    private async Task<ErrorOr<SidePrizeFundId>> CreateAsync(TournamentId id, SidePrizeFundDefinition definition)
+    {
+        await using var db = fixture.CreateDbContext();
+
+        return await new CreateSidePrizeFundCommandHandler(db, new SidePrizeFundReader(db), Locks(id), _cache)
+            .HandleAsync(
+                new CreateSidePrizeFundCommand { TournamentId = id, Fund = definition },
+                TestContext.Current.CancellationToken);
+    }
+
+    private async Task<ErrorOr<Updated>> EditAsync(TournamentId id, SidePrizeFundId fundId, SidePrizeFundDefinition definition)
+    {
+        await using var db = fixture.CreateDbContext();
+
+        return await new EditSidePrizeFundCommandHandler(db, Locks(id), _cache)
+            .HandleAsync(
+                new EditSidePrizeFundCommand { TournamentId = id, FundId = fundId, Fund = definition },
+                TestContext.Current.CancellationToken);
+    }
+
+    private async Task<ErrorOr<Deleted>> DeleteAsync(TournamentId id, SidePrizeFundId fundId)
+    {
+        await using var db = fixture.CreateDbContext();
+
+        return await new DeleteSidePrizeFundCommandHandler(db, Locks(id), _cache, _publisher.Object)
+            .HandleAsync(
+                new DeleteSidePrizeFundCommand { TournamentId = id, FundId = fundId },
+                TestContext.Current.CancellationToken);
+    }
+
+    private async Task<ErrorOr<SidePrizeFundsDto>> ListAsync(TournamentId id)
+    {
+        await using var db = fixture.CreateDbContext();
+
+        return await new ListSidePrizeFundsQueryHandler(db, new SidePrizeFundReader(db))
+            .HandleAsync(new ListSidePrizeFundsQuery { TournamentId = id }, TestContext.Current.CancellationToken);
+    }
+
+    private async Task SaveWinnerAsync(TournamentId id, SidePrizeFundId fundId, BowlerId bowlerId)
+    {
+        await using var db = fixture.CreateDbContext();
+        var fund = await db.SidePrizeFunds.Include(f => f.Winners)
+            .SingleAsync(f => f.Id == fundId, TestContext.Current.CancellationToken);
+        var facts = (await new SidePrizeFundReader(db).ReadFactsAsync(id, TestContext.Current.CancellationToken)).Value;
+        fund.ReplaceWinners([SidePrizeFundWinnerDefinitionFactory.Create(bowlerId, amount: 600m)], facts)
+            .IsError.ShouldBeFalse();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "Create should save the fund and clear the tournament, season and sponsor caches")]
+    public async Task Create_ShouldSaveAndEvict()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (tournament, _) = await SeedAsync();
+        string[] tags = [$"neba:tournaments:{tournament.Id}", $"neba:tournaments:{_season.Id}", "neba:sponsors"];
+        foreach (var tag in tags)
+        {
+            await _cache.GetOrSetAsync(tag, _ => Task.FromResult("stale"), tags: [tag], token: ct);
+        }
+
+        // Act
+        var result = await CreateAsync(tournament.Id, Definition());
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var fund = await fixture.CreateDbContext().SidePrizeFunds.Include(f => f.Contributions).SingleAsync(ct);
+        fund.Id.ShouldBe(result.Value);
+        fund.Contributions.ShouldHaveSingleItem().SponsorId.ShouldBe(_sponsor.Id);
+        foreach (var tag in tags)
+        {
+            (await _cache.GetOrSetAsync(tag, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh", tag);
+        }
+
+        _lock.Verify(l => l.Dispose(), Times.Once);
+    }
+
+    [Theory(DisplayName = "Create should refuse a fund that cannot be saved")]
+    [InlineData("team", "SidePrizeFund.SinglesOnly")]
+    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound")]
+    [InlineData("name", "SidePrizeFund.DuplicateName")]
+    [InlineData("tournament", "Tournament.NotFound")]
+    public async Task Create_ShouldRefuse(string problem, string code)
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync(problem == "team" ? TournamentType.Doubles : null);
+        if (problem == "name")
+        {
+            (await CreateAsync(tournament.Id, Definition())).IsError.ShouldBeFalse();
+        }
+
+        // Act
+        var result = await CreateAsync(
+            problem == "tournament" ? TournamentId.New() : tournament.Id,
+            Definition(sponsorId: problem == "sponsor" ? SponsorId.New() : null));
+
+        // Assert
+        result.FirstError.Code.ShouldBe(code);
+    }
+
+    [Fact(DisplayName = "A save should answer busy when the lock is not free")]
+    public async Task Create_ShouldReturnBusy()
+    {
+        // Arrange
+        var id = TournamentId.New();
+        _locks
+            .Setup(l => l.TryAcquireAsync(SidePrizeFundLock.Key(id), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await new CreateSidePrizeFundCommandHandler(db, new SidePrizeFundReader(db), _locks.Object, _cache)
+            .HandleAsync(
+                new CreateSidePrizeFundCommand { TournamentId = id, Fund = Definition() },
+                TestContext.Current.CancellationToken);
+
+        // Assert
+        result.FirstError.ShouldBe(SidePrizeFundErrors.Busy);
+    }
+
+    [Fact(DisplayName = "Edit should change the fund, keeping its own name free")]
+    public async Task Edit_ShouldSaveChanges()
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+
+        // Act
+        var result = await EditAsync(tournament.Id, fundId, SidePrizeFundDefinitionFactory.Create(
+            nebaMoney: 300m, places: SidePrizeFundPlaceDefinitionFactory.Paying(200m, 100m)));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var fund = await fixture.CreateDbContext().SidePrizeFunds
+            .Include(f => f.Contributions).Include(f => f.Places).SingleAsync(TestContext.Current.CancellationToken);
+        fund.Contributions.ShouldBeEmpty();
+        fund.Places.OrderBy(p => p.Place).Select(p => p.Amount).ShouldBe([200m, 100m]);
+    }
+
+    [Theory(DisplayName = "Edit should refuse a fund that cannot be saved")]
+    [InlineData("fund", "SidePrizeFund.NotFound")]
+    [InlineData("sponsor", "SidePrizeFund.SponsorNotFound")]
+    [InlineData("name", "SidePrizeFund.DuplicateName")]
+    public async Task Edit_ShouldRefuse(string problem, string code)
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        (await CreateAsync(tournament.Id, Definition("Senior Fund"))).IsError.ShouldBeFalse();
+
+        // Act
+        var result = await EditAsync(
+            tournament.Id,
+            problem == "fund" ? SidePrizeFundId.New() : fundId,
+            Definition(problem == "name" ? "Senior Fund" : null, problem == "sponsor" ? SponsorId.New() : null));
+
+        // Assert
+        result.FirstError.Code.ShouldBe(code);
+    }
+
+    [Fact(DisplayName = "Delete should remove the fund, publish the cash change and succeed when repeated")]
+    public async Task Delete_ShouldRemoveAndPublish()
+    {
+        // Arrange
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        await SaveWinnerAsync(tournament.Id, fundId, youth.Id);
+        var published = 0;
+        _publisher
+            .Setup(p => p.PublishAndClear(It.IsAny<SidePrizeFund>()))
+            .Callback<Neba.Api.Domain.IAggregateRoot>(fund => published = fund.DomainEvents.OfType<SidePrizeCashChanged>().Count());
+
+        // Act
+        var first = await DeleteAsync(tournament.Id, fundId);
+        var again = await DeleteAsync(tournament.Id, fundId);
+
+        // Assert
+        first.IsError.ShouldBeFalse();
+        again.IsError.ShouldBeFalse();
+        published.ShouldBe(1);
+        _publisher.Verify(p => p.PublishAndClear(It.IsAny<SidePrizeFund>()), Times.Once);
+        (await fixture.CreateDbContext().SidePrizeFunds.CountAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "Delete should give not found for an unknown tournament")]
+    public async Task Delete_ShouldGiveNotFound_WhenTournamentUnknown()
+    {
+        // Arrange
+
+        // Act
+        var result = await DeleteAsync(TournamentId.New(), SidePrizeFundId.New());
+
+        // Assert
+        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+    }
+
+    [Fact(DisplayName = "List should give each fund with its winners, suggestions and who can win")]
+    public async Task List_ShouldDescribeFunds()
+    {
+        // Arrange
+        var (tournament, youth) = await SeedAsync();
+        var fundId = (await CreateAsync(tournament.Id, Definition())).Value;
+        await SaveWinnerAsync(tournament.Id, fundId, youth.Id);
+
+        // Act
+        var result = await ListAsync(tournament.Id);
+
+        // Assert
+        result.Value.CanSaveWinners.ShouldBeTrue();
+        result.Value.TeamSize.ShouldBe(1);
+        var fund = result.Value.Funds.ShouldHaveSingleItem();
+        fund.Total.ShouldBe(600m);
+        fund.Contributions.ShouldHaveSingleItem().SponsorName.ShouldBe(_sponsor.Name);
+        var winner = fund.Winners.ShouldHaveSingleItem();
+        winner.Name.ShouldBe(youth.Name.ToDisplayName());
+        winner.IsEligible.ShouldBeTrue();
+        fund.Suggestions.ShouldHaveSingleItem().IsScholarship.ShouldBeTrue();
+        fund.Eligible.ShouldHaveSingleItem().StartsAsScholarship.ShouldBeTrue();
+        fund.Undecided.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "List should give not found for an unknown tournament")]
+    public async Task List_ShouldGiveNotFound()
+    {
+        // Arrange
+
+        // Act
+        var result = await ListAsync(TournamentId.New());
+
+        // Assert
+        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+    }
+}

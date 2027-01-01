@@ -105,6 +105,13 @@ internal sealed class EditTournamentCommandHandler(
             return updateResult.Errors;
         }
 
+        // Side prize funds are for singles only.
+        if (tournament.TournamentType.TeamSize > 1
+            && await appDbContext.SidePrizeFunds.AnyAsync(fund => fund.TournamentId == tournament.Id, cancellationToken))
+        {
+            return SidePrizeFundErrors.SinglesOnly;
+        }
+
         var sideCutChange = SideCutTypeChange.Unchanged;
         if (tournament.TournamentType != previousType)
         {

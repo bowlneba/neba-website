@@ -1,0 +1,66 @@
+﻿{
+  CanSaveWinners: true,
+  TeamSize: 1,
+  StartDate: Date_1,
+  EndDate: Date_2,
+  Funds: [
+    {
+      Id: 01JZ8K3M4N5P6Q7R8S9T0V1W2F,
+      Name: Youth Prize Fund,
+      MaximumAge: 17,
+      NebaMoney: 100.0,
+      Total: 600.0,
+      Contributions: [
+        {
+          SponsorId: 01JZ8K3M4N5P6Q7R8S9T0V1W2S,
+          SponsorName: Acme Lanes,
+          Amount: 500.0
+        }
+      ],
+      Places: [
+        {
+          Place: 1,
+          Amount: 600.0
+        }
+      ],
+      Winners: [
+        {
+          BowlerId: 01JZ8K3M4N5P6Q7R8S9T0V1W2B,
+          Name: Dana Ruiz,
+          Place: 1,
+          Amount: 600.0,
+          IsScholarship: false,
+          IsEligible: true
+        }
+      ],
+      Suggestions: [
+        {
+          BowlerId: 01JZ8K3M4N5P6Q7R8S9T0V1W2B,
+          Name: Dana Ruiz,
+          Place: 1,
+          Amount: 600.0,
+          IsScholarship: true,
+          IsEligible: true
+        }
+      ],
+      Eligible: [
+        {
+          BowlerId: 01JZ8K3M4N5P6Q7R8S9T0V1W2B,
+          Name: Dana Ruiz,
+          ResultPlace: 12,
+          MayTakeScholarship: true,
+          StartsAsScholarship: true
+        }
+      ],
+      Undecided: [
+        {
+          BowlerId: 01JZ8K3M4N5P6Q7R8S9T0V1W2B,
+          Name: Dana Ruiz,
+          ResultPlace: 20,
+          MayTakeScholarship: true,
+          StartsAsScholarship: true
+        }
+      ]
+    }
+  ]
+}

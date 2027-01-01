@@ -53,6 +53,7 @@ public static class ApplicationConfiguration
             services.AddScoped<LineageWriter>();
             services.AddScoped<PrizeListReader>();
             services.AddScoped<PrizeListWriter>();
+            services.AddScoped<SidePrizeFundReader>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }

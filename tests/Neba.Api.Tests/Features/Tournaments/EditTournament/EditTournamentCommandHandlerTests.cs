@@ -1229,4 +1229,25 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         result.IsError.ShouldBeFalse();
         (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
+
+    [Fact(DisplayName = "HandleAsync should refuse a team type while the tournament has side prize funds")]
+    public async Task HandleAsync_ShouldRefuseTeamType_WhenSidePrizeFundsExist()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = await SeedTournamentAsync(season, ct);
+        _dbContext.SidePrizeFunds.Add(SidePrizeFundFactory.Create(tournament.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        var command = ValidCommand(tournament.Id, startDate: season.StartDate, endDate: season.StartDate) with
+        {
+            TournamentType = TournamentType.Doubles
+        };
+
+        // Act
+        var result = await CreateHandler().HandleAsync(command, ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SidePrizeFundErrors.SinglesOnly);
+    }
 }
