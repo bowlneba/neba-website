@@ -337,10 +337,14 @@
 SeasonViewModel? current)
     {
         var today = DateTime.Today;
-        var requestedYear = Year ?? today.Year;
-
-        matched = availableSeasons.FirstOrDefault(s => s.ContainsYear(requestedYear));
-        current = availableSeasons.FirstOrDefault(s => s.ContainsYear(today.Year));
+        // A new year can start before its season is added; the latest season to have started stays current.
+        current = availableSeasons.FirstOrDefault(s => s.ContainsYear(today.Year))
+            ?? availableSeasons
+                .Where(s => s.StartDate <= DateOnly.FromDateTime(today))
+                .MaxBy(s => s.StartDate);
+        matched = Year is { } requestedYear
+            ? availableSeasons.FirstOrDefault(s => s.ContainsYear(requestedYear))
+            : current;
 
         if (matched is null)
         {
