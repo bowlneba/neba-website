@@ -575,4 +575,21 @@ public sealed class SidePrizeFundHandlersTests(AppDbContextFixture fixture)
         // Assert
         result.IsError.ShouldBeFalse();
     }
+
+    [Theory(DisplayName = "Names should be unique in any letter case, with wildcards read as text")]
+    [InlineData("Youth Fund", "YOUTH FUND", true, TestDisplayName = "Other case")]
+    [InlineData("Youth Fund", "Youth_Fund", false, TestDisplayName = "Underscore")]
+    [InlineData("100 Club", "1% Club", false, TestDisplayName = "Percent")]
+    public async Task Create_ShouldCompareNamesWithoutCase(string first, string second, bool refused)
+    {
+        // Arrange
+        var (tournament, _) = await SeedAsync();
+        (await CreateAsync(tournament.Id, Definition(first))).IsError.ShouldBeFalse();
+
+        // Act
+        var result = await CreateAsync(tournament.Id, Definition(second));
+
+        // Assert
+        result.IsError.ShouldBe(refused);
+    }
 }

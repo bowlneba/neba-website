@@ -52,9 +52,12 @@ internal sealed class CreateSidePrizeFundCommandHandler(
             return SidePrizeFundErrors.SponsorNotFound;
         }
 
-        var name = command.Fund.Name.Trim();
+        // "Youth Fund" and "youth fund" are one name. The tournament's lock keeps two saves from racing.
+        var name = LikePattern.Exactly(command.Fund.Name.Trim());
         if (await appDbContext.SidePrizeFunds.AnyAsync(
-                f => f.TournamentId == command.TournamentId && f.Name == name, cancellationToken))
+                f => f.TournamentId == command.TournamentId
+                    && EF.Functions.ILike(f.Name, name, LikePattern.EscapeCharacter),
+                cancellationToken))
         {
             return SidePrizeFundErrors.DuplicateName;
         }
