@@ -234,6 +234,7 @@ function bowlerSources(year: number, id: string): object | null {
       ? [{ tournamentId: tournamentId(year, 0), tournamentName: TOURNAMENTS[0][0], endDate: `${year}-${TOURNAMENTS[0][1]}`,
           kind: 'HighSideCut', amount: 50, isScholarship: false }]
       : [],
+    sideFundEarnings: [],
   };
 }
 

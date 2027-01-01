@@ -45,6 +45,15 @@ internal sealed class GetBowlerYearlyEarningsQueryHandler(YearlyEarningsReader r
                     Kind = prize.Kind.Name,
                     Amount = prize.Amount,
                     IsScholarship = prize.IsScholarship
+                })],
+                SideFundEarnings = [.. earnings.SideFunds.Select(win => new SideFundEarningDto
+                {
+                    TournamentId = win.TournamentId,
+                    TournamentName = win.TournamentName,
+                    EndDate = win.EndDate,
+                    FundName = win.FundName,
+                    Amount = win.Amount,
+                    IsScholarship = win.IsScholarship
                 })]
             };
     }

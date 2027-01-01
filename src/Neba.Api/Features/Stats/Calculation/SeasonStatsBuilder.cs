@@ -75,16 +75,23 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             .Distinct()];
     }
 
-    private Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
+    private async Task<List<SideCashRow>> ReadSideCashAsync(List<Tournament> tournaments, CancellationToken ct)
     {
         var tournamentIds = tournaments.ConvertAll(t => t.Id);
 
-        return db.TournamentPrizeLists.AsNoTracking()
+        var prizes = await db.TournamentPrizeLists.AsNoTracking()
             .Where(list => tournamentIds.Contains(list.TournamentId))
             .SelectMany(list => list.SidePrizes
                 .Where(prize => prize.CountsAsEarnings)
                 .Select(prize => new SideCashRow(prize.BowlerId, list.TournamentId, prize.Amount!.Value)))
             .ToListAsync(ct);
+
+        var funds = await db.SidePrizeFunds.AsNoTracking()
+            .Where(fund => tournamentIds.Contains(fund.TournamentId))
+            .SelectMany(fund => fund.Winners.Select(winner => new SideCashRow(winner.BowlerId, fund.TournamentId, winner.Amount)))
+            .ToListAsync(ct);
+
+        return [.. prizes, .. funds];
     }
 
     private async Task<List<BowlerFacts>> ReadBowlersAsync(List<BowlerId> ids, CancellationToken ct)

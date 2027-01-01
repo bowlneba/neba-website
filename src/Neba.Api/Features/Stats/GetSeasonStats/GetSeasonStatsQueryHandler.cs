@@ -217,9 +217,17 @@ internal sealed class GetSeasonStatsQueryHandler(
             .Where(prize => prize.CountsAsEarnings && prize.IsScholarship)
             .SumAsync(prize => prize.Amount ?? 0m, cancellationToken);
 
+        var scholarshipFundMoney = await appDbContext.SidePrizeFunds.AsNoTracking()
+            .Where(fund => _tournaments.Any(tournament => tournament.Id == fund.TournamentId
+                && tournament.SeasonId == seasonId
+                && (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)))
+            .SelectMany(fund => fund.Winners)
+            .Where(winner => winner.IsScholarship)
+            .SumAsync(winner => winner.Amount, cancellationToken);
+
         return new SeasonStatsDto
         {
-            ScholarshipPrizeMoney = scholarshipPrizeMoney + scholarshipSideMoney,
+            ScholarshipPrizeMoney = scholarshipPrizeMoney + scholarshipSideMoney + scholarshipFundMoney,
             Season = season,
             SeasonsWithStats = [.. seasonsWithStats.OrderByDescending(s => s.EndDate)],
             BowlerStats = bowlerStats,

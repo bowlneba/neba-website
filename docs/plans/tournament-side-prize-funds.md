@@ -59,7 +59,7 @@ Run the full suite once, after commit 15.
 - [x] 3. Add the Manage Side Prize Funds permission
 - [x] 4. Add the side prize fund domain
 - [x] 5. Add the side prize fund tables
-- [ ] 6. Count side fund money in earnings and season stats
+- [x] 6. Count side fund money in earnings and season stats
 - [ ] 7. Print side fund winners on the prize list
 - [ ] 8. Add the endpoints that set up side prize funds
 - [ ] 9. Add the endpoint that saves side fund winners
@@ -1482,7 +1482,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **5. Add the side prize fund tables**
   Files: four configurations, `AppDbContext`, `AuditingConfiguration`, migration `AddSidePrizeFunds`, constraint tests, `docs/go-live/v1.6.0.md`.
   Why: schema on its own, so the migration is reviewed by itself.
-- [ ] **6. Count side fund money in earnings and season stats**
+- [x] **6. Count side fund money in earnings and season stats**
   Files: `YearlyEarningsReader`, `BowlerYearlyEarnings` and its DTO, response, handler, endpoint and Summary, `SeasonStatsBuilder`, `GetSeasonStatsQueryHandler`, `BowlerEarningsSources.razor`, mock, tests.
   Why: the money counts before anyone can record it.
 - [ ] **7. Print side fund winners on the prize list**

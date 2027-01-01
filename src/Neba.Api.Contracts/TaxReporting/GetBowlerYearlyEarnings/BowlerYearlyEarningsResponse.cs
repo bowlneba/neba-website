@@ -27,4 +27,7 @@ public sealed record BowlerYearlyEarningsResponse
 
     /// <summary>Side prizes from tournaments that ended in the year, by end date.</summary>
     public required IReadOnlyCollection<SidePrizeEarningResponse> SidePrizeEarnings { get; init; }
+
+    /// <summary>Side prize fund wins from tournaments that ended in the year, by end date.</summary>
+    public required IReadOnlyCollection<SideFundEarningResponse> SideFundEarnings { get; init; }
 }
