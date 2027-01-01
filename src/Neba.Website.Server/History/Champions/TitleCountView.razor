@@ -1,5 +1,5 @@
 <div>
-    <div class="@TierSectionClass("elite")" data-tier="elite">
+    <div class="@TierSectionClass("elite")" data-tier="elite" data-champ-group>
         <div class="tier-head" role="button" tabindex="0"
              @onclick="@(() => ToggleTier("elite"))"
              @onkeydown="@(e => { if (e.Key is "Enter" or " ") ToggleTier("elite"); })">
@@ -8,22 +8,30 @@
             <h2 class="tier-head__title font-display">
                 Elite <span class="tier-head__range">20+ titles</span>
             </h2>
-            <span class="tier-head__count">@GetEliteBowlers().Count bowlers</span>
+            <span class="tier-head__count">
+                <span data-champ-total>@("bowler".ToQuantity(GetEliteBowlers().Count, formatProvider: DisplayCulture.English))</span>
+                <span data-champ-shown="bowler"></span>
+            </span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetEliteBowlers()))
             {
-                <div class="count-group" @key="@group.Count">
+                <div class="count-group" @key="@group.Count" data-champ-group>
                     <div class="count-group__head">
                         <span class="count-group__num">@group.Count</span>
                         <span class="count-group__label">@("title".ToQuantity(group.Count, ShowQuantityAs.None))</span>
-                        <span class="count-group__tally">@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                        <span class="count-group__tally">
+                            <span data-champ-total>@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                            <span data-champ-shown="bowler"></span>
+                        </span>
                     </div>
                     <div class="count-group__grid">
                         @foreach (var bowler in group.Bowlers)
                         {
                             <button class="bowler-card"
                                     @key="@bowler.BowlerId"
+                                    data-champ-item
+                                    data-name="@bowler.BowlerName"
                                     @onclick="@(() => OnBowlerSelected.InvokeAsync(bowler))">
                                 <span class="bowler-card__body">
                                     <span class="bowler-card__name">@bowler.BowlerName</span>
@@ -42,7 +50,7 @@
         </div>
     </div>
 
-    <div class="@TierSectionClass("mid")" data-tier="mid">
+    <div class="@TierSectionClass("mid")" data-tier="mid" data-champ-group>
         <div class="tier-head" role="button" tabindex="0"
              @onclick="@(() => ToggleTier("mid"))"
              @onkeydown="@(e => { if (e.Key is "Enter" or " ") ToggleTier("mid"); })">
@@ -51,22 +59,30 @@
             <h2 class="tier-head__title font-display">
                 Decorated <span class="tier-head__range">10 – 19 titles</span>
             </h2>
-            <span class="tier-head__count">@GetMidBowlers().Count bowlers</span>
+            <span class="tier-head__count">
+                <span data-champ-total>@("bowler".ToQuantity(GetMidBowlers().Count, formatProvider: DisplayCulture.English))</span>
+                <span data-champ-shown="bowler"></span>
+            </span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetMidBowlers()))
             {
-                <div class="count-group" @key="@group.Count">
+                <div class="count-group" @key="@group.Count" data-champ-group>
                     <div class="count-group__head">
                         <span class="count-group__num">@group.Count</span>
                         <span class="count-group__label">@("title".ToQuantity(group.Count, ShowQuantityAs.None))</span>
-                        <span class="count-group__tally">@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                        <span class="count-group__tally">
+                            <span data-champ-total>@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                            <span data-champ-shown="bowler"></span>
+                        </span>
                     </div>
                     <div class="count-group__grid">
                         @foreach (var bowler in group.Bowlers)
                         {
                             <button class="bowler-card"
                                     @key="@bowler.BowlerId"
+                                    data-champ-item
+                                    data-name="@bowler.BowlerName"
                                     @onclick="@(() => OnBowlerSelected.InvokeAsync(bowler))">
                                 <span class="bowler-card__body">
                                     <span class="bowler-card__name">@bowler.BowlerName</span>
@@ -85,7 +101,7 @@
         </div>
     </div>
 
-    <div class="@TierSectionClass("std")" data-tier="std">
+    <div class="@TierSectionClass("std")" data-tier="std" data-champ-group>
         <div class="tier-head" role="button" tabindex="0"
              @onclick="@(() => ToggleTier("std"))"
              @onkeydown="@(e => { if (e.Key is "Enter" or " ") ToggleTier("std"); })">
@@ -94,22 +110,30 @@
             <h2 class="tier-head__title font-display">
                 Champions <span class="tier-head__range">1 – 9 titles</span>
             </h2>
-            <span class="tier-head__count">@GetStdBowlers().Count bowlers</span>
+            <span class="tier-head__count">
+                <span data-champ-total>@("bowler".ToQuantity(GetStdBowlers().Count, formatProvider: DisplayCulture.English))</span>
+                <span data-champ-shown="bowler"></span>
+            </span>
         </div>
         <div class="tier-body">
             @foreach (var group in GroupByCount(GetStdBowlers()))
             {
-                <div class="count-group" @key="@group.Count">
+                <div class="count-group" @key="@group.Count" data-champ-group>
                     <div class="count-group__head">
                         <span class="count-group__num">@group.Count</span>
                         <span class="count-group__label">@("title".ToQuantity(group.Count, ShowQuantityAs.None))</span>
-                        <span class="count-group__tally">@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                        <span class="count-group__tally">
+                            <span data-champ-total>@("bowler".ToQuantity(group.Bowlers.Count, formatProvider: DisplayCulture.English))</span>
+                            <span data-champ-shown="bowler"></span>
+                        </span>
                     </div>
                     <div class="count-group__grid">
                         @foreach (var bowler in group.Bowlers)
                         {
                             <button class="bowler-card"
                                     @key="@bowler.BowlerId"
+                                    data-champ-item
+                                    data-name="@bowler.BowlerName"
                                     @onclick="@(() => OnBowlerSelected.InvokeAsync(bowler))">
                                 <span class="bowler-card__body">
                                     <span class="bowler-card__name">@bowler.BowlerName</span>

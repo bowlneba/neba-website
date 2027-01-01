@@ -26,7 +26,7 @@ public static class BowlerOfTheYearAwardResponseFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new BowlerOfTheYearAwardResponse
         {
-            Season = $"{faker.Date.PastDateOnly(100).Year} Season",
+            Season = $"{faker.Date.PastDateOnly(100, new DateOnly(2026, 12, 1)).Year} Season",
             BowlerName = faker.Person.FullName,
             Category = faker.PickRandom(BowlerOfTheYearCategory.List.Select(c => c.Name))
         })];

@@ -501,16 +501,17 @@ test.describe('Champions page — Loading Skeleton', () => {
     await page.request.post(`${MOCK_ADMIN}/reset?path=/tournaments/champions`);
   });
 
+  // Not the load event: it waits for the icon font, which can outlast the delayed response.
   test('shows skeleton boxes in hero stats while API is loading', async ({ page }) => {
     await page.request.post(`${MOCK_ADMIN}/delay?path=/tournaments/champions&ms=600`);
-    await page.goto('/history/champions');
+    await page.goto('/history/champions', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('h1');
     await expect(page.locator('.hero .neba-skeleton').first()).toBeVisible();
   });
 
   test('shows champions skeleton in content area while API is loading', async ({ page }) => {
     await page.request.post(`${MOCK_ADMIN}/delay?path=/tournaments/champions&ms=600`);
-    await page.goto('/history/champions');
+    await page.goto('/history/champions', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('h1');
     await expect(page.locator('.champions-skeleton')).toBeVisible();
   });
@@ -598,5 +599,73 @@ test.describe('Champions page — Responsive (mobile)', () => {
   test('modal-summary-card is visible on mobile', async ({ page }) => {
     await page.locator('.bowler-card', { has: page.locator('.bowler-card__name', { hasText: 'Current Leader' }) }).click();
     await expect(page.locator('.modal-summary-card')).toBeVisible();
+  });
+});
+
+test.describe('Champions page — Name Search', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/history/champions');
+    await expect(page.getByLabel('Search champions by name')).toBeEnabled();
+  });
+
+  test('filters By Titles as the visitor types', async ({ page }) => {
+    await page.getByLabel('Search champions by name').pressSequentially('rival');
+
+    await expect(page.locator('.bowler-card:visible')).toHaveCount(1);
+    await expect(page.locator('.tier-section:visible')).toHaveCount(1);
+    await expect(page.getByRole('status').filter({ hasText: 'Showing 1 of 2 champions' })).toBeVisible();
+  });
+
+  test('keeps the text in By Year, with co-champions and matching counts', async ({ page }) => {
+    await page.getByLabel('Search champions by name').pressSequentially('rival');
+    await page.click('button:has-text("By Year")');
+
+    const year2024 = page.locator('.year-section').filter({ has: page.locator('.year-head__title', { hasText: '2024' }) });
+    await expect(year2024.locator('tbody tr:visible')).toHaveCount(1);
+    await expect(year2024.locator('.champ-link:visible')).toHaveCount(2);
+    await expect(year2024.locator('.year-head__meta')).toContainText('1 event');
+    await expect(year2024.locator('.year-head__meta')).toContainText('2 champions');
+  });
+
+  test('says when nothing matches', async ({ page }) => {
+    await page.getByLabel('Search champions by name').pressSequentially('zzz');
+
+    await expect(page.getByText('No champions found.')).toBeVisible();
+    await expect(page.locator('.bowler-card:visible')).toHaveCount(0);
+  });
+
+  test('opens a collapsed section for a match and restores it on clear', async ({ page }) => {
+    const std = page.locator('.tier-section[data-tier="std"]');
+    await std.locator('.tier-head').click();
+    await expect(std).toHaveClass(/is-collapsed/);
+
+    await page.getByLabel('Search champions by name').pressSequentially('rival');
+    await expect(std.locator('.bowler-card:visible')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Expand All' })).toBeDisabled();
+    // The header is aria-disabled, so click() would wait for it; send the event itself.
+    await std.locator('.tier-head').dispatchEvent('click');
+    await std.locator('.tier-head').press('Enter');
+
+    await page.getByLabel('Search champions by name').fill('');
+
+    await expect(std).toHaveClass(/is-collapsed/);
+    await expect(page.getByRole('button', { name: 'Expand All' })).toBeEnabled();
+  });
+});
+
+test.describe('Champions page — Name Search on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('hides rows that do not match in By Year', async ({ page }) => {
+    await page.goto('/history/champions');
+    await expect(page.getByLabel('Search champions by name')).toBeEnabled();
+    await page.click('button:has-text("By Year")');
+
+    await page.getByLabel('Search champions by name').pressSequentially('leader');
+
+    await expect(page.locator('.year-table tbody tr:visible')).toHaveCount(2);
+    await expect(page.locator('.year-section:visible')).toHaveCount(1);
   });
 });

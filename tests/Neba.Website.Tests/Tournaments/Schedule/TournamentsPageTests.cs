@@ -259,6 +259,24 @@ public sealed class TournamentsPageTests : IDisposable
         cut.Markup.ShouldContain("Next Season Opener");
     }
 
+    [Fact(DisplayName = "Should show the latest season when no season covers the current year")]
+    public void Render_ShouldShowLatestSeason_WhenNoSeasonCoversCurrentYear()
+    {
+        // Arrange
+        var currentYear = DateTime.Today.Year;
+        var olderSeason = MakeSeason(currentYear - 2);
+        var latestSeason = MakeSeason(currentYear - 1);
+        _dataService.Seasons = [olderSeason, latestSeason];
+        _dataService.SeasonData[latestSeason.Label] = [];
+
+        // Act
+        var cut = _ctx.Render<TournamentsPage>();
+
+        // Assert
+        cut.Markup.ShouldContain(latestSeason.Description);
+        _dataService.RequestedSeasons.ShouldBe([latestSeason.Label]);
+    }
+
     [Fact(DisplayName = "Should display the season description in the header eyebrow")]
     public void Render_ShouldShowSeasonDescription_WhenCurrentSeasonLoaded()
     {

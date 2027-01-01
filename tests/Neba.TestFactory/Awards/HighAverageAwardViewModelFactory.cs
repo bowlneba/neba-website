@@ -30,7 +30,7 @@ public static class HighAverageAwardViewModelFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new HighAverageAwardViewModel
         {
-            Season = $"{faker.Date.PastDateOnly(100).Year} Season",
+            Season = $"{faker.Date.PastDateOnly(100, new DateOnly(2026, 12, 1)).Year} Season",
             BowlerName = faker.Person.FullName,
             Average = faker.Random.Decimal(225, 235),
             TotalGames = faker.Random.Int(70, 100),
