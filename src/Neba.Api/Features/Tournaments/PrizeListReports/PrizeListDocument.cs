@@ -34,10 +34,16 @@ internal static class PrizeListDocument
 
                 if (content.SidePrizes.Count > 0)
                 {
-                    column.Item().Element(item => SidePrizes(item, content));
+                    column.Item().Element(item =>
+                        SidePrizes(item, content, "Side prizes", PrizeHeading, content.SidePrizes));
                 }
 
-                if (content.Places.Concat(content.SidePrizes).Any(line => line.Smart))
+                foreach (var fund in content.Funds)
+                {
+                    column.Item().Element(item => SidePrizes(item, content, fund.Heading, "Place", fund.Lines));
+                }
+
+                if (content.Places.Concat(content.SidePrizes).Concat(content.Funds.SelectMany(f => f.Lines)).Any(line => line.Smart))
                 {
                     column.Item().Text("SMART: paid into the bowler's youth scholarship account.").FontSize(8);
                 }
@@ -107,11 +113,14 @@ internal static class PrizeListDocument
                 : [line.Label, line.Name, line.Score, line.Points, line.Prize]);
     }
 
-    private static void SidePrizes(IContainer container, PrizeListContent content)
+    // A side prize fund's table has the same columns, with the place where the prize's name goes.
+    private static void SidePrizes(
+        IContainer container, PrizeListContent content, string title, string labelHeading,
+        IReadOnlyList<PrizeListLine> lines)
     {
         var usbc = content.ShowsUsbcIds;
 
-        Section(container, "Side prizes", content.SidePrizes, columns =>
+        Section(container, title, lines, columns =>
             {
                 columns.ConstantColumn(150);
                 columns.RelativeColumn();
@@ -125,8 +134,8 @@ internal static class PrizeListDocument
                 columns.ConstantColumn(128);
             },
             usbc
-                ? [(PrizeHeading, false), (BowlerHeading, false), ("USBC ID", false), ("Score", true), ("Award", true)]
-                : [(PrizeHeading, false), (BowlerHeading, false), ("Score", true), ("Award", true)],
+                ? [(labelHeading, false), (BowlerHeading, false), ("USBC ID", false), ("Score", true), ("Award", true)]
+                : [(labelHeading, false), (BowlerHeading, false), ("Score", true), ("Award", true)],
             line => usbc
                 ? [line.Label, line.Name, line.UsbcId ?? string.Empty, line.Score, line.Prize]
                 : [line.Label, line.Name, line.Score, line.Prize]);

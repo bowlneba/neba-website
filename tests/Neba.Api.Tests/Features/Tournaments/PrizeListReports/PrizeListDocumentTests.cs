@@ -35,6 +35,29 @@ public sealed class PrizeListDocumentTests
         Encoding.ASCII.GetString(PrizeListDocument.Generate(Heading, PrintedAt, content), 0, 4).ShouldBe("%PDF");
     }
 
+    [Theory(DisplayName = "A copy with side prize fund winners should lay out on one page")]
+    [InlineData("Public", TestDisplayName = "Public")]
+    [InlineData("Usbc", TestDisplayName = "USBC")]
+    public void Build_ShouldLayOutFunds(string copy)
+    {
+        // Arrange
+        var model = PrizeListModelFactory.Create(funds:
+        [
+            PrizeListFundFactory.Create(winners:
+            [
+                PrizeListFundRowFactory.Create(place: 1, amount: 600m, isScholarship: true),
+                PrizeListFundRowFactory.Create(place: 2, name: "Sam Lee", legalName: "Samuel Lee", amount: 400m)
+            ])
+        ]);
+        var content = PrizeListContent.From(model, PrizeListCopy.FromName(copy));
+
+        // Act
+        var pages = PrizeListDocument.Build(Heading, PrintedAt, content).GenerateImages().ToList();
+
+        // Assert
+        pages.Count.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "A long list should run to more pages")]
     public void Build_ShouldPageLongList()
     {

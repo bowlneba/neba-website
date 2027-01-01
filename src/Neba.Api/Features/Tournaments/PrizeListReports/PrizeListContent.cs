@@ -19,10 +19,13 @@ internal sealed record PrizeListLine(
     string Label, string Name, string? UsbcId, string Score, string Games, string Points, string Prize, bool Smart,
     bool StartsGroup);
 
+/// <summary>One side prize fund's winners.</summary>
+internal sealed record PrizeListFundContent(string Heading, IReadOnlyList<PrizeListLine> Lines);
+
 /// <summary>A prize list copy as the words it prints.</summary>
 internal sealed record PrizeListContent(
     IReadOnlyList<string> Facts, IReadOnlyList<PrizeListLine> Places, IReadOnlyList<PrizeListLine> SidePrizes,
-    bool ShowsUsbcIds)
+    IReadOnlyList<PrizeListFundContent> Funds, bool ShowsUsbcIds)
 {
     public static PrizeListContent From(PrizeListModel model, PrizeListCopy copy)
     {
@@ -45,6 +48,7 @@ internal sealed record PrizeListContent(
             FactsOf(model),
             PlaceLines(model, usbc, teamCash),
             SideLines(sides, usbc),
+            [.. model.Funds.Select(fund => new PrizeListFundContent(fund.Name, FundLines(fund, usbc)))],
             usbc);
     }
 
@@ -156,6 +160,31 @@ internal sealed record PrizeListContent(
                 kind != group));
 
             kind = group;
+        }
+
+        return lines;
+    }
+
+    private static List<PrizeListLine> FundLines(PrizeListFund fund, bool usbc)
+    {
+        List<PrizeListLine> lines = [];
+        int? printed = null;
+
+        foreach (var row in fund.Winners)
+        {
+            var first = printed != row.Place;
+            printed = row.Place;
+
+            lines.Add(new(
+                first ? Number(row.Place) : string.Empty,
+                usbc ? row.LegalName : row.Name,
+                usbc ? row.UsbcId : null,
+                Number(row.QualifyingTotal),
+                string.Empty,
+                string.Empty,
+                Marked(Money(row.Amount), row.IsScholarship),
+                row.IsScholarship,
+                first));
         }
 
         return lines;

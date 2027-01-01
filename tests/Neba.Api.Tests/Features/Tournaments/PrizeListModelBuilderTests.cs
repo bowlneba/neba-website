@@ -82,6 +82,26 @@ public sealed class PrizeListModelBuilderTests
         model.SidePrizes.ShouldHaveSingleItem().IsScholarship.ShouldBeTrue();
     }
 
+    // Pinned before side prize funds existed, so a copy saved then does not read as out of date.
+    [Theory(DisplayName = "Fingerprint should be unchanged for a tournament without side fund winners")]
+    [InlineData("Public", "730d24f2bbf20a939cc878f4231afb7ee16603cec880058ce7102d700feda5e2")]
+    [InlineData("Usbc", "bf14c5f023ffb08036276e80449879b97d1450013485a19208c0bfb4e6f84282")]
+    public void Fingerprint_ShouldMatchEarlierHash_WhenNoFunds(string copy, string expected)
+    {
+        // Arrange
+        var winner = new BowlerId("01000000000000000000000001");
+        var data = PrizeListDataFactory.Create(
+            results: [Result(winner, 1, 500m)],
+            bowlers: new Dictionary<BowlerId, PrizeListBowler> { [winner] = PrizeListDataFactory.Bowler(usbcId: "1-2") });
+        var model = PrizeListModelBuilder.Build(data, [SidePrizeDefinitionFactory.Ball(winner)]);
+
+        // Act
+        var hash = PrizeListModelBuilder.Fingerprint(model, PrizeListCopy.FromName(copy));
+
+        // Assert
+        hash.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "Fingerprint should differ when only the bowler changes")]
     public void Fingerprint_ShouldDiffer_WhenBowlerChanges()
     {
@@ -131,5 +151,75 @@ public sealed class PrizeListModelBuilderTests
 
         // Assert
         same.ShouldBe(!differs);
+    }
+
+    private static PrizeListData FundData(params PrizeListSavedFund[] funds)
+        => PrizeListDataFactory.Create(
+            results: [Result(Winner, 1, 500m), Result(Second, 2, 200m)],
+            bowlers: new Dictionary<BowlerId, PrizeListBowler>
+            {
+                [Winner] = PrizeListDataFactory.Bowler("Alex", "Adams", "1-2"),
+                [Second] = PrizeListDataFactory.Bowler("Blair", "Brown", "3-4")
+            },
+            funds: funds);
+
+    [Fact(DisplayName = "Build should sort funds by name and winners by place then name, leaving out a fund with no winners")]
+    public void Build_ShouldSortFunds()
+    {
+        // Arrange
+        var data = FundData(
+            PrizeListSavedFundFactory.Create("Youth",
+            [
+                PrizeListSavedFundWinnerFactory.Create(Second, place: 1),
+                PrizeListSavedFundWinnerFactory.Create(Winner, place: 1)
+            ]),
+            PrizeListSavedFundFactory.Create("Empty", []),
+            PrizeListSavedFundFactory.Create("Senior", [PrizeListSavedFundWinnerFactory.Create(Winner)]));
+
+        // Act
+        var model = PrizeListModelBuilder.Build(data, []);
+
+        // Assert
+        model.Funds.Select(f => f.Name).ShouldBe(["Senior", "Youth"]);
+        model.Funds[1].Winners.Select(w => w.BowlerId).ShouldBe([Winner, Second]);
+    }
+
+    [Fact(DisplayName = "Fingerprint should be the same when the winners are read in another order")]
+    public void Fingerprint_ShouldIgnoreRowOrder()
+    {
+        // Arrange
+        var first = PrizeListSavedFundWinnerFactory.Create(Winner, place: 1);
+        var second = PrizeListSavedFundWinnerFactory.Create(Second, place: 2);
+        var one = PrizeListModelBuilder.Build(FundData(PrizeListSavedFundFactory.Create(winners: [first, second])), []);
+        var other = PrizeListModelBuilder.Build(FundData(PrizeListSavedFundFactory.Create(winners: [second, first])), []);
+
+        // Act
+        var hash = PrizeListModelBuilder.Fingerprint(one, PrizeListCopy.Public);
+
+        // Assert
+        PrizeListModelBuilder.Fingerprint(other, PrizeListCopy.Public).ShouldBe(hash);
+    }
+
+    [Theory(DisplayName = "Fingerprint should change with fund winners, and with a member ID on the USBC copy only")]
+    [InlineData("Public", false)]
+    [InlineData("Usbc", true)]
+    public void Fingerprint_ShouldCoverFundWinners(string copyName, bool usbcIdCounts)
+    {
+        // Arrange
+        var copy = PrizeListCopy.FromName(copyName);
+        var none = PrizeListModelBuilder.Build(FundData(), []);
+        var model = PrizeListModelBuilder.Build(
+            FundData(PrizeListSavedFundFactory.Create(winners: [PrizeListSavedFundWinnerFactory.Create(Winner)])), []);
+        var otherId = model with
+        {
+            Funds = [.. model.Funds.Select(f => f with { Winners = [.. f.Winners.Select(w => w with { UsbcId = "9-9" })] })]
+        };
+
+        // Act
+        var hash = PrizeListModelBuilder.Fingerprint(model, copy);
+
+        // Assert
+        hash.ShouldNotBe(PrizeListModelBuilder.Fingerprint(none, copy));
+        (PrizeListModelBuilder.Fingerprint(otherId, copy) != hash).ShouldBe(usbcIdCounts);
     }
 }

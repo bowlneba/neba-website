@@ -60,7 +60,7 @@ Run the full suite once, after commit 15.
 - [x] 4. Add the side prize fund domain
 - [x] 5. Add the side prize fund tables
 - [x] 6. Count side fund money in earnings and season stats
-- [ ] 7. Print side fund winners on the prize list
+- [x] 7. Print side fund winners on the prize list
 - [ ] 8. Add the endpoints that set up side prize funds
 - [ ] 9. Add the endpoint that saves side fund winners
 - [ ] 10. Add the Side Prize Funds list and fund form to the Tournament Portal
@@ -1485,7 +1485,7 @@ Order matters: the permission comes before the endpoints that need it, and every
 - [x] **6. Count side fund money in earnings and season stats**
   Files: `YearlyEarningsReader`, `BowlerYearlyEarnings` and its DTO, response, handler, endpoint and Summary, `SeasonStatsBuilder`, `GetSeasonStatsQueryHandler`, `BowlerEarningsSources.razor`, mock, tests.
   Why: the money counts before anyone can record it.
-- [ ] **7. Print side fund winners on the prize list**
+- [x] **7. Print side fund winners on the prize list**
   Files: `PrizeListReader`, `PrizeListModelBuilder`, `PrizeListContent`, `PrizeListDocument`, tests (including the unchanged fingerprint).
   Why: both copies must show every prize.
 - [ ] **8. Add the endpoints that set up side prize funds**

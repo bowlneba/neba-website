@@ -215,4 +215,32 @@ public sealed class PrizeListContentTests
         // Assert
         usbc.SidePrizes.ShouldHaveSingleItem().Prize.ShouldBe("$100");
     }
+
+    [Theory(DisplayName = "From should give each fund its own lines, with the member ID on the USBC copy only")]
+    [InlineData("Public", "Dana Ruiz", null)]
+    [InlineData("Usbc", "Daniela Marie Ruiz", "2210-55107")]
+    public void From_ShouldListFunds(string copy, string name, string? usbcId)
+    {
+        // Arrange
+        var model = PrizeListModelFactory.Create(funds:
+        [
+            PrizeListFundFactory.Create(winners:
+            [
+                PrizeListFundRowFactory.Create(place: 1, amount: 100.50m, isScholarship: true),
+                PrizeListFundRowFactory.Create(place: 1)
+            ])
+        ]);
+
+        // Act
+        var content = PrizeListContent.From(model, PrizeListCopy.FromName(copy));
+
+        // Assert
+        var fund = content.Funds.ShouldHaveSingleItem();
+        fund.Heading.ShouldBe("Youth Prize Fund");
+        fund.Lines.Select(l => (l.Label, l.Name, l.UsbcId, l.Score, l.Prize, l.Smart)).ShouldBe(
+        [
+            ("1", name, usbcId, "1,187", "$100.5 SMART", true),
+            (string.Empty, name, usbcId, "1,187", "$100", false)
+        ]);
+    }
 }
