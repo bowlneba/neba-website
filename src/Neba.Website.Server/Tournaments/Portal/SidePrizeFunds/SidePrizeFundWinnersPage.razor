@@ -45,10 +45,15 @@
             </p>
             @if (_isSuggested)
             {
-                <p><strong>Suggested from the final standing. Check them and save.</strong></p>
+                <p class="suggested"><strong>Suggested from the final standing. Check them and save.</strong></p>
             }
 
             <div class="mgmt-sheet mgmt-pad">
+                @if (_rows.Count == 0 && _fund.Eligible.Count == 0)
+                {
+                    <p class="none">No bowler in the results can win this fund.</p>
+                }
+
                 @if (_rows.Count > 0)
                 {
                     <table class="winners">
@@ -74,7 +79,7 @@
                                         }
                                     </td>
                                     <td class="finish">@row.ResultPlace?.Ordinalize()</td>
-                                    <td>
+                                    <td class="money">
                                         <input class="amount" type="number" min="0.01" step="0.01"
                                                aria-label="@(row.Name + " amount")" @bind="row.Amount" @bind:after="Changed" />
                                     </td>
@@ -95,12 +100,15 @@
                     </table>
                 }
 
-                <div class="add">
-                    <label for="add-winner">Add a winner</label>
-                    <NebaAutocomplete TValue="string" TItem="SidePrizeFundBowlerResponse" Id="add-winner"
-                                      Items="@Choices()" DisplayText="@ChoiceText" ItemValue="@(b => b.BowlerId)"
-                                      EmptyLabel="Choose an eligible bowler" Value="@null" ValueChanged="Add" />
-                </div>
+                @if (_fund.Eligible.Count > 0)
+                {
+                    <div class="add">
+                        <label for="add-winner">Add a winner</label>
+                        <NebaAutocomplete TValue="string" TItem="SidePrizeFundBowlerResponse" Id="add-winner"
+                                          Items="@Choices()" DisplayText="@ChoiceText" ItemValue="@(b => b.BowlerId)"
+                                          EmptyLabel="Choose an eligible bowler" Value="@null" ValueChanged="Add" />
+                    </div>
+                }
             </div>
 
             @if (_fund.Undecided.Count > 0)
@@ -108,7 +116,8 @@
                 <p class="undecided">
                     <strong>Cannot tell:</strong>
                     @_fund.Undecided.Select(b => b.Name).Humanize("and") @(_fund.Undecided.Count == 1 ? "has" : "have")
-                    no birth date or gender on record. Add it to the bowler's record to include them.
+                    no birth date or gender on record.
+                    @(_fund.Undecided.Count == 1 ? "Add it to the bowler's record to include them." : "Add what is missing to each record to include them.")
                 </p>
             }
 
@@ -119,7 +128,7 @@
                 <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_error" Dismissible="false" />
             }
 
-            <button type="button" class="neba-btn neba-btn-primary save-winners" disabled="@_isBusy" @onclick="SaveAsync">
+            <button type="button" class="neba-btn neba-btn-primary save-winners" disabled="@(_isBusy || HasNobody)" @onclick="SaveAsync">
                 Save winners
             </button>
         }
@@ -161,6 +170,9 @@
 
     private List<SidePrizeFundBowlerResponse> Choices()
         => [.. _fund!.Eligible.Where(bowler => _rows.TrueForAll(row => row.BowlerId != bowler.BowlerId))];
+
+    // Nobody to pay and nothing saved to clear.
+    private bool HasNobody => _fund is { Eligible.Count: 0, Winners.Count: 0 } && _rows.Count == 0;
 
     private string PaidText
     {

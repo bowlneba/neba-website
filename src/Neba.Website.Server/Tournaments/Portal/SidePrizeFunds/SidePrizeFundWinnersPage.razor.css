@@ -120,8 +120,30 @@ input[type=checkbox] {
         font-weight: 600;
     }
 
+    .winners .place::before {
+        content: "Place ";
+        font-size: 13px;
+    }
+
+    .winners .money::before {
+        content: "Amount ";
+        font-size: 13px;
+    }
+
     .winners .smart:not(:empty)::before {
         content: "SMART ";
         font-size: 13px;
     }
+}
+
+.suggested {
+    margin: 0 0 10px;
+}
+
+.mgmt-sheet {
+    margin-bottom: 14px;
+}
+
+.none {
+    margin: 0;
 }

@@ -34,3 +34,37 @@
 .empty p {
     margin: 0 0 8px;
 }
+
+/* Each fund becomes a block on a phone: name and total, then who can win and the winners link. */
+@media (max-width: 767px) {
+    .funds thead {
+        display: none;
+    }
+
+    .funds,
+    .funds tbody {
+        display: block;
+    }
+
+    .funds tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--neba-border);
+    }
+
+    .funds td {
+        padding: 0;
+        border: 0;
+    }
+
+    .funds .num {
+        grid-area: 1 / 2;
+        padding: 0;
+    }
+
+    .funds td:nth-child(2) {
+        grid-column: 1 / -1;
+    }
+}

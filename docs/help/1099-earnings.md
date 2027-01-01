@@ -41,9 +41,9 @@ When results come from the Software, a prize for a bowler under 18 on the tourna
 
 Side prizes entered on the [Prize List](prize-list.md), such as a high side cut, also show under the tournament and count in the total. Their SMART mark is set on the Prize List page, not here.
 
-Money from a [side prize fund](side-prize-funds.md) shows under **Side prize funds** and counts in the total. Its SMART mark is set on the fund's winners page.
-
 The box shows only for a bowler who was under 18 on January 1 of the tax year, and only to staff with `Tax.File`. If it is missing for a youth bowler, check that their birth date is on file. Series payouts cannot be marked.
+
+Money from a [side prize fund](side-prize-funds.md) shows under **Side prize funds** and counts in the total. Its SMART mark is set on the fund's winners page.
 
 A bowler whose money is all scholarship stays on the list with a $0.00 total, so you can undo the mark. If you already prepared or sent a return for them, check it on [File 1099 returns](1099-filing.md).
 

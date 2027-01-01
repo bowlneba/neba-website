@@ -32,8 +32,19 @@
         <input type="number" min="0" step="0.01" aria-label="NEBA amount" value="@Text(Form.NebaMoney)"
                @onchange="@(e => Change(() => Form.NebaMoney = ParseMoney(e.Value)))" />
     </label>
+    @* Keeps this box and the total under the sponsors' boxes, which end in "Remove". *@
+    @if (Form.Sponsors.Count > 0)
+    {
+        <span class="link gap" aria-hidden="true">Remove</span>
+    }
 </div>
-<p class="total">Total <strong>@SidePrizeFundText.Money(Form.Money)</strong></p>
+<p class="total">
+    Total <strong>@SidePrizeFundText.Money(Form.Money)</strong>
+    @if (Form.Sponsors.Count > 0)
+    {
+        <span class="link gap" aria-hidden="true">Remove</span>
+    }
+</p>
 
 @code {
     public sealed record SponsorChoice(string Id, string Name);

@@ -89,7 +89,7 @@
                         </button>
                         @if (FundId is not null)
                         {
-                            <button type="button" class="neba-btn neba-btn-secondary remove-fund" disabled="@_isBusy"
+                            <button type="button" class="neba-btn neba-btn-danger remove-fund" disabled="@_isBusy"
                                     @onclick="@(() => _isRemoving = true)">Remove fund</button>
                         }
                     </div>

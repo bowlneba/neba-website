@@ -85,3 +85,8 @@ select {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* The shared required-field label has one fixed gray. */
+.dark .name ::deep label {
+    color: var(--neba-text);
+}

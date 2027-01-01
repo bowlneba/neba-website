@@ -72,3 +72,14 @@ input {
 .total strong {
     font: 800 20px var(--neba-font-display);
 }
+
+.gap {
+    visibility: hidden;
+    cursor: default;
+}
+
+.total .gap {
+    display: inline-block;
+    min-height: 0;
+    margin-left: 14px;
+}

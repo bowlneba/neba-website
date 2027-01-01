@@ -26,14 +26,18 @@ test('side prize funds help screenshots', async ({ page }) => {
 
   // A change reaches the server when the field loses focus.
   const enter = async (name: string, value: string) => {
-    const field = page.getByRole('spinbutton', { name });
+    const field = page.getByRole('spinbutton', { name, exact: true });
     await field.fill(value);
     await field.blur();
   };
   await page.getByRole('textbox', { name: /^Name/ }).fill('Youth Prize Fund');
   await page.getByRole('textbox', { name: /^Name/ }).blur();
   await enter('Oldest', '17');
-  await enter('NEBA amount', '300');
+  await page.getByRole('button', { name: 'Add sponsor' }).click();
+  await page.getByRole('combobox', { name: 'Sponsor' }).click();
+  await page.locator('.neba-autocomplete-option').first().click();
+  await enter('Amount', '200'); // the sponsor's box
+  await enter('NEBA amount', '100');
   await enter('1st place pays', '200');
   await page.getByRole('button', { name: 'Add place' }).click();
   await enter('2nd place pays', '100');

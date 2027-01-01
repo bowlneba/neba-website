@@ -282,6 +282,13 @@
     }
 }
 
+/* On a phone the fund lines run under the logo too, for the full width of the card. */
+@media (max-width: 767px) {
+    .tournament-upcoming-card__funds {
+        margin-left: calc(-80px - 1.5rem);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .tournament-upcoming-card,
     .tournament-upcoming-card:hover {

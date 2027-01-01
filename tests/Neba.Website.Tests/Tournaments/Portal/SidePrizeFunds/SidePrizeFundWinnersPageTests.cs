@@ -90,6 +90,21 @@ public sealed class SidePrizeFundWinnersPageTests : IDisposable
         cut.FindAll("button.save-winners").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "When nobody can win the fund the page should say so and offer nothing to save")]
+    public void Render_ShouldSayNobodyCanWin()
+    {
+        // Arrange
+        _fund = SidePrizeFundResponseFactory.Create(eligible: [], winners: [], suggestions: []);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find(".none").TextContent.ShouldBe("No bowler in the results can win this fund.");
+        cut.FindAll("#add-winner").ShouldBeEmpty();
+        cut.Find("button.save-winners").HasAttribute("disabled").ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "Saved winners should show with what stays unpaid, not dirty")]
     public void Render_ShouldShowSaved()
     {

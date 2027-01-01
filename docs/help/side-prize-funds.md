@@ -26,7 +26,7 @@ Only singles tournaments can have side prize funds.
 
 ![The list of funds](images/side-prize-funds/list.png)
 
-The fund shows on the tournament's page as soon as you save it, with its total, what each place pays and who put the money in. The tournament's card in the schedule and each sponsor's page name it too.
+The fund shows on the tournament's page as soon as you save it, with its total, what each place pays and who put the money in. While the tournament is upcoming, its card in the schedule names it too. So does each sponsor's page.
 
 Click a fund's name to change it or to remove it. Removing a fund also removes its winners, and their fund money leaves their season winnings and earnings.
 
