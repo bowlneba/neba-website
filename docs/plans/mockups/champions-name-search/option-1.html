@@ -613,6 +613,6 @@ input.addEventListener('input',apply);
 $('.tier-head,.year-head').forEach(h=>{const t=()=>{if(!page.classList.contains('is-searching'))h.parentElement.classList.toggle('is-collapsed')};h.addEventListener('click',t);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
 $('.segmented__btn').forEach((b,i)=>b.addEventListener('click',()=>{$('.segmented__btn').forEach((x,j)=>x.classList.toggle('is-active',i===j));$('.view').forEach((v,j)=>v.classList.toggle('is-active',i===j))}));
 $('.toolbar-btn').forEach((b,i)=>b.addEventListener('click',()=>{const v=document.querySelector('.view.is-active');$('.tier-section,.year-section',v).forEach(s=>s.classList.toggle('is-collapsed',i===1))}));
-const q=new URLSearchParams(location.search); if(q.get('q')){input.value=q.get('q')} if(q.get('view')==='year')$('.segmented__btn')[1].click();
+const q=new URLSearchParams(location.search); if(q.get('q')){input.value=q.get('q');} if(q.get('view')==='year')$('.segmented__btn')[1].click();
 apply();
 </script></body></html>
