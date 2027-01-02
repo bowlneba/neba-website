@@ -5,6 +5,7 @@ using ErrorOr;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Reports;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.FinalsReports;
 
@@ -79,7 +80,7 @@ internal sealed class FinalsReportBuilder(
         }
 
         var heading = await headingReader.ReadAsync(subject.Tournament.Id, cancellationToken);
-        var now = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance);
+        var now = NebaTime.ToEastern(timeProvider.GetUtcNow());
 
         return Render(subject, report, heading, now, round, includeUndetermined);
     }

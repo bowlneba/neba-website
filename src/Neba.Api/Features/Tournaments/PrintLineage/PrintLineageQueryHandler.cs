@@ -6,6 +6,7 @@ using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.LineageReports;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.PrintLineage;
 
@@ -29,7 +30,7 @@ internal sealed class PrintLineageQueryHandler(
         // Printing stores nothing.
         var sheet = LineageSheetBuilder.ForPrint(
             await headingReader.ReadAsync(query.TournamentId, cancellationToken), read.Value.Games, saved,
-            query.IncludeSquads, TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance));
+            query.IncludeSquads, NebaTime.ToEastern(timeProvider.GetUtcNow()));
 
         return new LineageFileDto(
             LineageDocument.Generate(sheet), $"lineage-{read.Value.StartDate:yyyy-MM-dd}.pdf");

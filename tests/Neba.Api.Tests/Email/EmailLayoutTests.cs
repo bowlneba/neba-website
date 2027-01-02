@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using Neba.Api.Email;
 using Neba.TestFactory.Attributes;
 
@@ -44,5 +46,18 @@ public sealed class EmailLayoutTests
 
         // Assert
         html.ShouldContain(innerHtml);
+    }
+
+    [Fact(DisplayName = "Wrap should date the footer by the Eastern year")]
+    public void Wrap_ShouldUseEasternYear_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange
+        var clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
+
+        // Act
+        var html = EmailLayout.Wrap("<p>body</p>", clock: clock);
+
+        // Assert
+        html.ShouldContain("&copy; 2026 New England");
     }
 }

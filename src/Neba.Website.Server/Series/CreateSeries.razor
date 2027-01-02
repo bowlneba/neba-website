@@ -2,13 +2,12 @@
 @using Neba.Api.Contracts.Seasons
 @using Neba.Api.Contracts.Security
 @using Neba.Website.Server.Services
-@using Neba.Website.Server.Time
+@using Neba.ServiceDefaults.Time
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 @inject ApiExecutor ApiExecutor
 @inject ISeasonsApi SeasonsApi
 @inject TimeProvider TimeProvider
-@inject IClientTimeZoneService ClientTimeZoneService
 
 <PageTitle>Create Series - BowlNEBA</PageTitle>
 
@@ -54,8 +53,7 @@
         _seasonsFailed = result.IsError;
         var seasons = result.IsError ? [] : result.Value.Items.Select(SeasonOption.From).OrderByDescending(s => s.StartDate).ToList();
 
-        var local = await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow());
-        _model.SeasonId = SeasonOption.Default(seasons, DateOnly.FromDateTime(local.DateTime))?.Id;
+        _model.SeasonId = SeasonOption.Default(seasons, NebaTime.Today(TimeProvider))?.Id;
         _seasons = seasons;
     }
 }

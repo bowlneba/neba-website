@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Stats;
 
 namespace Neba.TestFactory.Stats;
@@ -54,7 +55,7 @@ public static class IndividualStatsPageViewModelFactory
             BowlerId = bowlerId ?? Ulid.NewUlid().ToString(),
             BowlerName = bowlerName ?? ValidBowlerName,
             SelectedSeason = selectedSeason ?? ValidSelectedSeason,
-            AvailableSeasons = availableSeasons ?? new Dictionary<int, string> { [DateTime.Now.Year] = ValidSelectedSeason },
+            AvailableSeasons = availableSeasons ?? new Dictionary<int, string> { [NebaTime.Today(TimeProvider.System).Year] = ValidSelectedSeason },
             Points = points ?? ValidPoints,
             Average = average ?? ValidAverage,
             Games = games ?? ValidGames,

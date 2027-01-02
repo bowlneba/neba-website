@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
 
 using Neba.Api.Contracts.News;
@@ -17,6 +18,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Uploads;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.News;
 using Neba.TestFactory.Tournaments;
@@ -44,6 +46,8 @@ public sealed class CreateArticleTests : IDisposable
     private readonly Mock<INewsApi> _mockNewsApi;
     private readonly Mock<ITournamentApiService> _mockTournamentApiService;
     private readonly Mock<ITournamentsApi> _mockTournamentsApi;
+    private static readonly DateTimeOffset Now = new(2027, 7, 15, 18, 30, 0, TimeSpan.Zero);
+
     private readonly Mock<IClientTimeZoneService> _mockClientTimeZoneService;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
@@ -85,7 +89,11 @@ public sealed class CreateArticleTests : IDisposable
         _ctx.Services.AddSingleton(_mockNewsApi.Object);
         _ctx.Services.AddSingleton(_mockTournamentApiService.Object);
         _ctx.Services.AddSingleton(_mockTournamentsApi.Object);
+        _mockClientTimeZoneService
+            .Setup(s => s.ToLocalAsync(Now))
+            .ReturnsAsync(Now.ToOffset(TimeSpan.FromHours(-4)));
         _ctx.Services.AddSingleton(_mockClientTimeZoneService.Object);
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
@@ -95,6 +103,36 @@ public sealed class CreateArticleTests : IDisposable
     {
         _ctx.Dispose();
         _toastService.Dispose();
+    }
+
+    [Fact(DisplayName = "Publish date should default to now on the author's clock")]
+    public void PublishDate_ShouldDefaultToNowOnAuthorsClock()
+    {
+        // Arrange
+        // The browser zone mock puts the author four hours behind the clock's UTC time.
+
+        // Act
+        var cut = RenderCreateArticle();
+
+        // Assert
+        cut.WaitForAssertion(() =>
+            cut.Find("#publish-date").GetAttribute("value").ShouldBe("2027-07-15T14:30:00"));
+    }
+
+    [Fact(DisplayName = "Should keep a publish date typed before the author's time zone resolves")]
+    public async Task PublishDate_ShouldKeepTypedValue_WhenTimeZoneResolvesLater()
+    {
+        // Arrange
+        var authorNow = new TaskCompletionSource<DateTimeOffset>();
+        _mockClientTimeZoneService.Setup(s => s.ToLocalAsync(Now)).Returns(authorNow.Task);
+        var cut = RenderCreateArticle();
+        await cut.Find("#publish-date").ChangeAsync(new ChangeEventArgs { Value = "2027-08-01T09:00:00" });
+
+        // Act
+        await cut.InvokeAsync(() => authorNow.SetResult(Now.ToOffset(TimeSpan.FromHours(-4))));
+
+        // Assert
+        cut.Find("#publish-date").GetAttribute("value").ShouldBe("2027-08-01T09:00:00");
     }
 
     [Fact(DisplayName = "Should navigate straight to the news list when Cancel is clicked and the form is untouched")]
@@ -181,8 +219,8 @@ public sealed class CreateArticleTests : IDisposable
         var currentSeason = SeasonViewModelFactory.Create(
             id: "season-current",
             description: "Current Season",
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
+            startDate: NebaTime.DateOf(Now).AddDays(-1),
+            endDate: NebaTime.DateOf(Now).AddDays(1));
         var tournament = SeasonTournamentViewModelFactory.Create(id: "tournament-42", name: "Granite State Open");
 
         _mockTournamentApiService

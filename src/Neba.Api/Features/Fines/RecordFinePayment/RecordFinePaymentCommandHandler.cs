@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Fines.RecordFinePayment;
 
@@ -45,7 +46,7 @@ internal sealed class RecordFinePaymentCommandHandler(
 
         // Accepted gap: a tournament can complete between reading its status and saving. No lock is taken.
         var changed = fine.RecordPayment(
-            command.PaidOn, paidAt, command.SquadId, givenStart, EasternTimeZone.DateOf(timeProvider.GetUtcNow()));
+            command.PaidOn, paidAt, command.SquadId, givenStart, NebaTime.DateOf(timeProvider.GetUtcNow()));
 
         if (changed.IsError)
         {

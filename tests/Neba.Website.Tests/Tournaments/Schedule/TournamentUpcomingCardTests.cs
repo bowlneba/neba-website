@@ -2,6 +2,7 @@ using Bunit;
 using Bunit.TestDoubles;
 
 using Neba.Api.Contracts.Security;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
@@ -61,7 +62,7 @@ public sealed class TournamentUpcomingCardTests : IDisposable
     public void Render_ShouldShowUrgencyTag_WhenStartingWithinThreeWeeks(int days, string expected)
     {
         // Arrange
-        var start = DateOnly.FromDateTime(DateTime.Today.AddDays(days));
+        var start = NebaTime.Today(TimeProvider.System).AddDays(days);
         var tournament = SeasonTournamentViewModelFactory.Create(startDate: start, endDate: start);
 
         // Act

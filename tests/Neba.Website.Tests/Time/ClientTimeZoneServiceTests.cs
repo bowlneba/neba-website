@@ -77,6 +77,34 @@ public sealed class ClientTimeZoneServiceTests : IAsyncDisposable
         utc.ShouldBe(expectedUtc);
     }
 
+    [Fact(DisplayName = "ToUtcAsync reads a repeated fall-back time as standard time")]
+    public async Task ToUtcAsync_ShouldUseStandardTime_WhenTimeIsRepeated()
+    {
+        // Arrange
+        SetupResolvedTimeZone(EasternTimeZoneId);
+        var local = new DateTime(2027, 11, 7, 1, 30, 0, DateTimeKind.Unspecified);
+
+        // Act
+        var utc = await _service.ToUtcAsync(local);
+
+        // Assert
+        utc.ShouldBe(new DateTimeOffset(2027, 11, 7, 6, 30, 0, TimeSpan.Zero));
+    }
+
+    [Fact(DisplayName = "ToUtcOrNullAsync returns null for a time the browser's zone skips")]
+    public async Task ToUtcOrNullAsync_ShouldReturnNull_WhenBrowserZoneSkipsTheTime()
+    {
+        // Arrange
+        SetupResolvedTimeZone(EasternTimeZoneId);
+        var local = new DateTime(2027, 3, 14, 2, 30, 0, DateTimeKind.Unspecified);
+
+        // Act
+        var utc = await _service.ToUtcOrNullAsync(local, _logger);
+
+        // Assert
+        utc.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "ToLocalAsync resolves the browser time zone only once across multiple calls")]
     public async Task ToLocalAsync_ShouldResolveTimeZoneOnlyOnce_WhenCalledMultipleTimes()
     {

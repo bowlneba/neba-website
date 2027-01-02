@@ -1,7 +1,10 @@
 using Bunit;
 
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
@@ -14,6 +17,8 @@ public sealed class SeasonTimelineTests : IDisposable
 {
     private readonly BunitContext _ctx = new();
 
+    public SeasonTimelineTests() => _ctx.Services.AddSingleton(TimeProvider.System);
+
     public void Dispose() => _ctx.Dispose();
 
     [Fact(DisplayName = "Should render one timeline dot per tournament")]
@@ -24,7 +29,7 @@ public sealed class SeasonTimelineTests : IDisposable
 
         // Act
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
-            .Add(p => p.Season, DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add(p => p.Season, NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Add(p => p.Tournaments, tournaments));
 
         // Assert
@@ -39,7 +44,7 @@ public sealed class SeasonTimelineTests : IDisposable
 
         // Act
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
-            .Add(p => p.Season, DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add(p => p.Season, NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Add(p => p.Tournaments, tournaments));
 
         // Assert
@@ -55,7 +60,7 @@ public sealed class SeasonTimelineTests : IDisposable
 
         // Act
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
-            .Add(p => p.Season, DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add(p => p.Season, NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Add(p => p.Tournaments, tournaments)
             .Add(p => p.ShowCompletedLegend, false));
 
@@ -72,7 +77,7 @@ public sealed class SeasonTimelineTests : IDisposable
 
         // Act
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
-            .Add(p => p.Season, DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add(p => p.Season, NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Add(p => p.Tournaments, tournaments));
 
         // Assert
@@ -86,7 +91,7 @@ public sealed class SeasonTimelineTests : IDisposable
         var tournament = SeasonTournamentViewModelFactory.Create();
 
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
-            .Add(p => p.Season, DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add(p => p.Season, NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Add(p => p.Tournaments, [tournament]));
 
         var dot = cut.Find(".season-timeline__dot");
@@ -122,7 +127,7 @@ public sealed class SeasonTimelineTests : IDisposable
     public void Render_ShouldShowTodayMarker_WhenTodayIsInSeason()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var tournament = SeasonTournamentViewModelFactory.Create(season: currentYear);
 
         // Act
@@ -139,7 +144,7 @@ public sealed class SeasonTimelineTests : IDisposable
     public void Render_ShouldNotShowTodayMarker_WhenSeasonIsInThePast()
     {
         // Arrange
-        var pastYear = (DateTime.Today.Year - 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var pastYear = (NebaTime.Today(TimeProvider.System).Year - 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var tournament = SeasonTournamentViewModelFactory.Create(season: pastYear);
 
         // Act
@@ -155,9 +160,9 @@ public sealed class SeasonTimelineTests : IDisposable
     public void Render_ShouldApplyCorrectDotClass_BasedOnTournamentStatus()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var pastDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var pastDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
 
         var pastTournament = SeasonTournamentViewModelFactory.Create(
 name: "Past Open", season: currentYear, startDate: pastDate, endDate: pastDate);
@@ -178,7 +183,7 @@ name: "Future Open", season: currentYear, startDate: futureDate, endDate: future
     public void Render_ShouldRenderEmptyTimeline_WhenTournamentsIsEmpty()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         // Act
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
@@ -194,7 +199,7 @@ name: "Future Open", season: currentYear, startDate: futureDate, endDate: future
     public void Tooltip_ShouldShowAndHide_WhenDotFocusedThenBlurred()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var tournament = SeasonTournamentViewModelFactory.Create(season: currentYear);
 
         var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
@@ -220,7 +225,7 @@ name: "Future Open", season: currentYear, startDate: futureDate, endDate: future
     public void Render_ShouldPluralizeTournamentCount_InTimelineAriaLabel(int count, string expected)
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var tournaments = Enumerable.Range(0, count)
             .Select(_ => SeasonTournamentViewModelFactory.Create(season: currentYear))
             .ToList();
@@ -238,8 +243,8 @@ name: "Future Open", season: currentYear, startDate: futureDate, endDate: future
     public void Render_ShouldIncludeNameAndStatusInDotAriaLabel()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var currentYear = NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var futureDate = NebaTime.Today(TimeProvider.System).AddDays(30);
         var tournament = SeasonTournamentViewModelFactory.Create(
 name: "Spring Open", season: currentYear, startDate: futureDate, endDate: futureDate);
 
@@ -254,5 +259,21 @@ name: "Spring Open", season: currentYear, startDate: futureDate, endDate: future
 
         ariaLabel.ShouldContain("Spring Open");
         ariaLabel.ShouldContain("upcoming");
+    }
+
+    [Fact(DisplayName = "Should mark today in the ending season while UTC is already in the next year")]
+    public void Render_ShouldShowTodayMarker_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        var tournament = SeasonTournamentViewModelFactory.Create(season: "2026");
+
+        // Act
+        var cut = _ctx.Render<SeasonTimeline>(parameters => parameters
+            .Add(p => p.Season, "2026")
+            .Add(p => p.Tournaments, [tournament]));
+
+        // Assert
+        cut.FindAll(".season-timeline__today-marker").Count.ShouldBe(1);
     }
 }

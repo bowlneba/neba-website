@@ -11,6 +11,7 @@ using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Storage;
 using Neba.Api.Uploads;
+using Neba.ServiceDefaults.Time;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -68,7 +69,7 @@ internal sealed class LineageWriter(
         var sheet = LineageSheetBuilder.Build(
             await headingReader.ReadAsync(id, cancellationToken), read.Value.Games, lineage.LineageRate,
             lineage.TrophyDonation, includeSquads, isEstimate: false,
-            TimeZoneInfo.ConvertTime(now, EasternTimeZone.Instance));
+            NebaTime.ToEastern(now));
 
         var file = await UploadAsync(LineageDocument.Generate(sheet), read.Value.StartDate, cancellationToken);
         StoredFile? replaced = null;

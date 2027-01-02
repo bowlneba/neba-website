@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.TaxReporting;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.TaxReporting.Domain;
 
@@ -15,7 +16,7 @@ internal static class TaxYear
         => new(new DateOnly(year, 1, 1), new DateOnly(year + 1, 1, 1));
 
     public static int Containing(DateTimeOffset instant)
-        => TimeZoneInfo.ConvertTime(instant, EasternTimeZone.Instance).Year;
+        => NebaTime.DateOf(instant).Year;
 
     /// <summary>Years from <see cref="FirstListedYear"/> that have a tournament or a Finale, plus the current year, newest first.</summary>
     public static IReadOnlyList<int> ListedYears(IEnumerable<int> yearsWithEvents, int currentYear)

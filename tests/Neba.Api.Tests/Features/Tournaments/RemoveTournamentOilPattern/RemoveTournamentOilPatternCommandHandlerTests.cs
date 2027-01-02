@@ -154,6 +154,25 @@ public sealed class RemoveTournamentOilPatternCommandHandlerTests(AppDbContextFi
         _lockHandle.Verify(h => h.Dispose(), Times.Once);
     }
 
+    [Fact(DisplayName = "HandleAsync still clears the caches when the request is cancelled after the save")]
+    public async Task HandleAsync_ShouldClearCaches_WhenCancelledAfterSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(OilPatternFactory.Create(), ct: ct);
+        await SeedCacheAsync(tournament, ct);
+        var handler = CreateHandler();
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _dbContext.SavedChanges += (_, _) => request.Cancel();
+
+        // Act
+        var result = await handler.HandleAsync(new RemoveTournamentOilPatternCommand { TournamentId = tournament.Id }, request.Token);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        await ShouldHaveEvictedCacheAsync(ct);
+    }
+
     [Fact(DisplayName = "HandleAsync succeeds when the tournament has no pattern")]
     public async Task HandleAsync_ShouldSucceed_WhenThereIsNoPattern()
     {

@@ -43,8 +43,9 @@ internal sealed class RemoveTournamentOilPatternCommandHandler(
 
         await appDbContext.SaveChangesAsync(cancellationToken);
 
-        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
-        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: cancellationToken);
+        // The change is saved, so a dropped request must not skip what follows.
+        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: CancellationToken.None);
+        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: CancellationToken.None);
 
         logger.LogOilPatternRemoved(tournament.Id);
 

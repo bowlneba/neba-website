@@ -1,7 +1,9 @@
 @namespace Neba.Website.Server.Tournaments.Schedule
 @using Neba.Api.Contracts.Security
+@using Neba.ServiceDefaults.Time
 @using System.Globalization
 @using Humanizer
+@inject TimeProvider TimeProvider
 
 <section class="tournament-hero" aria-label="Next upcoming tournament">
     <div class="tournament-hero__grid">
@@ -131,9 +133,9 @@
     [Parameter][EditorRequired]
     public SeasonTournamentViewModel Tournament { get; set; } = default!;
 
-    private static string GetRelativeDate(DateOnly startDate)
+    private string GetRelativeDate(DateOnly startDate)
     {
-        var days = (startDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days;
+        var days = startDate.DayNumber - NebaTime.Today(TimeProvider).DayNumber;
         return days switch
         {
             0 => "today",

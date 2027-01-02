@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Time.Testing;
+
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 
@@ -12,11 +15,11 @@ public sealed class SeasonTournamentViewModelTests
     {
         // Arrange
         var singleDay = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(5),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(5));
         var multiDay = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(7)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(5),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(7));
 
         // Assert
         singleDay.IsMultiDay.ShouldBeFalse();
@@ -152,10 +155,10 @@ public sealed class SeasonTournamentViewModelTests
         // Arrange
         var mergedPast = SeasonTournamentViewModelFactory.Create(
             season: "2020-21",
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)));
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(-1));
         var currentOrFuture = SeasonTournamentViewModelFactory.Create(
-            season: DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            endDate: DateOnly.FromDateTime(DateTime.Today));
+            season: NebaTime.Today(TimeProvider.System).Year.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            endDate: NebaTime.Today(TimeProvider.System));
 
         // Assert
         mergedPast.IsMergedSeason.ShouldBeTrue();
@@ -170,17 +173,17 @@ public sealed class SeasonTournamentViewModelTests
     {
         // Arrange
         var today = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today),
-            endDate: DateOnly.FromDateTime(DateTime.Today));
+            startDate: NebaTime.Today(TimeProvider.System),
+            endDate: NebaTime.Today(TimeProvider.System));
         var in21Days = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(21)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(21)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(21),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(21));
         var in22Days = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(22)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(22)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(22),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(22));
         var yesterday = SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(-1),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(-1));
 
         // Assert
         today.DaysUntilStart.ShouldBe(0);
@@ -201,7 +204,7 @@ public sealed class SeasonTournamentViewModelTests
     public void UrgencyLabels_ShouldReadNaturally_ForDaysUntilStart(int days, string label, string ariaLabel)
     {
         // Arrange
-        var start = DateOnly.FromDateTime(DateTime.Today.AddDays(days));
+        var start = NebaTime.Today(TimeProvider.System).AddDays(days);
         var tournament = SeasonTournamentViewModelFactory.Create(startDate: start, endDate: start);
 
         // Act
@@ -319,5 +322,29 @@ public sealed class SeasonTournamentViewModelTests
 
         // Act & Assert
         model.ShowTeamEligibilityLink.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "Should judge past and countdown by the Eastern date")]
+    public void DateProperties_ShouldUseEasternDate_WhenUtcIsAlreadyTomorrow()
+    {
+        // Arrange
+        var clock = new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
+        var endsToday = SeasonTournamentViewModelFactory.Create(
+            startDate: new DateOnly(2026, 12, 31),
+            endDate: new DateOnly(2026, 12, 31)) with
+        { Clock = clock };
+        var startsTomorrow = SeasonTournamentViewModelFactory.Create(
+            startDate: new DateOnly(2027, 1, 1),
+            endDate: new DateOnly(2027, 1, 1)) with
+        { Clock = clock };
+
+        // Act
+        var isPast = endsToday.IsPast;
+        var label = startsTomorrow.UrgencyLabel;
+
+        // Assert
+        isPast.ShouldBeFalse();
+        label.ShouldBe("Tomorrow");
+        startsTomorrow.DaysUntilStart.ShouldBe(1);
     }
 }

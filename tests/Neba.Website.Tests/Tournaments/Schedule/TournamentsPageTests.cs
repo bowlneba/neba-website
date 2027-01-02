@@ -6,12 +6,14 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.ListSeriesFinales;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.EditTournamentLogo;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
 using Neba.TestFactory.Tournaments;
@@ -64,6 +66,7 @@ public sealed class TournamentsPageTests : IDisposable
         SetupFinales();
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     public void Dispose()
@@ -97,14 +100,14 @@ public sealed class TournamentsPageTests : IDisposable
 
     private SeasonViewModel ArrangeCurrentSeasonWithTournament(string tournamentName = "Spring Classic")
     {
-        var season = MakeSeason(DateTime.Today.Year);
+        var season = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
         _dataService.Seasons = [season];
         _dataService.SeasonData[season.Label] =
         [
             SeasonTournamentViewModelFactory.Create(
                 id: "upcoming", name: tournamentName, season: season.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)),
-                endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(10),
+                endDate: NebaTime.Today(TimeProvider.System).AddDays(10)),
         ];
         return season;
     }
@@ -113,7 +116,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowHeroAndUpcomingCard_WhenCurrentSeasonLoaded()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var nextSeason = MakeSeason(currentYear + 1);
 
@@ -121,14 +124,14 @@ public sealed class TournamentsPageTests : IDisposable
             id: "upcoming",
             name: "Spring Classic",
             season: currentSeason.Label,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(10),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(10));
         var past = SeasonTournamentViewModelFactory.Create(
             id: "past",
             name: "Last Winter Open",
             season: currentSeason.Label,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-40)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-38)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(-40),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(-38));
 
         _dataService.Seasons = [currentSeason, nextSeason];
         _dataService.SeasonData[currentSeason.Label] = [upcoming, past];
@@ -151,13 +154,13 @@ public sealed class TournamentsPageTests : IDisposable
         _ctx.JSInterop.SetupModule("./Components/FileUpload.razor.js")
             .Setup<string?[]>("getPreviewUrls", _ => true).SetResult([]);
 
-        var currentSeason = MakeSeason(DateTime.Today.Year);
+        var currentSeason = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
         var upcoming = SeasonTournamentViewModelFactory.Create(
             id: "upcoming",
             name: "Spring Classic",
             season: currentSeason.Label,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(10),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(10));
 
         _dataService.Seasons = [currentSeason];
         _dataService.SeasonData[currentSeason.Label] = [upcoming];
@@ -180,13 +183,13 @@ public sealed class TournamentsPageTests : IDisposable
         _ctx.JSInterop.SetupModule("./Components/FileUpload.razor.js")
             .Setup<string?[]>("getPreviewUrls", _ => true).SetResult([]);
 
-        var currentSeason = MakeSeason(DateTime.Today.Year);
+        var currentSeason = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
         var upcoming = SeasonTournamentViewModelFactory.Create(
             id: "upcoming",
             name: "Spring Classic",
             season: currentSeason.Label,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(10),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(10));
 
         _dataService.Seasons = [currentSeason];
         _dataService.SeasonData[currentSeason.Label] = [upcoming];
@@ -224,7 +227,7 @@ public sealed class TournamentsPageTests : IDisposable
         _ctx.JSInterop.SetupModule("./Components/FileUpload.razor.js")
             .Setup<string?[]>("getPreviewUrls", _ => true).SetResult([]);
 
-        var year = DateTime.Today.Year;
+        var year = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(year);
         var nextSeason = MakeSeason(year + 1);
         var nextSeasonTournament = SeasonTournamentViewModelFactory.Create(
@@ -263,12 +266,12 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowSeasonDescription_WhenCurrentSeasonLoaded()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         _dataService.Seasons = [currentSeason];
         _dataService.SeasonData[currentSeason.Label] = [SeasonTournamentViewModelFactory.Create(
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)))];
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(5),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(5))];
 
         // Act
         var cut = _ctx.Render<TournamentsPage>();
@@ -281,7 +284,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowPastState_WhenMergedSeasonYearSelected()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var mergedSeason = MakeMergedSeason();
 
@@ -292,8 +295,8 @@ public sealed class TournamentsPageTests : IDisposable
             SeasonTournamentViewModelFactory.Create(
                 id: "merged-past",
                 season: mergedSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddYears(-5)),
-                endDate: DateOnly.FromDateTime(DateTime.Today.AddYears(-5).AddDays(1))) with
+                startDate: NebaTime.Today(TimeProvider.System).AddYears(-5),
+                endDate: NebaTime.Today(TimeProvider.System).AddYears(-5).AddDays(1)) with
             {
                 Winners = ["Merged Winner"],
             },
@@ -314,7 +317,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldMatchMergedSeason_WhenEndYearOfMergedSeasonRequested()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var mergedSeason = MakeMergedSeason();
 
@@ -325,8 +328,8 @@ public sealed class TournamentsPageTests : IDisposable
             SeasonTournamentViewModelFactory.Create(
                 id: "merged-past",
                 season: mergedSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddYears(-5)),
-                endDate: DateOnly.FromDateTime(DateTime.Today.AddYears(-5))) with
+                startDate: NebaTime.Today(TimeProvider.System).AddYears(-5),
+                endDate: NebaTime.Today(TimeProvider.System).AddYears(-5)) with
             {
                 Winners = ["End Year Winner"],
             },
@@ -346,8 +349,8 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldNavigateToBaseRoute_WhenYearMatchesNoSeason()
     {
         // Arrange
-        _dataService.Seasons = [MakeSeason(DateTime.Today.Year)];
-        _dataService.SeasonData[MakeSeason(DateTime.Today.Year).Label] = [];
+        _dataService.Seasons = [MakeSeason(NebaTime.Today(TimeProvider.System).Year)];
+        _dataService.SeasonData[MakeSeason(NebaTime.Today(TimeProvider.System).Year).Label] = [];
 
         var nav = _ctx.Services.GetRequiredService<NavigationManager>();
         _ctx.Render<TournamentsPage>();
@@ -363,7 +366,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldUseNextSeasonHero_WhenCurrentSeasonHasNoUpcoming()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var nextSeason = MakeSeason(currentYear + 1);
 
@@ -374,8 +377,8 @@ public sealed class TournamentsPageTests : IDisposable
                 id: "all-past",
                 name: "Finished Event",
                 season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-20)),
-                endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-19))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(-20),
+                endDate: NebaTime.Today(TimeProvider.System).AddDays(-19)),
         ];
 
         _dataService.SeasonData[nextSeason.Label] =
@@ -384,8 +387,8 @@ public sealed class TournamentsPageTests : IDisposable
                 id: "next-hero",
                 name: "Future Kickoff",
                 season: nextSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(35)),
-                endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(35))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(35),
+                endDate: NebaTime.Today(TimeProvider.System).AddDays(35)),
         ];
 
         // Act
@@ -401,7 +404,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowDividerAndSecondTimeline_WhenUpcomingRunsIntoNextSeason()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var nextSeason = MakeSeason(currentYear + 1);
 
@@ -409,14 +412,14 @@ public sealed class TournamentsPageTests : IDisposable
         _dataService.SeasonData[currentSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "past", name: "Finished Event", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-20)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-19))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(-20), endDate: NebaTime.Today(TimeProvider.System).AddDays(-19)),
             SeasonTournamentViewModelFactory.Create(id: "this-season", name: "Holiday Singles", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(10), endDate: NebaTime.Today(TimeProvider.System).AddDays(10)),
         ];
         _dataService.SeasonData[nextSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "next-1", name: "Future Kickoff", season: nextSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(40), endDate: NebaTime.Today(TimeProvider.System).AddDays(40)),
         ];
 
         // Act
@@ -436,7 +439,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowNoDividerAndOneTimeline_WhenCurrentSeasonIsFinished()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var nextSeason = MakeSeason(currentYear + 1);
 
@@ -444,14 +447,14 @@ public sealed class TournamentsPageTests : IDisposable
         _dataService.SeasonData[currentSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "past", name: "Finished Event", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-20)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-19))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(-20), endDate: NebaTime.Today(TimeProvider.System).AddDays(-19)),
         ];
         _dataService.SeasonData[nextSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "next-1", name: "Future Kickoff", season: nextSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(40), endDate: NebaTime.Today(TimeProvider.System).AddDays(40)),
             SeasonTournamentViewModelFactory.Create(id: "next-2", name: "Winter Doubles", season: nextSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(70)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(70))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(70), endDate: NebaTime.Today(TimeProvider.System).AddDays(70)),
         ];
 
         // Act
@@ -470,12 +473,12 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowNoDividerAndOneTimeline_WhenNoLaterSeasonHasTournaments()
     {
         // Arrange
-        var currentSeason = MakeSeason(DateTime.Today.Year);
-        _dataService.Seasons = [currentSeason, MakeSeason(DateTime.Today.Year + 1)];
+        var currentSeason = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
+        _dataService.Seasons = [currentSeason, MakeSeason(NebaTime.Today(TimeProvider.System).Year + 1)];
         _dataService.SeasonData[currentSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "this-season", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(10), endDate: NebaTime.Today(TimeProvider.System).AddDays(10)),
         ];
 
         // Act
@@ -491,13 +494,13 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldFallBackToCurrentSeason_WhenUpcomingListFails()
     {
         // Arrange
-        var currentSeason = MakeSeason(DateTime.Today.Year);
+        var currentSeason = MakeSeason(NebaTime.Today(TimeProvider.System).Year);
         _dataService.Seasons = [currentSeason];
         _dataService.UpcomingLoadFails = true;
         _dataService.SeasonData[currentSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "this-season", name: "Holiday Singles", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(10), endDate: NebaTime.Today(TimeProvider.System).AddDays(10)),
         ];
 
         // Act
@@ -514,7 +517,7 @@ public sealed class TournamentsPageTests : IDisposable
     public async Task Search_ShouldKeepNextSeasonDivider_WhenSearchHidesCurrentSeasonTournaments()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
         var nextSeason = MakeSeason(currentYear + 1);
 
@@ -522,12 +525,12 @@ public sealed class TournamentsPageTests : IDisposable
         _dataService.SeasonData[currentSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "this-season", name: "Holiday Singles", season: currentSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(10))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(10), endDate: NebaTime.Today(TimeProvider.System).AddDays(10)),
         ];
         _dataService.SeasonData[nextSeason.Label] =
         [
             SeasonTournamentViewModelFactory.Create(id: "next-1", name: "Future Kickoff", season: nextSeason.Label,
-                startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40)), endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(40))),
+                startDate: NebaTime.Today(TimeProvider.System).AddDays(40), endDate: NebaTime.Today(TimeProvider.System).AddDays(40)),
         ];
 
         var cut = _ctx.Render<TournamentsPage>();
@@ -556,7 +559,7 @@ public sealed class TournamentsPageTests : IDisposable
     public void Render_ShouldShowEmptyState_WhenSeasonHasNoTournaments()
     {
         // Arrange
-        var currentYear = DateTime.Today.Year;
+        var currentYear = NebaTime.Today(TimeProvider.System).Year;
         var currentSeason = MakeSeason(currentYear);
 
         _dataService.Seasons = [currentSeason];
@@ -576,7 +579,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(5)), season.Id));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(5), season.Id));
 
         // Act
         var cut = _ctx.Render<TournamentsPage>();
@@ -593,7 +596,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today), season.Id));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System), season.Id));
 
         // Act
         var cut = _ctx.Render<TournamentsPage>();
@@ -608,7 +611,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(-1)), season.Id));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(-1), season.Id));
 
         // Act
         var cut = _ctx.Render<TournamentsPage>();
@@ -622,11 +625,11 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        var otherSeason = MakeSeason(DateTime.Today.Year - 1);
+        var otherSeason = MakeSeason(NebaTime.Today(TimeProvider.System).Year - 1);
         _dataService.Seasons = [season, otherSeason];
         SetupFinales(
-            FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(-2)), season.Id, "Current Series"),
-            FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(-400)), otherSeason.Id, "Old Series"));
+            FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(-2), season.Id, "Current Series"),
+            FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(-400), otherSeason.Id, "Old Series"));
         var cut = _ctx.Render<TournamentsPage>();
 
         // Act
@@ -660,7 +663,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(5)), season.Id));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(5), season.Id));
         var cut = _ctx.Render<TournamentsPage>();
 
         // Act
@@ -681,7 +684,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament();
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(5)), season.Id, center: "Callahan's Bowl-O-Rama"));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(5), season.Id, center: "Callahan's Bowl-O-Rama"));
         var cut = _ctx.Render<TournamentsPage>();
 
         // Act
@@ -698,7 +701,7 @@ public sealed class TournamentsPageTests : IDisposable
     {
         // Arrange
         var season = ArrangeCurrentSeasonWithTournament("Spring Classic");
-        SetupFinales(FinaleOn(DateOnly.FromDateTime(DateTime.Today.AddDays(2)), season.Id));
+        SetupFinales(FinaleOn(NebaTime.Today(TimeProvider.System).AddDays(2), season.Id));
 
         // Act
         var cut = _ctx.Render<TournamentsPage>();
@@ -709,6 +712,23 @@ public sealed class TournamentsPageTests : IDisposable
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should keep a Finale upcoming on the Eastern date while UTC is already tomorrow")]
+    public void Render_ShouldTreatFinaleAsUpcoming_WhenUtcIsAlreadyTomorrow()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        var season = MakeSeason(2026);
+        _dataService.Seasons = [season];
+        _dataService.SeasonData[season.Label] = [];
+        SetupFinales(FinaleOn(new DateOnly(2026, 12, 31), season.Id));
+
+        // Act
+        var cut = _ctx.Render<TournamentsPage>();
+
+        // Assert
+        cut.Find(".series-finale-card").ClassList.ShouldNotContain("series-finale-card--past");
+    }
 
     private static SeasonViewModel MakeSeason(int year) => SeasonViewModelFactory.Create(
         id: $"01JBMS0000000000000000{year % 100:D4}",

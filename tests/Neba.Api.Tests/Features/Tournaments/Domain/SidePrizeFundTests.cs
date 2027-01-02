@@ -221,7 +221,7 @@ public sealed class SidePrizeFundTests
         var fund = SidePrizeFundFactory.Create();
 
         // Act
-        var result = fund.Update(SidePrizeFundDefinitionFactory.Create(name: "Other", places: []));
+        var result = fund.Update(SidePrizeFundDefinitionFactory.Create(name: "Other", places: SidePrizeFundPlaceDefinitionFactory.Paying(50m)));
 
         // Assert
         result.IsError.ShouldBeTrue();

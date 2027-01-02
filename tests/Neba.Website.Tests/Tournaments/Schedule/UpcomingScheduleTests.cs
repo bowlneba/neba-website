@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.Series.GetSeries;
 using Neba.Api.Contracts.Series.ListSeriesFinales;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
 using Neba.TestFactory.Tournaments;
@@ -18,15 +19,15 @@ public sealed class UpcomingScheduleTests
         => SeasonTournamentViewModelFactory.Create(
             id: id,
             season: season,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(5),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(5));
 
     private static SeasonTournamentViewModel Past(string id, string season)
         => SeasonTournamentViewModelFactory.Create(
             id: id,
             season: season,
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-9)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(-8)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(-9),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(-8));
 
     [Fact(DisplayName = "GroupBySeason should put a divider above every season except the leading one")]
     public void GroupBySeason_ShouldDivideEverySeasonExceptTheLeadingOne()
@@ -173,11 +174,11 @@ public sealed class UpcomingScheduleTests
     {
         // Arrange
         var soon = Upcoming("soon", "2026");
-        var finale = SeriesFinaleItemViewModelFactory.Create(date: DateOnly.FromDateTime(DateTime.Today.AddDays(8)));
+        var finale = SeriesFinaleItemViewModelFactory.Create(date: NebaTime.Today(TimeProvider.System).AddDays(8));
         var later = SeasonTournamentViewModelFactory.Create(
             id: "later", season: "2026",
-            startDate: DateOnly.FromDateTime(DateTime.Today.AddDays(20)),
-            endDate: DateOnly.FromDateTime(DateTime.Today.AddDays(20)));
+            startDate: NebaTime.Today(TimeProvider.System).AddDays(20),
+            endDate: NebaTime.Today(TimeProvider.System).AddDays(20));
 
         // Act
         var entries = UpcomingSchedule.Merge([later, soon], [finale], newestFirst: false);
@@ -191,7 +192,7 @@ public sealed class UpcomingScheduleTests
     {
         // Arrange
         var old = Past("old", "2026");
-        var finale = SeriesFinaleItemViewModelFactory.Create(date: DateOnly.FromDateTime(DateTime.Today.AddDays(-3)));
+        var finale = SeriesFinaleItemViewModelFactory.Create(date: NebaTime.Today(TimeProvider.System).AddDays(-3));
 
         // Act
         var entries = UpcomingSchedule.Merge([old], [finale], newestFirst: true);

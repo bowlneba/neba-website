@@ -1,5 +1,6 @@
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.Lineage;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.LineageReports;
 
@@ -40,7 +41,7 @@ internal static class LineageSheetBuilder
                 ?
                 [
                     .. games.Squads.Select(q => new LineageSheetSquad(
-                        TimeZoneInfo.ConvertTime(q.StartsAtUtc, EasternTimeZone.Instance), q.Entries, q.GamesPerSquad,
+                        NebaTime.ToEastern(q.StartsAtUtc), q.Entries, q.GamesPerSquad,
                         q.GamesNotFinished, q.Games, isEstimate && q.Source == LineageSource.Projected))
                 ]
                 : []

@@ -8,6 +8,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.FinalsCuts;
 using Neba.Api.Features.Tournaments.Domain.SquadCuts;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments;
 
@@ -83,7 +84,7 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
         var squads = standings.Select((squad, index) =>
         {
             // Ages count on the day the squad bowls.
-            var date = EasternTimeZone.DateOf(tournament.Squads[index].BowlingDateTimeUtc);
+            var date = NebaTime.DateOf(tournament.Squads[index].BowlingDateTimeUtc);
             var entrants = field.Squads[index].PaidCompetitors
                 .Union(field.Squads[index].Scored.Select(c => c.CompetitorId));
 
@@ -108,7 +109,7 @@ internal sealed class FinalsCutReader(AppDbContext appDbContext)
             cut,
             field.Bowlers.ToDictionary(b => b.Key, b => b.Value.Name),
             tournament.Squads.ToDictionary(
-                s => s.Id, s => TimeZoneInfo.ConvertTime(s.BowlingDateTimeUtc, EasternTimeZone.Instance)),
+                s => s.Id, s => NebaTime.ToEastern(s.BowlingDateTimeUtc)),
             [.. pools.Select(pool => string.Join(" / ", pool.Select(sideCut => sideCut.SideCut.Name)))],
             // A shared pool takes the color of the side cut listed first.
             [.. pools.Select(pool => Hex(pool[0].SideCut.Indicator))]);

@@ -4,8 +4,8 @@ using Humanizer;
 
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
-using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Management.TaxReporting.Filing;
 
@@ -13,10 +13,10 @@ namespace Neba.Website.Server.Management.TaxReporting.Filing;
 internal static class TaxFilingDisplay
 {
     public static DateOnly EasternDate(DateTimeOffset utc)
-        => DateOnly.FromDateTime(EasternDateTime(utc));
+        => NebaTime.DateOf(utc);
 
     /// <summary>Eastern wall-clock time, for stamps with a time of day.</summary>
-    public static DateTime EasternDateTime(DateTimeOffset utc) => EasternTime.From(utc).DateTime;
+    public static DateTime EasternDateTime(DateTimeOffset utc) => NebaTime.ToEastern(utc).DateTime;
 
     /// <summary>January to April opens on the year just ended.</summary>
     public static int DefaultYear(DateTimeOffset utcNow)

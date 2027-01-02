@@ -4,6 +4,7 @@ using Neba.Api.Contracts.Memberships;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Stats.Calculation;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Stats;
 
@@ -15,7 +16,7 @@ public sealed class BowlerSeasonStatsCalculatorTests
 {
     private static readonly DateOnly SeasonEndDate = new(2026, 12, 31);
 
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    private static readonly DateOnly Today = NebaTime.Today(TimeProvider.System);
     private static readonly ConcurrentDictionary<int, BowlerId> BowlerIds = new();
     private static readonly ConcurrentDictionary<int, TournamentId> TournamentIds = new();
 

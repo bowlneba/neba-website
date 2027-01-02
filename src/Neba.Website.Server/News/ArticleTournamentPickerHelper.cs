@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
 
@@ -11,7 +12,7 @@ namespace Neba.Website.Server.News;
 internal static class ArticleTournamentPickerHelper
 {
     public static async Task<(List<SeasonViewModel> Seasons, string? SelectedSeasonId, List<SeasonTournamentViewModel> Tournaments)>
-        LoadDefaultSeasonAsync(ITournamentApiService tournamentApiService)
+        LoadDefaultSeasonAsync(ITournamentApiService tournamentApiService, TimeProvider clock)
     {
         var seasonsResult = await tournamentApiService.GetSeasonsAsync();
 
@@ -21,7 +22,7 @@ internal static class ArticleTournamentPickerHelper
         }
 
         var seasons = seasonsResult.Value;
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = NebaTime.Today(clock);
         var currentSeason = seasons.Find(s => today >= s.StartDate && today <= s.EndDate) ?? seasons[0];
 
         var tournamentsResult = await tournamentApiService.GetTournamentsForSeasonAsync(currentSeason);

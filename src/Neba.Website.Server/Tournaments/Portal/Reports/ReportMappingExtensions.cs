@@ -3,7 +3,7 @@ using System.Globalization;
 using Humanizer;
 
 using Neba.Api.Contracts.Tournaments.TournamentReports;
-using Neba.Website.Server.Time;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Website.Server.Tournaments.Portal.Reports;
 
@@ -69,5 +69,5 @@ internal static class ReportMappingExtensions
         => version == "BeforeRollCall" ? "Before roll call" : version;
 
     private static string Format(DateTimeOffset time, string format)
-        => EasternTime.From(time).ToString(format, CultureInfo.InvariantCulture);
+        => NebaTime.ToEastern(time).ToString(format, CultureInfo.InvariantCulture);
 }

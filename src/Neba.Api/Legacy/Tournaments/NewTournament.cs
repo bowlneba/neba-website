@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.ServiceDefaults.Time;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -236,7 +237,8 @@ internal sealed class NewTournamentSyncJob(
                 continue;
             }
 
-            var bowlingDateTime = ToEasternDateTimeOffset(squadRow.BowlingDate);
+            // The Software stores squad times as Eastern clock readings with no offset.
+            var bowlingDateTime = NebaTime.FromEasternClock(squadRow.BowlingDate);
 
             var result = tournament.AddSquad(bowlingDateTime, maxEntries: null, legacyId: squadRow.SquadId);
             if (result.IsError)
@@ -244,30 +246,6 @@ internal sealed class NewTournamentSyncJob(
                 logger.LogLegacySquadSyncFailed(squadRow.SquadId, legacyTournamentId, result.FirstError.Description);
             }
         }
-    }
-
-    // The legacy database stores squad bowling dates/times as naive local wall-clock values in
-    // U.S. Eastern time (EST or EDT depending on the date), with no offset recorded. Deriving the
-    // correct offset per-date (rather than assuming a fixed -05:00/-04:00) is required so the
-    // resulting UTC instant is correct across the DST boundary.
-    private static DateTimeOffset ToEasternDateTimeOffset(DateTime easternLocalDateTime)
-    {
-        var unspecified = DateTime.SpecifyKind(easternLocalDateTime, DateTimeKind.Unspecified);
-
-        // Spring-forward gap: the wall-clock time never existed. Shift forward past the gap
-        // rather than deriving an offset for a moment that isn't real.
-        if (LegacyTimeZones.Eastern.IsInvalidTime(unspecified))
-        {
-            var delta = LegacyTimeZones.Eastern.GetAdjustmentRules()
-                .FirstOrDefault(rule => unspecified >= rule.DateStart && unspecified <= rule.DateEnd)
-                ?.DaylightDelta ?? TimeSpan.FromHours(1);
-
-            unspecified = unspecified.Add(delta);
-        }
-
-        // Ambiguous times (fall-back hour) resolve to standard time (EST) — TimeZoneInfo's
-        // own default resolution for an ambiguous local time.
-        return new DateTimeOffset(unspecified, LegacyTimeZones.Eastern.GetUtcOffset(unspecified));
     }
 
     // Maps the legacy row's singles-type enum or team shape to the website's TournamentType.

@@ -1,6 +1,9 @@
 using Bunit;
 using Bunit.TestDoubles;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
@@ -19,6 +22,7 @@ public sealed class TournamentHeroTests : IDisposable
     {
         _authContext = _ctx.AddAuthorization();
         _authContext.SetNotAuthorized();
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     public void Dispose() => _ctx.Dispose();
@@ -159,5 +163,24 @@ public sealed class TournamentHeroTests : IDisposable
 
         // Assert
         cut.FindAll(".tournament-hero__fund").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Should count the days to the start from the Eastern date")]
+    [InlineData(0, "Next up · today")]
+    [InlineData(1, "Next up · tomorrow")]
+    [InlineData(7, "Next up · next week")]
+    public void Render_ShouldCountFromEasternDate_WhenUtcIsAlreadyTomorrow(int daysAway, string expected)
+    {
+        // Arrange
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
+        var start = new DateOnly(2026, 12, 31).AddDays(daysAway);
+        var tournament = SeasonTournamentViewModelFactory.Create(startDate: start, endDate: start);
+
+        // Act
+        var cut = _ctx.Render<TournamentHero>(parameters => parameters
+            .Add(p => p.Tournament, tournament));
+
+        // Assert
+        cut.Find(".tournament-hero__eyebrow").TextContent.Trim().ShouldBe(expected);
     }
 }

@@ -31,6 +31,7 @@ public sealed class RoutesTests : IDisposable
         // A refused page keeps its own layout, so the portal frame renders around the message.
         _ctx.Services.AddSingleton(new ManagementModuleCatalog([]));
         _ctx.Services.AddScoped<SessionTokenCache>();
+        _ctx.Services.AddSingleton(TimeProvider.System);
         _ctx.Services.AddHttpClient();
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton(new NebaApiConfiguration { BaseUrl = new Uri("https://api.bowlneba.com") });

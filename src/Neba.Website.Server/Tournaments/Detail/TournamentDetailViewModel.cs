@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Documents;
 using Neba.Website.Server.Tournaments.Schedule;
 
@@ -366,10 +367,13 @@ public sealed record TournamentDetailViewModel
     /// </summary>
     public bool IsMultiDay => EndDate > StartDate;
 
+    // The clock behind "today"; tests set it.
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>
     /// True until the tournament is completed or its end date passes.
     /// </summary>
-    public bool IsUpcoming => !IsCompleted && EndDate >= DateOnly.FromDateTime(DateTime.Today);
+    public bool IsUpcoming => !IsCompleted && EndDate >= NebaTime.Today(Clock);
 
     /// <summary>
     /// Results where the bowler competed in the main cut (no side cut).

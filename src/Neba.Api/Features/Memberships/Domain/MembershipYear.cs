@@ -1,3 +1,5 @@
+using Neba.ServiceDefaults.Time;
+
 namespace Neba.Api.Features.Memberships.Domain;
 
 /// <summary>A membership year: the calendar year a yearly membership ends in. Dates are Eastern.</summary>
@@ -7,7 +9,7 @@ internal static class MembershipYear
 
     /// <summary>The Eastern date at <paramref name="instant"/>.</summary>
     public static DateOnly Today(DateTimeOffset instant)
-        => EasternTimeZone.DateOf(instant);
+        => NebaTime.DateOf(instant);
 
     /// <summary>The newest year staff can pick: next year from 1 November.</summary>
     public static int LatestSelectable(DateOnly today)

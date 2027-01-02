@@ -1,3 +1,4 @@
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
 
@@ -11,8 +12,8 @@ public static class SeasonTournamentViewModelFactory
     public const string ValidPatternName = "Shark";
     public const string ValidTournamentType = "Singles";
 
-    public static readonly DateOnly ValidStartDate = DateOnly.FromDateTime(DateTime.Today.AddDays(14));
-    public static readonly DateOnly ValidEndDate = DateOnly.FromDateTime(DateTime.Today.AddDays(14));
+    public static readonly DateOnly ValidStartDate = NebaTime.Today(TimeProvider.System).AddDays(14);
+    public static readonly DateOnly ValidEndDate = NebaTime.Today(TimeProvider.System).AddDays(14);
 
     public static SeasonTournamentViewModel Create(
         string? id = null,
@@ -69,7 +70,7 @@ public static class SeasonTournamentViewModelFactory
         var faker = new Faker<SeasonTournamentViewModel>()
             .CustomInstantiator(f =>
             {
-                var start = f.Date.BetweenDateOnly(DateOnly.FromDateTime(DateTime.Today.AddDays(-180)), DateOnly.FromDateTime(DateTime.Today.AddDays(180)));
+                var start = f.Date.BetweenDateOnly(NebaTime.Today(TimeProvider.System).AddDays(-180), NebaTime.Today(TimeProvider.System).AddDays(180));
                 var end = start.AddDays(f.Random.Int(0, 2));
                 var entries = f.Random.Int(20, 120);
                 var maxEntries = entries + f.Random.Int(0, 40);

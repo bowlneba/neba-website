@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts.Cache;
 using Neba.TestFactory.Attributes;
@@ -34,6 +35,9 @@ public sealed class MainLayoutTests : IDisposable
         _ctx.Services.AddSingleton(mockWebHostEnvironment.Object);
         _ctx.Services.AddScoped<ToastService>();
         _ctx.Services.AddScoped<SessionTokenCache>();
+
+        // 31 December in Eastern, already 1 January in UTC: the footer year test needs the two to differ.
+        _ctx.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero)));
 
         var httpContextAccessorMock = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
         httpContextAccessorMock.SetupGet(m => m.HttpContext).Returns((HttpContext?)null);
@@ -164,5 +168,16 @@ public sealed class MainLayoutTests : IDisposable
         cut.FindAll("main").Count.ShouldBeGreaterThan(0);
         cut.FindAll("footer").Count.ShouldBeGreaterThan(0);
         cut.FindAll("nav").Count.ShouldBeGreaterThan(0);
+    }
+
+    [Fact(DisplayName = "Should show the Eastern year in the footer")]
+    public void Render_ShouldShowEasternYear_WhenUtcIsAlreadyNextYear()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<MainLayout>(parameters => parameters
+            .Add(p => p.Body, builder => builder.AddContent(0, "Test content")));
+
+        // Assert
+        cut.Find(".footer-copyright").TextContent.ShouldContain("2026 New England");
     }
 }

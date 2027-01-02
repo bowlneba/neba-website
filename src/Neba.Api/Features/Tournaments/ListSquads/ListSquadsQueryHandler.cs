@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.ServiceDefaults.Time;
 
 namespace Neba.Api.Features.Tournaments.ListSquads;
 
@@ -35,7 +36,7 @@ internal sealed class ListSquadsQueryHandler(AppDbContext appDbContext)
                 .Select(squad => new SquadDto
                 {
                     Id = squad.Id,
-                    StartsAt = TimeZoneInfo.ConvertTime(squad.BowlingDateTimeUtc, EasternTimeZone.Instance)
+                    StartsAt = NebaTime.ToEastern(squad.BowlingDateTimeUtc)
                 })
         ];
 

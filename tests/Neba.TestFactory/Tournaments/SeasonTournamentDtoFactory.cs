@@ -3,6 +3,7 @@ using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.ListTournamentsInSeason;
+using Neba.ServiceDefaults.Time;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Seasons;
 
@@ -42,8 +43,8 @@ public static class SeasonTournamentDtoFactory
                 Id = id ?? TournamentId.New(),
                 Name = name ?? "Test Tournament",
                 Season = season ?? new SeasonTournamentSeasonDto { Id = SeasonId.New(), Description = SeasonDtoFactory.ValidDescription, StartDate = SeasonDtoFactory.ValidStartDate, EndDate = SeasonDtoFactory.ValidEndDate },
-                StartDate = startDate ?? DateOnly.FromDateTime(DateTime.Today),
-                EndDate = endDate ?? DateOnly.FromDateTime(DateTime.Today),
+                StartDate = startDate ?? NebaTime.Today(TimeProvider.System),
+                EndDate = endDate ?? NebaTime.Today(TimeProvider.System),
                 StatsEligible = statsEligible ?? true,
                 Status = status?.Name ?? TournamentStatus.Scheduled.Name,
                 TitleEligible = titleEligible ?? false,

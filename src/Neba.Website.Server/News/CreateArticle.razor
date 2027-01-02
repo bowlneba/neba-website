@@ -19,6 +19,7 @@
 @inject NavigationManager NavigationManager
 @inject ToastService ToastService
 @inject IClientTimeZoneService ClientTimeZoneService
+@inject TimeProvider TimeProvider
 @inject ILogger<CreateArticle> Logger
 
 <PageTitle>Create Article - BowlNEBA</PageTitle>
@@ -233,6 +234,21 @@
 
     private string SlugPlaceholder => SlugPreviewGenerator.Generate(_model.Title);
 
+    // The default publish date is "now" on the author's clock, which only the browser knows.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var now = (await ClientTimeZoneService.ToLocalAsync(TimeProvider.GetUtcNow())).DateTime;
+
+        // The form is already on screen: keep a date the author picked while the browser answered.
+        _model.PublishDateLocal ??= now;
+        StateHasChanged();
+    }
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -253,7 +269,7 @@
                 return;
             }
 
-            (_seasons, _selectedSeasonId, _tournaments) = await ArticleTournamentPickerHelper.LoadDefaultSeasonAsync(TournamentApiService);
+            (_seasons, _selectedSeasonId, _tournaments) = await ArticleTournamentPickerHelper.LoadDefaultSeasonAsync(TournamentApiService, TimeProvider);
         }
         finally
         {
@@ -299,7 +315,7 @@
     {
         _errorMessage = null;
 
-        if (await ClientTimeZoneService.ToUtcOrNullAsync(_model.PublishDateLocal, Logger) is not { } publishDate)
+        if (await ClientTimeZoneService.ToUtcOrNullAsync(_model.PublishDateLocal!.Value, Logger) is not { } publishDate)
         {
             _errorMessage = "The publish date and time does not exist on that day because the clocks move forward. Choose another time.";
             return;
@@ -482,7 +498,7 @@
         public string PublicationStatus { get; set; } = "Draft";
 
         [Required(ErrorMessage = "Publish date is required.")]
-        public DateTime PublishDateLocal { get; set; } = DateTime.Now;
+        public DateTime? PublishDateLocal { get; set; }
 
         public string? TournamentId { get; set; }
     }

@@ -11,6 +11,7 @@ using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Storage;
 using Neba.Api.Uploads;
+using Neba.ServiceDefaults.Time;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -68,7 +69,7 @@ internal sealed class PrizeListWriter(
         var model = PrizeListModelBuilder.Build(data, prizes);
         var heading = await headingReader.ReadAsync(id, cancellationToken);
         var now = timeProvider.GetUtcNow();
-        var printedAt = TimeZoneInfo.ConvertTime(now, EasternTimeZone.Instance);
+        var printedAt = NebaTime.ToEastern(now);
 
         List<(PrizeListCopy Copy, StoredFile File)> uploaded = [];
         List<StoredFile> replaced = [];

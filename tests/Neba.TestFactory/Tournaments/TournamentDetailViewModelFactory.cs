@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Detail;
 
@@ -12,8 +13,8 @@ public static class TournamentDetailViewModelFactory
     public const string ValidSeasonDescription = "2025-2026 Season";
     public const string ValidTournamentType = "Singles";
 
-    public static readonly DateOnly ValidStartDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
-    public static readonly DateOnly ValidEndDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
+    public static readonly DateOnly ValidStartDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
+    public static readonly DateOnly ValidEndDate = NebaTime.Today(TimeProvider.System).AddDays(-30);
 
     public static TournamentDetailViewModel Create(
         string? id = null,

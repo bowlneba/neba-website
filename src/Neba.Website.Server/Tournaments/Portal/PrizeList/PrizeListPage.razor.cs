@@ -5,9 +5,9 @@ using ErrorOr;
 using Microsoft.AspNetCore.Components;
 
 using Neba.Api.Contracts.Tournaments.PrizeList;
+using Neba.ServiceDefaults.Time;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
-using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Tournaments.Portal.PrizeList;
 
@@ -61,7 +61,7 @@ public sealed partial class PrizeListPage : ComponentBase, IDisposable
 
     private string SavedText
         => _form?.Response.SavedAtUtc is { } saved
-            ? "Saved " + EasternTime.From(saved).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture) + "."
+            ? "Saved " + NebaTime.ToEastern(saved).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture) + "."
             : "Not saved yet. These are suggestions from the scores.";
 
     private static string ClosedReasonFor(string status) => status switch
